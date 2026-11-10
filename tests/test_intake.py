@@ -11,7 +11,9 @@ from pypdf import PdfWriter
 from adjudicator.contracts.enums import ExecutionState
 from adjudicator.contracts.schemas import ClaimInput, InvoicePayload, PDFConfirmationRequest
 from adjudicator.ingestion.errors import Conflict, ConfirmationRequired, IntakeError, NotFound, UnsupportedDocument, UploadTooLarge
-from adjudicator.ingestion.intake import confirm_invoice, investigation_inputs, load_draft, redraft, submit_claim
+from adjudicator.ingestion.intake import (
+    amend_structured_invoice, confirm_invoice, investigation_inputs, load_case, load_draft, redraft, submit_claim,
+)
 from adjudicator.ingestion.pdf import artifact_path, store_upload
 from adjudicator.storage.db import connect
 from adjudicator.workflows.baseline import build_packet
@@ -230,3 +232,29 @@ def test_structured_claim_is_validated_immediately_and_duplicate_rejected(env):
     assert investigation_inputs(env[0], claim.case_id)[2] == 1
     with pytest.raises(Conflict, match="already exists"):
         submit_claim(*env, claim)
+
+
+def test_structured_amendment_creates_new_version_and_checks_state(env):
+    claim = ClaimInput.model_validate_json((FIX / "ClaimInput__structured_ready.json").read_text())
+    state = submit_claim(*env, claim)
+    amended_invoice = InvoicePayload.model_validate({**claim.invoice.model_dump(), "stated_total": "11800.00"})
+    with pytest.raises(Conflict, match="stale"):
+        amend_structured_invoice(env[0], claim.case_id, amended_invoice, state.version + 5)
+    new = amend_structured_invoice(env[0], claim.case_id, amended_invoice, state.version)
+    assert new.version == 2 and new.confirmed_invoice_version == 2
+    _, invoice, v = investigation_inputs(env[0], claim.case_id)
+    assert v == 2 and str(invoice.stated_total) == "11800.00"
+    totals = [r[0] for r in env[0].execute(
+        "SELECT json_extract(invoice_json, '$.stated_total') FROM confirmed_invoices ORDER BY invoice_version")]
+    assert totals == ["11728.89", "11800.00"]
+
+    investigating = load_case(env[0], claim.case_id).model_copy(update={"execution_state": ExecutionState.INVESTIGATING})
+    env[0].execute("UPDATE cases SET state_json = ? WHERE case_id = ?", (investigating.model_dump_json(), claim.case_id))
+    with pytest.raises(Conflict, match="INVESTIGATING"):
+        amend_structured_invoice(env[0], claim.case_id, claim.invoice, new.version)
+
+
+def test_pdf_case_cannot_use_structured_amendment(env):
+    state, draft = submitted(env)
+    with pytest.raises(Conflict, match="redraft"):
+        amend_structured_invoice(env[0], state.case_id, InvoicePayload.model_validate(draft.invoice), state.version)

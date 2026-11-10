@@ -97,6 +97,22 @@ def redraft(conn: sqlite3.Connection, upload_root: Path, case_id: str, artifact_
             "artifact_id": artifact_id, "draft_version": draft_version, "updated_at": utcnow()}), case.version)
 
 
+def amend_structured_invoice(conn: sqlite3.Connection, case_id: str, invoice: InvoicePayload, expected_case_version: int) -> CaseState:
+    """Invoice amendment for a structured-entry case: a new confirmed version, never an in-place edit."""
+    with transaction(conn):
+        case = load_case(conn, case_id)
+        if case.input_mode != InputMode.STRUCTURED_ENTRY:
+            raise Conflict("PDF cases are amended by uploading a new invoice (redraft)")
+        if case.execution_state not in AMENDABLE:
+            raise Conflict(f"invoice cannot be amended while {case.execution_state}")
+        if case.version != expected_case_version:
+            raise Conflict("stale case version")
+        v = _add_invoice(conn, case_id, invoice, InputMode.STRUCTURED_ENTRY)
+        return _save_state(conn, case.model_copy(update={
+            "version": case.version + 1, "execution_state": ExecutionState.VALIDATED,
+            "confirmed_invoice_version": v, "updated_at": utcnow()}), case.version)
+
+
 def confirm_invoice(conn: sqlite3.Connection, req: PDFConfirmationRequest) -> CaseState:
     """Version-checked, idempotent confirmation; identical replay returns the recorded response."""
     request_hash = hashlib.sha256(req.model_dump_json().encode()).hexdigest()
