@@ -1,0 +1,22 @@
+# Real environment configuration is private at every directory level.
+.env
+.env.*
+!.env.example
+
+# Local environments and generated caches.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+
+# Private application runtime data and intermediate build artifacts.
+/var/
+/tmp/
+/dist/
+/build/
+
+# Planning documents and project Markdown files are intentionally not ignored.
