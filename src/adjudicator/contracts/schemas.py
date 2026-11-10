@@ -107,6 +107,34 @@ class ArtifactReference(Contract):
     created_at: AwareDatetime
 
 
+class PageDiagnostic(Contract):
+    page_number: int = Field(ge=1)
+    text_chars: int = Field(ge=0)  # non-whitespace characters extracted
+    has_images: bool
+    low_text: bool  # fallible signal, not a scan verdict
+
+
+class DraftField(Contract):
+    field: str  # "line:<id>", "stated_total", ...
+    page_number: int = Field(ge=1)
+    line_text: str = Field(max_length=500)  # source span: the extracted line the value came from
+
+
+class InvoiceDraft(Contract):
+    """Unconfirmed extraction. Never authoritative; only a confirmation creates an InvoicePayload."""
+
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    case_id: Id
+    artifact_id: ArtifactId
+    draft_version: int = Field(ge=1)
+    extractor_version: str
+    invoice: dict[str, Any]  # partial InvoicePayload fields as extracted
+    fields: list[DraftField]
+    gaps: list[str]
+    warnings: list[str]
+    pages: list[PageDiagnostic]
+
+
 class PDFConfirmationRequest(Contract):
     schema_version: SchemaVersion = SCHEMA_VERSION
     action_id: str = Field(min_length=8, max_length=64)
@@ -297,14 +325,14 @@ class ReviewAction(Contract):
 
 
 class CaseState(Contract):
-    """One run of one source case; benchmark modes get separate run_ids (FR15)."""
+    """One run of one source case; benchmark modes get separate run_ids (FR15). run_id None = intake, before any run."""
 
     schema_version: SchemaVersion = SCHEMA_VERSION
     case_id: Id
-    run_id: Id
+    run_id: Id | None = None
     source_case_id: Id
     version: int = Field(ge=1)
-    workflow_mode: WorkflowMode
+    workflow_mode: WorkflowMode | None = None
     execution_state: ExecutionState
     triage_outcome: TriageOutcome | None = None
     input_mode: InputMode

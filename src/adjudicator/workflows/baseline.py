@@ -12,7 +12,7 @@ from pydantic import Field, ValidationError
 from adjudicator.contracts.enums import StopReason, ToolStatus, TriageOutcome, WorkflowMode
 from adjudicator.contracts.schemas import (
     ArithmeticResult, BudgetCounters, ClaimInput, Contract, EvidenceEntry, EvidencePacket,
-    Finding, FindingCategory, InvestigationResult, PolicyChunk, ToolResult,
+    Finding, FindingCategory, InvestigationResult, InvoicePayload, PolicyChunk, ToolResult,
 )
 from adjudicator.llm.client import ModelClient
 from adjudicator.tools.arithmetic import check_invoice
@@ -54,9 +54,13 @@ def verify_seal(packet: EvidencePacket) -> None:
         raise ValueError("evidence packet seal is missing or does not match its contents")
 
 
-def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk]) -> EvidencePacket:
-    """Shared preparation: confirmed invoice arithmetic + fixed initial policy excerpts. No weather."""
-    if claim.invoice is None:
+def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: InvoicePayload | None = None) -> EvidencePacket:
+    """Shared preparation: confirmed invoice arithmetic + fixed initial policy excerpts. No weather.
+
+    PDF cases pass the confirmed invoice from ingestion.intake.investigation_inputs.
+    """
+    invoice = invoice or claim.invoice
+    if invoice is None:
         raise ValueError("invoice is not confirmed; investigation cannot start (FR14)")
     for c in policy_chunks:
         if (c.policy_id, c.policy_version) != (claim.policy_id, claim.policy_version):
@@ -64,7 +68,7 @@ def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk]) -> Evidenc
 
     now = datetime.now(UTC)
     prep_run = f"prep-{claim.case_id}"
-    arithmetic = check_invoice(claim.invoice)
+    arithmetic = check_invoice(invoice)
 
     def entry(eid: str, kind: str, ref: str, check: str, payload: dict) -> EvidenceEntry:
         return EvidenceEntry(evidence_id=eid, case_id=claim.case_id, run_id=prep_run, kind=kind, source_ref=ref,
@@ -93,7 +97,7 @@ def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk]) -> Evidenc
         sanitizer_version=SANITIZER_VERSION,
         claim_view={
             "incident_local_date": local.date().isoformat(), "incident_timezone": claim.incident_timezone,
-            "narrative": claim.narrative, "invoice": claim.invoice.model_dump(mode="json"),
+            "narrative": claim.narrative, "invoice": invoice.model_dump(mode="json"),
         },
         arithmetic=arithmetic, policy_chunks=policy_chunks, evidence=evidence, tool_attempts=attempts,
     )

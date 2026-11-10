@@ -28,4 +28,8 @@ APP_PROFILE=test uv run adjudicator baseline tests/fixtures/contracts/ClaimInput
 # expected: triage_outcome FLAGGED_FOR_INVESTIGATION (arithmetic line L1), saved to var/runs/<run_id>.json
 ```
 
+## PDF invoice intake (`src/adjudicator/ingestion/`)
+
+Upload (`pdf.store_upload`, 10 MiB streamed limit, server SHA-256, private `var/uploads/`) → `intake.submit_claim` (draft, `AWAITING_INPUT_CONFIRMATION`) → `intake.confirm_invoice` (version-checked, idempotent by `action_id`) → `intake.investigation_inputs` (the only way into `build_packet`). Extraction reads only the line layout documented in `ingestion/pdf.py`; anything else becomes a gap the adjuster fills in with a discrepancy note. Behavior is defined by `tests/test_intake.py`.
+
 Only synthetic, pre-sanitized inputs may be run until the Phase 3 PII sanitizer exists.
