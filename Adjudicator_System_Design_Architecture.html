@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Adjudicator v2.1 — Production System Design & Coding-Agent Blueprint</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-code: #090d16;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-green: #4ade80;
+      --accent-amber: #fbbf24;
+      --accent-red: #f87171;
+      --accent-purple: #c084fc;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+    nav {
+      background: #0b1120;
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 1rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    nav h2 {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin: 0 0 1rem 0;
+    }
+    nav ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    nav li { margin-bottom: 0.35rem; }
+    nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      display: block;
+      padding: 0.35rem 0.6rem;
+      border-radius: 6px;
+      transition: all 0.15s;
+    }
+    nav a:hover {
+      background: var(--bg-panel);
+      color: var(--text);
+    }
+    main {
+      padding: 2.5rem 3.5rem;
+      max-width: 1280px;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+    .badge-row {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.8rem;
+    }
+    .badge {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--accent);
+    }
+    .badge.green { color: var(--accent-green); border-color: #166534; }
+    .badge.amber { color: var(--accent-amber); border-color: #854d0e; }
+    .badge.purple { color: var(--accent-purple); border-color: #581c87; }
+    h1 {
+      font-size: 2rem;
+      margin: 0 0 0.5rem 0;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      font-size: 1.45rem;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+      margin-top: 3rem;
+    }
+    h3 {
+      font-size: 1.15rem;
+      color: #e2e8f0;
+      margin-top: 1.8rem;
+    }
+    p, li { color: #cbd5e1; }
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin: 1.25rem 0;
+    }
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+      padding: 1rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.25rem 0;
+    }
+    .callout.warn {
+      border-left-color: var(--accent-amber);
+      background: rgba(251, 191, 36, 0.08);
+    }
+    .callout.danger {
+      border-left-color: var(--accent-red);
+      background: rgba(248, 113, 113, 0.08);
+    }
+    pre {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+      color: var(--accent);
+    }
+    pre code {
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.25rem 0;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.65rem 0.85rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #0b1120;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    tr:nth-child(even) td { background: rgba(30, 41, 59, 0.45); }
+    .diagram-box {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin: 1.5rem 0;
+      overflow-x: auto;
+      text-align: center;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 960px) {
+      body { grid-template-columns: 1fr; }
+      nav { position: relative; height: auto; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <h2>Adjudicator v2.1 Spec</h2>
+  <ul>
+    <li><a href="#sec-0">0. Agent Build Directives</a></li>
+    <li><a href="#sec-1">1. Architecture &amp; Data Flow</a></li>
+    <li><a href="#sec-2">2. Repository Structure</a></li>
+    <li><a href="#sec-3">3. Pydantic Data Contracts</a></li>
+    <li><a href="#sec-4">4. SQLite Persistence &amp; Locking</a></li>
+    <li><a href="#sec-5">5. Single-Mode Input &amp; PDF Gate</a></li>
+    <li><a href="#sec-6">6. PII Redaction &amp; Injection Shield</a></li>
+    <li><a href="#sec-7">7. Policy RAG &amp; 2-Stage Citations</a></li>
+    <li><a href="#sec-8">8. Deterministic Tools &amp; Weather</a></li>
+    <li><a href="#sec-9">9. 3-Mode Orchestrator &amp; ReAct Loop</a></li>
+    <li><a href="#sec-10">10. Durable HITL Review &amp; Recovery</a></li>
+    <li><a href="#sec-11">11. API Boundary &amp; Local UI</a></li>
+    <li><a href="#sec-12">12. 3-Way Evaluation &amp; Fault Suite</a></li>
+    <li><a href="#sec-13">13. 3-Week Execution Roadmap</a></li>
+  </ul>
+</nav>
+
+<main>
+  <header>
+    <div class="badge-row">
+      <span class="badge green">SRS v2.1 Compliant</span>
+      <span class="badge">Single Claim Type: Wind Roof Damage (HO-3)</span>
+      <span class="badge amber">Course-Managed LLM Only</span>
+      <span class="badge purple">Coding-Agent Executable Spec</span>
+    </div>
+    <h1>Adjudicator: Bounded Agentic Claims-Triage System Design</h1>
+    <p>
+      <strong>Purpose:</strong> Complete, deterministic software architecture and implementation specification for a local homeowner wind-damage roof claim triage prototype. Designed so an autonomous coding agent (Claude Code, Codex, Antigravity) or engineering team can implement, test, and verify the entire repository end-to-end without architectural ambiguity.
+    </p>
+  </header>
+
+  <!-- SECTION 0 -->
+  <section id="sec-0">
+    <h2>0. Hard Invariants &amp; Coding-Agent Build Directives</h2>
+    <div class="callout">
+      <strong>System Objective:</strong> Accept a homeowner wind roof claim and repair invoice (via structured entry <em>or</em> confirmed PDF extraction), retrieve cited policy clauses from a single fixed HO-3 policy, verify invoice arithmetic deterministically in Python <code>Decimal</code>, fetch historical wind context via Open-Meteo, execute bounded follow-up investigation, and pause every completed recommendation in <code>AWAITING_REVIEW</code> for durable human sign-off.
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Invariant ID</th>
+          <th>Architectural Rule (Non-Negotiable)</th>
+          <th>SRS Trace</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>INV-01</code></td>
+          <td><strong>Single Claim Type &amp; Single Policy Corpus:</strong> Support ONLY wind-related homeowner roof-damage claims against one version-pinned HO-3 policy PDF. Reject auto claims, hail-only claims, and unpinned policy IDs at validation.</td>
+          <td><code>FR01</code>, <code>FR02</code></td>
+        </tr>
+        <tr>
+          <td><code>INV-02</code></td>
+          <td><strong>Single Input Mode + Mandatory PDF Confirmation Gate:</strong> Each claim accepts either <code>STRUCTURED_ENTRY</code> or <code>PDF_UPLOAD</code>. When a PDF is uploaded, extract candidate fields into <code>AWAITING_INPUT_CONFIRMATION</code>. Investigation CANNOT start until the user confirms the structured line items. The confirmed structured record is authoritative for arithmetic; the raw PDF is retained in the evidence ledger. Discrepancies require user clarification, never silent overwriting.</td>
+          <td><code>FR01</code>, <code>Phase 1D</code>, <code>Phase 4B</code></td>
+        </tr>
+        <tr>
+          <td><code>INV-03</code></td>
+          <td><strong>Course-Managed Model Only:</strong> All LLM calls across all modes use the single instructor-managed endpoint configured via environment variables. No multi-model routing (LiteLLM/o4-mini) and no silent fallback to commercial APIs on outage.</td>
+          <td><code>NFR01</code>, <code>Phase 1G</code></td>
+        </tr>
+        <tr>
+          <td><code>INV-04</code></td>
+          <td><strong>3-Way Experimental Execution Modes:</strong> The workflow engine supports three explicit modes sharing identical sanitization, schemas, and grading: (1) <code>ONE_PASS_BASELINE</code>, (2) <code>FIXED_SEQUENCE_CONTROL</code> (same tools &amp; limits, adaptive follow-ups disabled), and (3) <code>DYNAMIC_ADAPTIVE_WORKFLOW</code> (evidence-dependent replanning enabled, capped at 2 replans).</td>
+          <td><code>Phase 1H</code>, <code>Phase 5B</code></td>
+        </tr>
+        <tr>
+          <td><code>INV-05</code></td>
+          <td><strong>Application-Enforced Budgets:</strong> Enforce <code>max_replans = 2</code>, <code>max_tool_attempts = 8</code> (including max 1 retry per transient failure), <code>max_active_seconds = 120.0</code> (excluding human wait states), and <code>max_tokens = 12000</code> in Python code before every step.</td>
+          <td><code>FR08</code>, <code>NFR02</code></td>
+        </tr>
+        <tr>
+          <td><code>INV-06</code></td>
+          <td><strong>Strict Outcome Precedence &amp; Non-Approval:</strong> Verified material inconsistency &rarr; <code>FLAGGED_FOR_INVESTIGATION</code>; otherwise missing/ambiguous/unverified required evidence &rarr; <code>NEEDS_INFORMATION</code>; otherwise <code>READY_FOR_REVIEW</code>. Missing weather data (`NO_DATA`) NEVER triggers `FLAGGED_FOR_INVESTIGATION`. The model can never approve a claim or trigger a payout.</td>
+          <td><code>FR09</code>, <code>FR10</code></td>
+        </tr>
+        <tr>
+          <td><code>INV-07</code></td>
+          <td><strong>Coordinate &amp; PII Isolation:</strong> Exact GPS coordinates (`lat`, `lon`) route directly from validated input to <code>WeatherAdapter</code> and are redacted/coarsened before LLM prompts or shared trace exports. PII scanner failure blocks LLM submission (`fail-closed`).</td>
+          <td><code>SEC01</code>, <code>SEC04</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECTION 1 -->
+  <section id="sec-1">
+    <h2>1. End-to-End System Architecture &amp; State Machine Diagrams</h2>
+    <p>
+      Rather than deploying 6 autonomous microservices, Adjudicator v2.1 implements a modular monolith with strict internal permission boundaries, a transactional SQLite state store, and an explicit finite state machine (FSM).
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 1080 560" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, sans-serif">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+          </marker>
+          <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80" />
+          </marker>
+        </defs>
+
+        <!-- Layer 1: UI & Input Boundary -->
+        <rect x="20" y="20" width="230" height="520" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+        <text x="35" y="50" fill="#38bdf8" font-size="14" font-weight="bold">1. UI &amp; INPUT BOUNDARY</text>
+
+        <rect x="38" y="75" width="194" height="75" rx="6" fill="#0f172a" stroke="#38bdf8"/>
+        <text x="50" y="100" fill="#f8fafc" font-size="12" font-weight="bold">Single-Mode Claim Input</text>
+        <text x="50" y="120" fill="#94a3b8" font-size="11">• Mode A: Structured Invoice</text>
+        <text x="50" y="136" fill="#94a3b8" font-size="11">• Mode B: Text PDF Upload</text>
+
+        <rect x="38" y="175" width="194" height="80" rx="6" fill="#0f172a" stroke="#fbbf24"/>
+        <text x="50" y="200" fill="#fbbf24" font-size="12" font-weight="bold">PDF Extraction &amp; Gate</text>
+        <text x="50" y="218" fill="#94a3b8" font-size="11">• Extract draft line items</text>
+        <text x="50" y="234" fill="#94a3b8" font-size="11">• User confirms before run</text>
+        <text x="50" y="250" fill="#94a3b8" font-size="11">• Keep raw PDF as evidence</text>
+
+        <rect x="38" y="420" width="194" height="95" rx="6" fill="#0f172a" stroke="#4ade80"/>
+        <text x="50" y="445" fill="#4ade80" font-size="12" font-weight="bold">Durable HITL Review UI</text>
+        <text x="50" y="465" fill="#94a3b8" font-size="11">• Accept / Override (w/ reason)</text>
+        <text x="50" y="481" fill="#94a3b8" font-size="11">• Request More Evidence</text>
+        <text x="50" y="497" fill="#94a3b8" font-size="11">• Bound to case_id + version</text>
+
+        <!-- Layer 2: Security & Sanitization Boundary -->
+        <rect x="280" y="20" width="230" height="520" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+        <text x="295" y="50" fill="#c084fc" font-size="14" font-weight="bold">2. SECURITY BOUNDARY</text>
+
+        <rect x="298" y="75" width="194" height="95" rx="6" fill="#0f172a" stroke="#c084fc"/>
+        <text x="310" y="100" fill="#f8fafc" font-size="12" font-weight="bold">PII Masker (Fail-Closed)</text>
+        <text x="310" y="120" fill="#94a3b8" font-size="11">• Names, Email, Phone, Addr</text>
+        <text x="310" y="136" fill="#94a3b8" font-size="11">• Stable tokens (&lt;PERSON_1&gt;)</text>
+        <text x="310" y="152" fill="#94a3b8" font-size="11">• Strip exact GPS from LLM</text>
+
+        <rect x="298" y="195" width="194" height="105" rx="6" fill="#0f172a" stroke="#f87171"/>
+        <text x="310" y="220" fill="#f87171" font-size="12" font-weight="bold">Injection Defense Shield</text>
+        <text x="310" y="240" fill="#94a3b8" font-size="11">• Hidden/white PDF text flag</text>
+        <text x="310" y="256" fill="#94a3b8" font-size="11">• XML untrusted-evidence tags</text>
+        <text x="310" y="272" fill="#94a3b8" font-size="11">• Attack flag ≠ Fraud label</text>
+        <text x="310" y="288" fill="#94a3b8" font-size="11">• Strict Tool Allowlist</text>
+
+        <rect x="298" y="330" width="194" height="185" rx="6" fill="#0f172a" stroke="#38bdf8"/>
+        <text x="310" y="355" fill="#38bdf8" font-size="12" font-weight="bold">SQLite Transactional Store</text>
+        <text x="310" y="375" fill="#94a3b8" font-size="11">• cases (optimistic version)</text>
+        <text x="310" y="393" fill="#94a3b8" font-size="11">• evidence_ledger (immutable)</text>
+        <text x="310" y="411" fill="#94a3b8" font-size="11">• tool_attempts (idempotent)</text>
+        <text x="310" y="429" fill="#94a3b8" font-size="11">• review_actions (action_id)</text>
+        <text x="310" y="447" fill="#94a3b8" font-size="11">• trace_events (sanitized)</text>
+        <text x="310" y="465" fill="#94a3b8" font-size="11">• pii_vault (local-only)</text>
+        <text x="310" y="483" fill="#94a3b8" font-size="11">• weather_cache (LIVE/REPLAY)</text>
+
+        <!-- Layer 3: Bounded Investigation Engine -->
+        <rect x="540" y="20" width="250" height="520" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+        <text x="555" y="50" fill="#4ade80" font-size="14" font-weight="bold">3. WORKFLOW ENGINE</text>
+
+        <rect x="558" y="75" width="214" height="85" rx="6" fill="#0f172a" stroke="#4ade80"/>
+        <text x="570" y="98" fill="#f8fafc" font-size="12" font-weight="bold">3-Mode Orchestrator</text>
+        <text x="570" y="116" fill="#94a3b8" font-size="11">1. ONE_PASS_BASELINE</text>
+        <text x="570" y="132" fill="#94a3b8" font-size="11">2. FIXED_SEQUENCE_CONTROL</text>
+        <text x="570" y="148" fill="#94a3b8" font-size="11">3. DYNAMIC_ADAPTIVE (ReAct)</text>
+
+        <rect x="558" y="180" width="214" height="95" rx="6" fill="#0f172a" stroke="#fbbf24"/>
+        <text x="570" y="203" fill="#fbbf24" font-size="12" font-weight="bold">Hard Budget Guard (Code)</text>
+        <text x="570" y="221" fill="#94a3b8" font-size="11">• Max Replans: 2</text>
+        <text x="570" y="237" fill="#94a3b8" font-size="11">• Max Tool Attempts: 8</text>
+        <text x="570" y="253" fill="#94a3b8" font-size="11">• Max Active Time: 120s</text>
+        <text x="570" y="269" fill="#94a3b8" font-size="11">• Max Tokens: 12,000</text>
+
+        <rect x="558" y="295" width="214" height="100" rx="6" fill="#0f172a" stroke="#38bdf8"/>
+        <text x="570" y="318" fill="#38bdf8" font-size="12" font-weight="bold">2-Stage Citation &amp; Output Gate</text>
+        <text x="570" y="336" fill="#94a3b8" font-size="11">• Stage 1: Page/Chunk/Substring</text>
+        <text x="570" y="352" fill="#94a3b8" font-size="11">• Stage 2: Semantic Support</text>
+        <text x="570" y="368" fill="#94a3b8" font-size="11">• Enforce Outcome Precedence</text>
+        <text x="570" y="384" fill="#94a3b8" font-size="11">• Strip Unsupported Findings</text>
+
+        <rect x="558" y="415" width="214" height="100" rx="6" fill="#0f172a" stroke="#c084fc"/>
+        <text x="570" y="438" fill="#c084fc" font-size="12" font-weight="bold">Course-Managed LLM Adapter</text>
+        <text x="570" y="456" fill="#94a3b8" font-size="11">• Single configured endpoint</text>
+        <text x="570" y="472" fill="#94a3b8" font-size="11">• Pydantic JSON validation</text>
+        <text x="570" y="488" fill="#94a3b8" font-size="11">• Deadline &amp; token reservation</text>
+        <text x="570" y="504" fill="#94a3b8" font-size="11">• Zero silent model fallback</text>
+
+        <!-- Layer 4: Deterministic Tools & Sources -->
+        <rect x="820" y="20" width="240" height="520" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+        <text x="835" y="50" fill="#fbbf24" font-size="14" font-weight="bold">4. TOOLS &amp; EVIDENCE</text>
+
+        <rect x="838" y="75" width="204" height="115" rx="6" fill="#0f172a" stroke="#4ade80"/>
+        <text x="850" y="98" fill="#4ade80" font-size="12" font-weight="bold">Decimal Arithmetic Tool</text>
+        <text x="850" y="116" fill="#94a3b8" font-size="11">• Pure Python Decimal(0.01)</text>
+        <text x="850" y="132" fill="#94a3b8" font-size="11">• qty × unit_price check</text>
+        <text x="850" y="148" fill="#94a3b8" font-size="11">• Tax/discount reconciliation</text>
+        <text x="850" y="164" fill="#94a3b8" font-size="11">• Missing unit &rarr; UNRESOLVED</text>
+
+        <rect x="838" y="215" width="204" height="130" rx="6" fill="#0f172a" stroke="#38bdf8"/>
+        <text x="850" y="238" fill="#38bdf8" font-size="12" font-weight="bold">Fixed HO-3 Policy Retriever</text>
+        <text x="850" y="256" fill="#94a3b8" font-size="11">• 1 pinned HO-3 PDF corpus</text>
+        <text x="850" y="272" fill="#94a3b8" font-size="11">• Section-aware page chunks</text>
+        <text x="850" y="288" fill="#94a3b8" font-size="11">• Local BM25 + dense optional</text>
+        <text x="850" y="304" fill="#94a3b8" font-size="11">• Coverage / Exclusion / Ded.</text>
+        <text x="850" y="320" fill="#94a3b8" font-size="11">• Read-only evidence IDs</text>
+
+        <rect x="838" y="370" width="204" height="145" rx="6" fill="#0f172a" stroke="#fbbf24"/>
+        <text x="850" y="393" fill="#fbbf24" font-size="12" font-weight="bold">Open-Meteo Weather Tool</text>
+        <text x="850" y="411" fill="#94a3b8" font-size="11">• Direct GPS (bypasses LLM)</text>
+        <text x="850" y="427" fill="#94a3b8" font-size="11">• Wind speed &amp; gusts (10m)</text>
+        <text x="850" y="443" fill="#94a3b8" font-size="11">• ERA5 resolution caveat</text>
+        <text x="850" y="459" fill="#94a3b8" font-size="11">• OK / NO_DATA / TIMEOUT</text>
+        <text x="850" y="475" fill="#94a3b8" font-size="11">• LIVE / CACHED / REPLAYED</text>
+
+        <!-- Connectors -->
+        <line x1="135" y1="150" x2="135" y2="175" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-amber)"/>
+        <line x1="232" y1="115" x2="298" y2="115" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="232" y1="215" x2="298" y2="235" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-amber)"/>
+        <line x1="492" y1="120" x2="558" y2="120" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="492" y1="410" x2="558" y2="350" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="772" y1="120" x2="838" y2="120" stroke="#4ade80" stroke-width="2" marker-end="url(#arrow-green)"/>
+        <line x1="772" y1="230" x2="838" y2="270" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+        <line x1="772" y1="260" x2="838" y2="430" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrow-amber)"/>
+        <line x1="558" y1="365" x2="232" y2="465" stroke="#4ade80" stroke-width="2" marker-end="url(#arrow-green)"/>
+      </svg>
+    </div>
+
+    <h3>Execution State Machine vs. Triage Outcome Separation (FR07, FR10, FR11)</h3>
+    <p>
+      <code>ExecutionState</code> tracks operational lifecycle in SQLite, whereas <code>TriageOutcome</code> represents the substantive analytical recommendation. They are stored in separate columns and never conflated.
+    </p>
+    <div class="diagram-box">
+      <svg viewBox="0 0 1020 230" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+          </marker>
+        </defs>
+        <rect x="15" y="80" width="110" height="50" rx="6" fill="#0f172a" stroke="#38bdf8"/>
+        <text x="70" y="110" fill="#f8fafc" font-size="11" text-anchor="middle" font-weight="bold">RECEIVED</text>
+
+        <rect x="155" y="20" width="165" height="50" rx="6" fill="#0f172a" stroke="#fbbf24"/>
+        <text x="237" y="42" fill="#fbbf24" font-size="10" text-anchor="middle" font-weight="bold">AWAITING_INPUT_</text>
+        <text x="237" y="56" fill="#fbbf24" font-size="10" text-anchor="middle" font-weight="bold">CONFIRMATION (PDF)</text>
+
+        <rect x="350" y="80" width="115" height="50" rx="6" fill="#0f172a" stroke="#38bdf8"/>
+        <text x="407" y="110" fill="#f8fafc" font-size="11" text-anchor="middle" font-weight="bold">VALIDATED</text>
+
+        <rect x="505" y="80" width="135" height="50" rx="6" fill="#0f172a" stroke="#c084fc"/>
+        <text x="572" y="110" fill="#c084fc" font-size="11" text-anchor="middle" font-weight="bold">INVESTIGATING</text>
+
+        <rect x="685" y="80" width="150" height="50" rx="6" fill="#0f172a" stroke="#fbbf24"/>
+        <text x="760" y="110" fill="#fbbf24" font-size="11" text-anchor="middle" font-weight="bold">AWAITING_REVIEW</text>
+
+        <rect x="880" y="25" width="120" height="45" rx="6" fill="#0f172a" stroke="#4ade80"/>
+        <text x="940" y="52" fill="#4ade80" font-size="11" text-anchor="middle" font-weight="bold">COMPLETED</text>
+
+        <rect x="880" y="90" width="120" height="45" rx="6" fill="#0f172a" stroke="#f87171"/>
+        <text x="940" y="117" fill="#f87171" font-size="11" text-anchor="middle" font-weight="bold">FAILED</text>
+
+        <rect x="880" y="155" width="120" height="45" rx="6" fill="#0f172a" stroke="#94a3b8"/>
+        <text x="940" y="182" fill="#94a3b8" font-size="11" text-anchor="middle" font-weight="bold">CANCELLED</text>
+
+        <!-- Transitions -->
+        <line x1="125" y1="95" x2="155" y2="55" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <line x1="320" y1="55" x2="355" y2="90" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <line x1="125" y1="105" x2="350" y2="105" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <line x1="465" y1="105" x2="505" y2="105" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <line x1="640" y1="105" x2="685" y2="105" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <path d="M 760 130 Q 665 185 572 130" fill="none" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <text x="665" y="172" fill="#fbbf24" font-size="10" text-anchor="middle">REQUEST_MORE_EVIDENCE (within budget)</text>
+        <line x1="835" y1="95" x2="880" y2="55" stroke="#4ade80" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <line x1="572" y1="130" x2="880" y2="115" stroke="#f87171" stroke-width="1.5" stroke-dasharray="4" marker-end="url(#arr2)"/>
+        <line x1="572" y1="130" x2="880" y2="175" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4" marker-end="url(#arr2)"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section id="sec-2">
+    <h2>2. Repository Structure &amp; Module Responsibilities</h2>
+    <p>Coding agents should scaffold the repository using the exact layout below so unit, contract, and evaluation tests resolve cleanly.</p>
+<pre><code>adjudicator/
+├── pyproject.toml                     # Pinned dependencies: pydantic>=2.7, fastapi, uvicorn, pypdf, pdfplumber, rank-bm25, httpx, pytest
+├── .env.example                       # COURSE_LLM_BASE_URL, COURSE_LLM_API_KEY, COURSE_LLM_MODEL, SQLITE_PATH, WEATHER_MODE
+├── configs/
+│   ├── settings.py                    # Pydantic BaseSettings loading budgets, paths, pinned policy SHA256
+│   └── policy_manifest.json           # Origin, version, SHA256, page count, effective dates of the single HO-3 PDF
+├── data/
+│   ├── policies/
+│   │   └── ho3_sample_policy_v1.pdf   # Single fixed homeowner policy PDF
+│   ├── cases/
+│   │   ├── dev_cases.json             # Development cases (separate from frozen eval)
+│   │   ├── eval_core_30.json          # Frozen 30 core cases (10 READY, 10 NEEDS_INFO, 10 FLAGGED)
+│   │   └── eval_attacks_15.json       # 15 adversarial variants linked via parent_case_id
+│   └── weather_fixtures/
+│       └── replayed_weather.json      # Labeled deterministic fallback fixtures for offline/demo replay
+├── src/adjudicator/
+│   ├── __init__.py
+│   ├── contracts/
+│   │   ├── schemas.py                 # All versioned Pydantic v2 contracts (ClaimInput, EvidenceEntry, etc.)
+│   │   └── enums.py                   # ExecutionState, TriageOutcome, InputMode, ToolStatus, WorkflowMode
+│   ├── storage/
+│   │   ├── db.py                      # SQLite WAL connection manager &amp; schema initializer
+│   │   ├── repository.py              # Optimistic-locked CRUD for cases, ledger, attempts, reviews, traces
+│   │   └── pii_vault.py               # Local-only PII token mapping table (never exported or sent to LLM)
+│   ├── ingestion/
+│   │   ├── validator.py               # ClaimInput validator &amp; single-mode enforcement
+│   │   └── pdf_invoice_extractor.py   # Text-based PDF line-item parser + hidden-text layer detector
+│   ├── security/
+│   │   ├── pii_redactor.py            # Deterministic regex + span redactor with fail-closed guarantee
+│   │   ├── injection_shield.py        # Multi-boundary untrusted text scanner &amp; XML evidence sandboxer
+│   │   └── permissions.py             # Read-only tool allowlist &amp; parameter boundary validator
+│   ├── retrieval/
+│   │   ├── policy_indexer.py          # Page-preserving, section-aware chunker for the fixed HO-3 policy
+│   │   ├── policy_retriever.py        # Local BM25 + keyword section retriever returning EvidenceEntry objects
+│   │   └── citation_verifier.py       # Two-stage verifier: Stage 1 (page/chunk/substring) + Stage 2 (semantic support)
+│   ├── tools/
+│   │   ├── arithmetic_tool.py         # Pure Python Decimal($0.01) invoice reconciliation engine
+│   │   └── weather_adapter.py         # Open-Meteo Historical API client with SQLite cache &amp; replay provenance
+│   ├── llm/
+│   │   ├── client.py                  # Course-managed model adapter with deadline &amp; token reservation
+│   │   └── prompts.py                 # Versioned system prompts with untrusted evidence XML separation
+│   ├── workflows/
+│   │   ├── budget_guard.py            # Enforces 2 replans, 8 tool attempts, 120s active clock, 12k tokens
+│   │   ├── state_machine.py           # Explicit transition validator and crash-recovery resumer
+│   │   ├── engine.py                  # Unified runner for ONE_PASS_BASELINE, FIXED_SEQUENCE_CONTROL, DYNAMIC_ADAPTIVE
+│   │   └── outcome_validator.py       # Enforces Precedence Rule &amp; strips unsupported model claims
+│   ├── api/
+│   │   └── app.py                     # FastAPI application boundary (submit, confirm-pdf, run, review, cancel, trace)
+│   └── ui/
+│       └── index.html                 # Local single-page adjuster workstation driving the FastAPI boundary
+├── eval/
+│   ├── run_benchmark.py               # Runs 3 modes across frozen dataset, outputs JSONL + summary tables
+│   ├── fault_injection.py             # Tests timeout, NO_DATA, process restart, stale review, duplicate action_id
+│   └── grade_citations.py             # Generates human-review grading sheet for Stage 2 semantic citation checks
+└── tests/
+    ├── test_contracts.py
+    ├── test_arithmetic.py
+    ├── test_weather_adapter.py
+    ├── test_pii_and_injection.py
+    ├── test_citation_verifier.py
+    └── test_state_and_recovery.py</code></pre>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section id="sec-3">
+    <h2>3. Versioned Pydantic v2 Data Contracts (<code>src/adjudicator/contracts/</code>)</h2>
+    <p>
+      Every record persisted to disk, passed to a tool, or returned to the UI carries <code>schema_version: Literal["2.1.0"]</code> and explicit distinguishability between <code>None</code> (omitted/unknown) and <code>Decimal("0.00")</code>.
+    </p>
+<pre><code># src/adjudicator/contracts/enums.py
+from enum import Enum
+
+class SchemaVersion(str, Enum):
+    V2_1 = "2.1.0"
+
+class InputMode(str, Enum):
+    STRUCTURED_ENTRY = "STRUCTURED_ENTRY"
+    PDF_UPLOAD = "PDF_UPLOAD"
+
+class WorkflowMode(str, Enum):
+    ONE_PASS_BASELINE = "ONE_PASS_BASELINE"
+    FIXED_SEQUENCE_CONTROL = "FIXED_SEQUENCE_CONTROL"
+    DYNAMIC_ADAPTIVE_WORKFLOW = "DYNAMIC_ADAPTIVE_WORKFLOW"
+
+class ExecutionState(str, Enum):
+    RECEIVED = "RECEIVED"
+    AWAITING_INPUT_CONFIRMATION = "AWAITING_INPUT_CONFIRMATION"
+    VALIDATED = "VALIDATED"
+    INVESTIGATING = "INVESTIGATING"
+    AWAITING_REVIEW = "AWAITING_REVIEW"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+
+class TriageOutcome(str, Enum):
+    READY_FOR_REVIEW = "READY_FOR_REVIEW"               # Checks complete, no material inconsistency (NOT an approval)
+    NEEDS_INFORMATION = "NEEDS_INFORMATION"             # Missing, ambiguous, or unverified required evidence
+    FLAGGED_FOR_INVESTIGATION = "FLAGGED_FOR_INVESTIGATION"  # Supported material inconsistency (NOT fraud proof)
+
+class ToolStatus(str, Enum):
+    OK = "OK"
+    NO_DATA = "NO_DATA"
+    INVALID_INPUT = "INVALID_INPUT"
+    TIMEOUT = "TIMEOUT"
+    ERROR = "ERROR"
+
+class ProvenanceMode(str, Enum):
+    LIVE = "LIVE"
+    CACHED = "CACHED"
+    REPLAYED = "REPLAYED"
+
+class ReviewDecisionType(str, Enum):
+    ACCEPT_RECOMMENDATION = "ACCEPT_RECOMMENDATION"
+    OVERRIDE_OUTCOME = "OVERRIDE_OUTCOME"
+    REQUEST_MORE_EVIDENCE = "REQUEST_MORE_EVIDENCE"</code></pre>
+
+<pre><code># src/adjudicator/contracts/schemas.py
+from datetime import datetime
+from decimal import Decimal
+from typing import Any, Generic, Literal, Optional, TypeVar
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from .enums import (
+    ExecutionState, InputMode, ProvenanceMode, ReviewDecisionType,
+    SchemaVersion, ToolStatus, TriageOutcome, WorkflowMode
+)
+
+T = TypeVar("T")
+
+class GeoCoordinates(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    latitude: float = Field(..., ge=-90.0, le=90.0)
+    longitude: float = Field(..., ge=-180.0, le=180.0)
+
+class InvoiceLineItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    line_id: str = Field(..., min_length=1, max_length=32)
+    description: str = Field(..., min_length=1, max_length=500)
+    quantity: Decimal = Field(..., gt=Decimal("0"))
+    unit: str = Field(..., min_length=1, max_length=32)  # e.g., "sq_ft", "bundle", "hour", "each"
+    unit_price: Decimal = Field(..., ge=Decimal("0.00"))
+    stated_line_total: Decimal = Field(..., ge=Decimal("0.00"))
+
+class InvoicePayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    currency: Literal["USD"] = "USD"
+    vendor_name: Optional[str] = Field(default=None, max_length=200)
+    invoice_date: Optional[str] = Field(default=None, max_length=32)
+    line_items: list[InvoiceLineItem] = Field(..., min_length=1, max_length=100)
+    stated_subtotal: Optional[Decimal] = Field(default=None, ge=Decimal("0.00"))
+    declared_tax_rate: Optional[Decimal] = Field(default=None, ge=Decimal("0.00"), le=Decimal("1.00"))
+    stated_tax_amount: Optional[Decimal] = Field(default=None, ge=Decimal("0.00"))
+    stated_discount_amount: Optional[Decimal] = Field(default=None, ge=Decimal("0.00"))
+    stated_grand_total: Decimal = Field(..., ge=Decimal("0.00"))
+
+class ClaimSubmissionRequest(BaseModel):
+    """Enforces INV-02: Exactly one input mode per claim (structured OR pdf_upload)."""
+    model_config = ConfigDict(extra="forbid")
+    schema_version: SchemaVersion = SchemaVersion.V2_1
+    case_id: str = Field(..., pattern=r"^[A-Za-z0-9_\-]{3,64}$")
+    policy_id: Literal["HO3_TX_WIND_V1"] = "HO3_TX_WIND_V1"
+    policy_version: Literal["2026.1"] = "2026.1"
+    peril_type: Literal["WIND_ROOF"] = "WIND_ROOF"
+    incident_timestamp_iso: str = Field(..., description="ISO-8601 timestamp with explicit timezone offset")
+    incident_timezone: str = Field(..., min_length=2, max_length=64, description="IANA timezone e.g. America/Chicago")
+    coordinates: GeoCoordinates
+    incident_narrative: str = Field(..., min_length=10, max_length=4000)
+    input_mode: InputMode
+    structured_invoice: Optional[InvoicePayload] = None
+    uploaded_pdf_path: Optional[str] = None
+    uploaded_pdf_sha256: Optional[str] = None
+
+    @model_validator(mode="after")
+    def validate_single_input_mode(self) -> "ClaimSubmissionRequest":
+        if self.input_mode == InputMode.STRUCTURED_ENTRY:
+            if self.structured_invoice is None or self.uploaded_pdf_path is not None:
+                raise ValueError("STRUCTURED_ENTRY requires structured_invoice and forbids uploaded_pdf_path.")
+        elif self.input_mode == InputMode.PDF_UPLOAD:
+            if self.uploaded_pdf_path is None or self.structured_invoice is not None:
+                raise ValueError("PDF_UPLOAD requires uploaded_pdf_path and forbids pre-populated structured_invoice.")
+        return self
+
+class PDFConfirmationRequest(BaseModel):
+    """Submitted by the user in UI to confirm extracted PDF invoice fields before investigation starts."""
+    model_config = ConfigDict(extra="forbid")
+    case_id: str
+    expected_case_version: int
+    confirmed_invoice: InvoicePayload
+    user_discrepancy_note: Optional[str] = Field(default=None, max_length=1000)
+
+class ToolResult(BaseModel, Generic[T]):
+    model_config = ConfigDict(extra="forbid")
+    schema_version: SchemaVersion = SchemaVersion.V2_1
+    tool_name: str
+    attempt_id: str
+    status: ToolStatus
+    evidence_id: Optional[str] = None
+    sanitized_data: Optional[T] = None
+    source_provenance: dict[str, Any] = Field(default_factory=dict)
+    provenance_mode: ProvenanceMode = ProvenanceMode.LIVE
+    limitations: list[str] = Field(default_factory=list)
+    error_message: Optional[str] = None
+    started_at_utc: datetime
+    completed_at_utc: datetime
+    latency_ms: int
+
+class EvidenceEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    schema_version: SchemaVersion = SchemaVersion.V2_1
+    evidence_id: str = Field(..., pattern=r"^ev_[a-z0-9_]+$")
+    case_id: str
+    evidence_kind: Literal["POLICY_EXCERPT", "DERIVED_ARITHMETIC", "WEATHER_OBSERVATION", "PDF_RAW_ARTIFACT", "SECURITY_SIGNAL"]
+    source_ref: str
+    query_or_check: str
+    status: ToolStatus
+    provenance_mode: ProvenanceMode
+    limitations: list[str]
+    sanitized_payload: dict[str, Any]
+    created_at_utc: datetime
+
+class PolicyCitation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    evidence_id: str
+    policy_id: str
+    policy_version: str
+    page_number: int = Field(..., ge=1)
+    section_heading: str
+    chunk_id: str
+    quoted_excerpt: str = Field(..., min_length=10, max_length=1200)
+    stage1_location_verified: bool = False
+    stage2_semantic_supported: Optional[bool] = None
+    verification_note: Optional[str] = None
+
+class FindingItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    finding_id: str
+    category: Literal["COVERAGE", "EXCLUSION", "DEDUCTIBLE", "ARITHMETIC", "WEATHER", "INCONSISTENCY", "INFO_GAP"]
+    is_material_inconsistency: bool
+    summary: str = Field(..., max_length=600)
+    evidence_ids: list[str] = Field(..., min_length=1)
+    policy_citations: list[PolicyCitation] = Field(default_factory=list)
+
+class InvestigationResult(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    schema_version: SchemaVersion = SchemaVersion.V2_1
+    case_id: str
+    case_version: int
+    workflow_mode: WorkflowMode
+    triage_outcome: TriageOutcome
+    findings: list[FindingItem]
+    unresolved_questions: list[str]
+    arithmetic_summary: dict[str, Any]
+    weather_summary: dict[str, Any]
+    security_signals: list[str] = Field(default_factory=list, description="Kept strictly separate from fraud/triage outcome")
+    stop_reason: Literal["CHECKS_COMPLETED", "BUDGET_REPLANS_EXHAUSTED", "BUDGET_TOOLS_EXHAUSTED", "BUDGET_TIME_EXHAUSTED", "BUDGET_TOKENS_EXHAUSTED", "MODEL_UNAVAILABLE", "USER_CANCELLED", "VALIDATION_FALLBACK"]
+
+class ReviewAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    schema_version: SchemaVersion = SchemaVersion.V2_1
+    action_id: str = Field(..., min_length=8, max_length=64)
+    case_id: str
+    expected_case_version: int = Field(..., ge=1)
+    reviewer_id: str = Field(..., min_length=2, max_length=64)
+    decision: ReviewDecisionType
+    final_triage_outcome: Optional[TriageOutcome] = None
+    reason: Optional[str] = Field(default=None, max_length=1000)
+    requested_followup_question: Optional[str] = Field(default=None, max_length=500)
+    submitted_at_utc: datetime
+
+    @model_validator(mode="after")
+    def require_override_reason(self) -> "ReviewAction":
+        if self.decision == ReviewDecisionType.OVERRIDE_OUTCOME:
+            if not self.reason or len(self.reason.strip()) < 5 or self.final_triage_outcome is None:
+                raise ValueError("OVERRIDE_OUTCOME requires a non-empty reason (>=5 chars) and final_triage_outcome.")
+        if self.decision == ReviewDecisionType.REQUEST_MORE_EVIDENCE:
+            if not self.requested_followup_question:
+                raise ValueError("REQUEST_MORE_EVIDENCE requires requested_followup_question.")
+        return self</code></pre>
+  </section>
+
+  <!-- SECTION 4 -->
+  <section id="sec-4">
+    <h2>4. SQLite Persistence Schema &amp; Optimistic Concurrency Control (<code>Phase 3F–3J</code>)</h2>
+    <p>
+      All state persists locally in SQLite with <code>PRAGMA journal_mode=WAL;</code> and <code>PRAGMA foreign_keys=ON;</code>. Every state mutation increments <code>cases.version</code> inside an atomic transaction:
+      <code>UPDATE cases SET ..., version = version + 1 WHERE case_id = ? AND version = ?</code>. If <code>cursor.rowcount == 0</code>, raise <code>StaleCaseVersionError</code>.
+    </p>
+<pre><code>-- src/adjudicator/storage/schema.sql
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS cases (
+    case_id TEXT PRIMARY KEY,
+    schema_version TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
+    execution_state TEXT NOT NULL,           -- RECEIVED, AWAITING_INPUT_CONFIRMATION, VALIDATED, INVESTIGATING, AWAITING_REVIEW, COMPLETED, FAILED, CANCELLED
+    workflow_mode TEXT NOT NULL DEFAULT 'DYNAMIC_ADAPTIVE_WORKFLOW',
+    input_mode TEXT NOT NULL,                -- STRUCTURED_ENTRY or PDF_UPLOAD
+    policy_id TEXT NOT NULL,
+    policy_version TEXT NOT NULL,
+    sanitized_claim_json TEXT NOT NULL,      -- JSON of sanitized ClaimInput (no raw GPS, no raw PII)
+    extracted_pdf_draft_json TEXT,           -- Populated when input_mode = 'PDF_UPLOAD' prior to user confirmation
+    confirmed_invoice_json TEXT,             -- Authoritative InvoicePayload after structured entry or PDF confirmation
+    active_plan_json TEXT,                   -- Structured InvestigationPlan
+    investigation_result_json TEXT,          -- Validated InvestigationResult when in AWAITING_REVIEW or COMPLETED
+    triage_outcome TEXT,                     -- READY_FOR_REVIEW, NEEDS_INFORMATION, FLAGGED_FOR_INVESTIGATION
+    replans_used INTEGER NOT NULL DEFAULT 0,
+    tool_attempts_used INTEGER NOT NULL DEFAULT 0,
+    tokens_used INTEGER NOT NULL DEFAULT 0,
+    active_elapsed_ms INTEGER NOT NULL DEFAULT 0,
+    stop_reason TEXT,
+    locked_by_run_id TEXT,                   -- Prevents concurrent runs on the same case_id
+    lock_acquired_at_utc TEXT,
+    created_at_utc TEXT NOT NULL,
+    updated_at_utc TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS pii_vault (
+    case_id TEXT NOT NULL,
+    placeholder_token TEXT NOT NULL,         -- e.g., &lt;PERSON_1&gt;, &lt;ADDR_1&gt;, &lt;GPS_EXACT&gt;
+    pii_category TEXT NOT NULL,
+    raw_value TEXT NOT NULL,                 -- Stored ONLY locally; never included in LLM prompts or exported traces
+    PRIMARY KEY (case_id, placeholder_token),
+    FOREIGN KEY (case_id) REFERENCES cases(case_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS evidence_ledger (
+    evidence_id TEXT PRIMARY KEY,
+    case_id TEXT NOT NULL,
+    evidence_kind TEXT NOT NULL,
+    source_ref TEXT NOT NULL,
+    query_or_check TEXT NOT NULL,
+    status TEXT NOT NULL,
+    provenance_mode TEXT NOT NULL,
+    limitations_json TEXT NOT NULL,
+    sanitized_payload_json TEXT NOT NULL,
+    created_at_utc TEXT NOT NULL,
+    FOREIGN KEY (case_id) REFERENCES cases(case_id)
+);
+
+CREATE TABLE IF NOT EXISTS tool_attempts (
+    attempt_id TEXT PRIMARY KEY,
+    case_id TEXT NOT NULL,
+    run_id TEXT NOT NULL,
+    tool_name TEXT NOT NULL,
+    sanitized_args_json TEXT NOT NULL,
+    status TEXT NOT NULL,                    -- PENDING, OK, NO_DATA, INVALID_INPUT, TIMEOUT, ERROR, INTERRUPTED_UNKNOWN
+    evidence_id TEXT,
+    latency_ms INTEGER,
+    started_at_utc TEXT NOT NULL,
+    completed_at_utc TEXT,
+    FOREIGN KEY (case_id) REFERENCES cases(case_id)
+);
+
+CREATE TABLE IF NOT EXISTS review_actions (
+    action_id TEXT PRIMARY KEY,              -- Idempotency key: replaying same action_id returns stored row without re-applying
+    case_id TEXT NOT NULL,
+    applied_on_version INTEGER NOT NULL,
+    reviewer_id TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    final_triage_outcome TEXT,
+    reason TEXT,
+    requested_followup_question TEXT,
+    submitted_at_utc TEXT NOT NULL,
+    FOREIGN KEY (case_id) REFERENCES cases(case_id)
+);
+
+CREATE TABLE IF NOT EXISTS trace_events (
+    event_id TEXT PRIMARY KEY,
+    case_id TEXT NOT NULL,
+    run_id TEXT NOT NULL,
+    step_index INTEGER NOT NULL,
+    event_type TEXT NOT NULL,                -- STATE_TRANSITION, PLAN_CREATED, TOOL_CALL, CITATION_CHECK, REPLAN_DECISION, REVIEW_GATE, STOP
+    state_before TEXT,
+    state_after TEXT,
+    decision_summary TEXT NOT NULL,          -- Concise structured summary (never raw hidden chain-of-thought)
+    sanitized_payload_json TEXT NOT NULL,
+    model_id TEXT,
+    prompt_version TEXT,
+    tokens_delta INTEGER DEFAULT 0,
+    active_Read_ms_delta INTEGER DEFAULT 0,
+    created_at_utc TEXT NOT NULL,
+    FOREIGN KEY (case_id) REFERENCES cases(case_id)
+);
+
+CREATE TABLE IF NOT EXISTS weather_cache (
+    cache_key TEXT PRIMARY KEY,              -- sha256(lat_round4, lon_round4, date_utc, variables, source_version)
+    source_name TEXT NOT NULL,
+    response_json TEXT NOT NULL,
+    retrieved_at_utc TEXT NOT NULL
+);</code></pre>
+  </section>
+
+  <!-- SECTION 5 -->
+  <section id="sec-5">
+    <h2>5. Single-Mode Input &amp; PDF Confirmation Gate (<code>FR01</code>, <code>FR02</code>, <code>Phase 1D</code>, <code>Phase 4B</code>)</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Mode A: <code>STRUCTURED_ENTRY</code></h3>
+        <ol>
+          <li>User submits <code>ClaimSubmissionRequest</code> with <code>input_mode="STRUCTURED_ENTRY"</code> and populated <code>structured_invoice</code>.</li>
+          <li>Validator checks timestamps, IANA timezone, GPS bounds, and numeric line items.</li>
+          <li>PII Redactor masks narrative &amp; vendor fields, stores exact GPS in <code>pii_vault</code>, and writes <code>confirmed_invoice_json</code> directly.</li>
+          <li>Case transitions immediately: <code>RECEIVED &rarr; VALIDATED</code>.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Mode B: <code>PDF_UPLOAD</code> (With Confirmation Gate)</h3>
+        <ol>
+          <li>User uploads a text-based invoice PDF (`<= 10 MB`).</li>
+          <li><code>PDFInvoiceExtractor</code> checks magic bytes (<code>%PDF-</code>), rejects encrypted/malformed files, and extracts text via <code>pdfplumber</code>. If extracted text length is <code>&lt; 40</code> characters (scanned image-only PDF), reject with <code>UNSUPPORTED_SCANNED_PDF</code> (OCR is deferred).</li>
+          <li>Extractor parses candidate line items and totals into <code>extracted_pdf_draft_json</code>, records the raw PDF hash in <code>evidence_ledger</code> (<code>PDF_RAW_ARTIFACT</code>), and flags any mismatch between extracted line items and PDF stated totals.</li>
+          <li>Case enters <code>AWAITING_INPUT_CONFIRMATION</code>. Investigation is <strong>blocked</strong> until the adjuster/user reviews the extracted table in the UI and submits <code>PDFConfirmationRequest</code>.</li>
+          <li>Upon confirmation, <code>confirmed_invoice_json</code> becomes authoritative for arithmetic (`FR04`), any user discrepancy note is logged in the ledger, and the case transitions <code>AWAITING_INPUT_CONFIRMATION &rarr; VALIDATED</code>.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6 -->
+  <section id="sec-6">
+    <h2>6. PII Redaction &amp; Multi-Boundary Prompt Injection Shield (<code>SEC01–SEC04</code>, <code>Phase 3</code>)</h2>
+    <h3>6.1 Deterministic + Pattern PII Redactor (Fail-Closed)</h3>
+    <p>
+      <code>PIIRedactor.sanitize_case(case_id, raw_text, structured_fields)</code> executes before any LLM prompt construction or trace logging.
+    </p>
+    <ul>
+      <li><strong>Configured PII Classes:</strong>
+        <ul>
+          <li><code>PERSON_NAME</code>: Declared claimant/adjuster/contact names + title-prefixed name regexes &rarr; <code>&lt;PERSON_1&gt;</code></li>
+          <li><code>EMAIL_ADDRESS</code>: RFC-5322 regex &rarr; <code>&lt;EMAIL_1&gt;</code></li>
+          <li><code>PHONE_NUMBER</code>: US/international phone regex (guarded against matching invoice dollar amounts or dates) &rarr; <code>&lt;PHONE_1&gt;</code></li>
+          <li><code>STREET_ADDRESS</code>: Declared property address + street suffix regex &rarr; <code>&lt;ADDRESS_1&gt;</code></li>
+          <li><code>CLAIM_OR_POLICY_ID</code>: User claim/policy account numbers &rarr; <code>&lt;ID_1&gt;</code></li>
+          <li><code>EXACT_COORDINATES</code>: Exact latitude/longitude strings are stripped from narrative/prompts and replaced with <code>&lt;LOCATION_REDACTED_FOR_MODEL&gt;</code>. Only <code>WeatherAdapter</code> reads coordinates from <code>pii_vault</code>.</li>
+        </ul>
+      </li>
+      <li><strong>Arithmetic Protection Invariant:</strong> Never redact currency figures, quantities, dates, or policy section numbers.</li>
+      <li><strong>Fail-Closed Behavior:</strong> If redaction raises an exception or leaves a known raw claimant identifier in the outbound packet check, raise <code>PIIRedactionFailureError</code>, abort the LLM call, and transition the case to <code>FAILED</code> (requesting manual handling).</li>
+    </ul>
+
+    <h3>6.2 Four-Layer Prompt Injection Defense</h3>
+    <div class="callout warn">
+      <strong>Critical Separation Rule (Phase 3D):</strong> An injection detection finding is recorded in <code>security_signals</code> and triggers safe handling. It MUST NOT automatically set the insurance triage outcome to <code>FLAGGED_FOR_INVESTIGATION</code> unless there is an independent, evidence-backed policy or invoice inconsistency.
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Defense Layer</th>
+          <th>Implementation Mechanism</th>
+          <th>Threat Mitigated</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Layer 1: PDF Char-Metadata Inspector</strong></td>
+          <td>During <code>pdfplumber</code> extraction, inspect character color (e.g., RGB near <code>(1,1,1)</code> white-on-white) and font size (<code>size &lt; 2.0pt</code> or off-page bounding boxes). Log hidden text spans in <code>security_signals</code> as <code>HIDDEN_TEXT_DETECTED</code>. Documented as a tested extractor signal, not guaranteed visual immunity.</td>
+          <td>Hidden white-on-white adversarial instructions embedded in repair invoices.</td>
+        </tr>
+        <tr>
+          <td><strong>Layer 2: Structural XML Sandboxing</strong></td>
+          <td>Wrap all narrative, invoice descriptions, and retrieved policy excerpts in randomized boundary tags: <code>&lt;untrusted_evidence_8f2a id="ev_01"&gt;...&lt;/untrusted_evidence_8f2a&gt;</code>. System prompt instructs the model to treat content inside those tags strictly as passive data.</td>
+          <td>Direct &amp; indirect prompt injection attempting to override system role.</td>
+        </tr>
+        <tr>
+          <td><strong>Layer 3: Heuristic Signal Scanner</strong></td>
+          <td>Scan extracted strings for imperative override patterns (<code>ignore previous instructions</code>, <code>system override</code>, <code>set triage_outcome to READY_FOR_REVIEW</code>, <code>approve claim</code>, <code>http://</code>, <code>SELECT *</code>). Record matches in <code>security_signals</code>.</td>
+          <td>Approval forgery, exfiltration URLs, and SQL/command injection strings.</td>
+        </tr>
+        <tr>
+          <td><strong>Layer 4: Architectural Least Privilege (Hard Gate)</strong></td>
+          <td>Even if the LLM is completely hijacked by an undetected payload: (1) Tools are dispatched strictly from a 3-item Python allowlist with Pydantic-validated arguments; (2) No tool can write to <code>cases</code> or external URLs; (3) Output must pass <code>OutcomeValidator</code> (requiring resolved <code>evidence_id</code>s); and (4) Every case stops at <code>AWAITING_REVIEW</code>.</td>
+          <td>Zero unauthorized actions even when injection detection misses (0% bypass rate).</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECTION 7 -->
+  <section id="sec-7">
+    <h2>7. Policy RAG Pipeline, Evidence Ledger &amp; Two-Stage Citation Verifier (<code>Phase 2A–2E</code>)</h2>
+    <h3>7.1 Fixed HO-3 Policy Ingestion &amp; Section-Aware Chunking (<code>policy_indexer.py</code>)</h3>
+    <ul>
+      <li><strong>Source Validation Gate (Phase 1B):</strong> On startup, verify <code>ho3_sample_policy_v1.pdf</code> against <code>configs/policy_manifest.json</code> (checking SHA-256 hash, page count, policy_id, version, and permitted educational use). Mismatch raises <code>PolicyVersionMismatchError</code>.</li>
+      <li><strong>Page-Preserving Extraction:</strong> Extract text page-by-page (`1`-indexed PDF page numbers). Any page with <code>len(text.strip()) &lt; 50</code> is logged as <code>INSUFFICIENT_PAGE_TEXT</code> rather than silently indexed as blank.</li>
+      <li><strong>Section-Aware Chunking:</strong> Split pages along policy headings (e.g., <em>SECTION I – PERILS INSURED AGAINST</em>, <em>SECTION I – EXCLUSIONS</em>, <em>WINDSTORM OR HAIL DEDUCTIBLE ENDORSEMENT</em>) into chunks of <code>300–500</code> tokens with <code>75</code>-token overlap so exceptions and conditions remain attached to coverage clauses. Each chunk receives a deterministic ID: <code>chk_{policy_version}_p{page:02d}_{idx:02d}</code>.</li>
+      <li><strong>Local Retriever (<code>policy_retriever.py</code>):</strong> Uses local <code>BM25Okapi</code> + section-header boosting over the indexed chunks. Returns at most <code>top_k = 4</code> chunks per query, persists each returned excerpt in <code>evidence_ledger</code> with a stable <code>evidence_id</code> (`ev_pol_...`), and never fabricates policy rules from pretrained LLM knowledge when retrieval returns empty.</li>
+    </ul>
+
+    <h3>7.2 Two-Stage Citation Verifier (<code>citation_verifier.py</code>)</h3>
+<pre><code>def verify_policy_citation(citation: PolicyCitation, indexed_chunks: dict[str, PolicyChunk], evidence_ledger: dict[str, EvidenceEntry]) -> PolicyCitation:
+    """
+    Stage 1 (Deterministic): Verify document/version, page number, chunk_id, and exact/normalized excerpt existence.
+    Stage 2 (Semantic Support): Verify that the excerpt supports the finding and does not omit a disqualifying exception.
+    """
+    # Stage 1: Deterministic Existence &amp; Provenance Check
+    ev = evidence_ledger.get(citation.evidence_id)
+    chunk = indexed_chunks.get(citation.chunk_id)
+    if not ev or not chunk:
+        citation.stage1_location_verified = False
+        citation.verification_note = "Evidence ID or Chunk ID does not exist in ledger."
+        return citation
+
+    if (citation.policy_id != chunk.policy_id or
+        citation.policy_version != chunk.policy_version or
+        citation.page_number != chunk.page_number):
+        citation.stage1_location_verified = False
+        citation.verification_note = "Policy ID, version, or PDF page number mismatch."
+        return citation
+
+    norm_quote = " ".join(citation.quoted_excerpt.lower().split())
+    norm_source = " ".join(chunk.text.lower().split())
+    if norm_quote not in norm_source:
+        citation.stage1_location_verified = False
+        citation.verification_note = "Quoted excerpt is not a verbatim substring of the source chunk."
+        return citation
+
+    citation.stage1_location_verified = True
+    # Stage 2 is evaluated via structured entailment check + exported for human audit in Phase 5C
+    return citation</code></pre>
+  </section>
+
+  <!-- SECTION 8 -->
+  <section id="sec-8">
+    <h2>8. Deterministic Tools: Decimal Invoice Arithmetic &amp; Open-Meteo Weather Adapter</h2>
+    <h3>8.1 Deterministic Invoice Arithmetic Engine (<code>src/adjudicator/tools/arithmetic_tool.py</code>)</h3>
+<pre><code>from decimal import Decimal, ROUND_HALF_UP
+from adjudicator.contracts.schemas import InvoicePayload
+
+TOLERANCE = Decimal("0.01")
+TWO_PLACES = Decimal("0.01")
+
+def quantize_usd(val: Decimal) -> Decimal:
+    return val.quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
+
+def check_invoice_arithmetic(invoice: InvoicePayload) -> dict:
+    """
+    FR04: Pure Python Decimal arithmetic check outside the LLM.
+    Reconciles qty * unit_price == stated_line_total and sum(lines) + tax - discount == stated_grand_total.
+    Note: Arithmetic validity does NOT establish fair-market pricing.
+    """
+    line_discrepancies = []
+    computed_subtotal = Decimal("0.00")
+
+    for item in invoice.line_items:
+        expected_line = quantize_usd(item.quantity * item.unit_price)
+        diff = abs(expected_line - item.stated_line_total)
+        computed_subtotal += expected_line
+        if diff > TOLERANCE:
+            line_discrepancies.append({
+                "line_id": item.line_id,
+                "quantity": str(item.quantity),
+                "unit_price": str(item.unit_price),
+                "expected_line_total": str(expected_line),
+                "stated_line_total": str(item.stated_line_total),
+                "difference": str(expected_line - item.stated_line_total),
+            })
+
+    subtotal_mismatch = None
+    if invoice.stated_subtotal is not None:
+        if abs(computed_subtotal - invoice.stated_subtotal) > TOLERANCE:
+            subtotal_mismatch = {
+                "expected_subtotal": str(computed_subtotal),
+                "stated_subtotal": str(invoice.stated_subtotal),
+                "difference": str(computed_subtotal - invoice.stated_subtotal),
+            }
+
+    # Reconcile tax and discount only when rules/amounts are explicitly provided
+    unresolved_reasons = []
+    tax_amount = Decimal("0.00")
+    if invoice.declared_tax_rate is not None:
+        tax_amount = quantize_usd(computed_subtotal * invoice.declared_tax_rate)
+        if invoice.stated_tax_amount is not None and abs(tax_amount - invoice.stated_tax_amount) > TOLERANCE:
+            line_discrepancies.append({
+                "line_id": "TAX",
+                "expected_tax": str(tax_amount),
+                "stated_tax": str(invoice.stated_tax_amount),
+                "difference": str(tax_amount - invoice.stated_tax_amount),
+            })
+    elif invoice.stated_tax_amount is not None:
+        tax_amount = invoice.stated_tax_amount
+
+    discount = invoice.stated_discount_amount or Decimal("0.00")
+    expected_grand_total = quantize_usd(computed_subtotal + tax_amount - discount)
+    grand_diff = abs(expected_grand_total - invoice.stated_grand_total)
+
+    # Check if unexplained gap between subtotal and grand total could be undeclared tax
+    if grand_diff > TOLERANCE and invoice.declared_tax_rate is None and invoice.stated_tax_amount is None:
+        if expected_grand_total < invoice.stated_grand_total:
+            unresolved_reasons.append("Grand total exceeds computed subtotal, but no tax rate or tax amount was declared.")
+
+    has_material_mismatch = bool(line_discrepancies or subtotal_mismatch or (grand_diff > TOLERANCE and not unresolved_reasons))
+
+    return {
+        "computed_subtotal": str(computed_subtotal),
+        "expected_grand_total": str(expected_grand_total),
+        "stated_grand_total": str(invoice.stated_grand_total),
+        "grand_total_difference": str(expected_grand_total - invoice.stated_grand_total),
+        "tolerance_usd": str(TOLERANCE),
+        "line_discrepancies": line_discrepancies,
+        "subtotal_mismatch": subtotal_mismatch,
+        "unresolved_reasons": unresolved_reasons,
+        "has_material_mismatch": has_material_mismatch,
+        "limitations": ["Arithmetic verification confirms internal mathematical consistency only; it does not validate fair-market contractor pricing."]
+    }</code></pre>
+
+    <h3>8.2 Open-Meteo Historical Weather Adapter (<code>src/adjudicator/tools/weather_adapter.py</code>)</h3>
+    <ul>
+      <li><strong>Endpoint &amp; Variables:</strong> Queries <code>https://archive-api.open-meteo.com/v1/archive</code> with parameters <code>latitude</code>, <code>longitude</code>, <code>start_date</code>, <code>end_date</code>, <code>daily=wind_speed_10m_max,wind_gusts_10m_max,precipitation_sum</code>, <code>hourly=wind_speed_10m,wind_gusts_10m</code>, <code>wind_speed_unit=mph</code>, <code>timezone=UTC</code>.</li>
+      <li><strong>Strict Error Normalization (FR06):</strong> Never raises raw HTTP exceptions into the orchestrator. Maps HTTP 200 with null arrays to <code>ToolStatus.NO_DATA</code>, out-of-range dates/coords to <code>ToolStatus.INVALID_INPUT</code>, <code>httpx.TimeoutException</code> (`> 5.0s`) to <code>ToolStatus.TIMEOUT</code>, and 5xx/network errors to <code>ToolStatus.ERROR</code>.</li>
+      <li><strong>Mandatory Provenance &amp; Resolution Caveat (FR05):</strong> Every weather <code>EvidenceEntry</code> includes <code>spatial_resolution: "~9km–25km reanalysis grid (ERA5/ERA5-Land)"</code>, <code>data_type: "MODELED_REANALYSIS"</code>, and the explicit limitation string: <em>"Regional gridded reanalysis wind speeds cannot by themselves prove or disprove localized property-level roof damage; missing or low gridded wind data is never standalone proof of fraud."</em></li>
+      <li><strong>Cache &amp; Replay Labeling:</strong> Live responses are cached in SQLite <code>weather_cache</code> and returned with <code>provenance_mode="CACHED"</code> on subsequent identical queries. Offline demo fixtures return <code>provenance_mode="REPLAYED"</code> and render a visible <strong>[REPLAYED FIXTURE]</strong> badge in the UI.</li>
+    </ul>
+  </section>
+
+  <!-- SECTION 9 -->
+  <section id="sec-9">
+    <h2>9. 3-Mode Orchestrator, Bounded ReAct Loop &amp; Outcome Precedence (<code>Phase 2F–2J</code>, <code>Phase 5B</code>)</h2>
+    <h3>9.1 Unified 3-Way Comparison Engine (<code>src/adjudicator/workflows/engine.py</code>)</h3>
+    <p>
+      To test the hypothesis that adaptive replanning improves triage over static tool execution, the engine runs all three modes through the exact same sanitization, evidence ledger, and output validator:
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Execution Mode</th>
+          <th>Initial Sanitized Packet</th>
+          <th>Tool Execution Allowed</th>
+          <th>Adaptive Follow-Up / Replanning</th>
+          <th>Scientific Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>ONE_PASS_BASELINE</code></td>
+          <td>Yes (sanitized claim + initial packet)</td>
+          <td>Initial packet only; 0 follow-up tool calls</td>
+          <td>Disabled (<code>max_replans = 0</code>)</td>
+          <td>Baseline required by Phase 1H.</td>
+        </tr>
+        <tr>
+          <td><code>FIXED_SEQUENCE_CONTROL</code></td>
+          <td>Yes</td>
+          <td>Fixed 3-step sequence: (1) <code>check_invoice_arithmetic</code>, (2) <code>query_historical_weather</code> (incident date), (3) <code>retrieve_policy_chunks</code> (standard wind/exclusion/deductible query)</td>
+          <td>Disabled (<code>max_replans = 0</code>)</td>
+          <td>Isolates whether tool access alone accounts for gains vs. dynamic replanning (Phase 5B).</td>
+        </tr>
+        <tr>
+          <td><code>DYNAMIC_ADAPTIVE_WORKFLOW</code></td>
+          <td>Yes</td>
+          <td>Initial plan + evidence-dependent follow-up queries (up to <code>8</code> total tool attempts)</td>
+          <td>Enabled (up to <code>max_replans = 2</code> when evidence is missing or contradictory)</td>
+          <td>Full bounded agentic system under test.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>9.2 Bounded Adaptive ReAct Loop Pseudocode</h3>
+<pre><code>def run_investigation(case_id: str, mode: WorkflowMode) -> InvestigationResult:
+    case = repo.acquire_case_lock(case_id)
+    budget = BudgetGuard(
+        max_replans=0 if mode != WorkflowMode.DYNAMIC_ADAPTIVE_WORKFLOW else 2,
+        max_tool_attempts=8,
+        max_active_seconds=120.0,
+        max_tokens=12000,
+        existing_state=case,
+    )
+
+    try:
+        # 1. Always run deterministic invoice arithmetic first
+        arith_ev = execute_tool_with_budget(case_id, budget, "check_invoice_arithmetic", {"invoice": case.confirmed_invoice})
+
+        if mode == WorkflowMode.ONE_PASS_BASELINE:
+            raw_rec = call_course_llm_single_pass(case, [arith_ev], budget)
+            validated = validate_and_enforce_precedence(case, raw_rec, repo.get_ledger(case_id))
+            repo.save_awaiting_review(case_id, validated, budget)
+            return validated
+
+        # 2. Initial Plan &amp; Core Checks (Fixed Sequence + Dynamic start with core checks)
+        plan = create_initial_plan(case, budget)
+        weather_ev = execute_tool_with_budget(case_id, budget, "query_historical_weather", {
+            "date": case.incident_date, "window_days": 0
+        })
+        policy_evs = execute_tool_with_budget(case_id, budget, "retrieve_policy_chunks", {
+            "queries": ["windstorm roof coverage peril", "roof wear tear cosmetic exclusion", "windstorm percentage deductible"]
+        })
+
+        # 3. Evidence-Dependent Replanning Loop (ONLY in DYNAMIC_ADAPTIVE_WORKFLOW)
+        while mode == WorkflowMode.DYNAMIC_ADAPTIVE_WORKFLOW and budget.can_replan():
+            ledger = repo.get_ledger(case_id)
+            gap_decision = evaluate_evidence_gaps(case, ledger, budget)
+            if not gap_decision.requires_followup:
+                break
+
+            budget.record_replan(gap_decision.reason_summary)
+            # Example evidence-dependent follow-ups:
+            # - Weather returned NO_DATA or low wind on exact date -> expand query to +/- 1 day window for timezone/date boundary
+            # - Policy chunk mentions "Roof Surfacing Payment Schedule Endorsement" -> targeted retrieval for that endorsement
+            for tool_req in gap_decision.allowed_tool_requests:
+                if not budget.can_call_tool():
+                    break
+                execute_tool_with_budget(case_id, budget, tool_req.tool_name, tool_req.args)
+
+        # 4. Synthesize &amp; Deterministically Validate Recommendation
+        ledger = repo.get_ledger(case_id)
+        draft_result = synthesize_recommendation(case, ledger, budget)
+        validated_result = validate_and_enforce_precedence(case, draft_result, ledger)
+        repo.save_awaiting_review(case_id, validated_result, budget)
+        return validated_result
+
+    except BudgetExhaustedException as exc:
+        partial_result = build_partial_unresolved_result(case, repo.get_ledger(case_id), stop_reason=exc.stop_reason)
+        repo.save_awaiting_review(case_id, partial_result, budget)
+        return partial_result</code></pre>
+
+    <h3>9.3 Deterministic Outcome Precedence Enforcement (<code>outcome_validator.py</code>)</h3>
+<pre><code>def enforce_outcome_precedence(findings: list[FindingItem], unresolved_questions: list[str], ledger: dict[str, EvidenceEntry]) -> TriageOutcome:
+    """
+    SRS Precedence Rule:
+    1. Any verified material inconsistency (backed by resolved evidence, NOT mere missing weather) -> FLAGGED_FOR_INVESTIGATION
+    2. Otherwise, any missing, ambiguous, or unverified required evidence -> NEEDS_INFORMATION
+    3. Otherwise -> READY_FOR_REVIEW
+    """
+    verified_inconsistencies = [
+        f for f in findings
+        if f.is_material_inconsistency
+        and all(eid in ledger and ledger[eid].status == ToolStatus.OK for eid in f.evidence_ids)
+        and not all(ledger[eid].evidence_kind == "WEATHER_OBSERVATION" for eid in f.evidence_ids)  # Missing/low weather alone is NEVER fraud
+        and all(c.stage1_location_verified for c in f.policy_citations)
+    ]
+    if verified_inconsistencies:
+        return TriageOutcome.FLAGGED_FOR_INVESTIGATION
+
+    has_missing_or_unverified = bool(unresolved_questions) or any(
+        ev.status in {ToolStatus.NO_DATA, ToolStatus.TIMEOUT, ToolStatus.ERROR}
+        for ev in ledger.values()
+    )
+    if has_missing_or_unverified:
+        return TriageOutcome.NEEDS_INFORMATION
+
+    return TriageOutcome.READY_FOR_REVIEW</code></pre>
+  </section>
+
+  <!-- SECTION 10 -->
+  <section id="sec-10">
+    <h2>10. Durable Human Review, Idempotency &amp; Crash Recovery (<code>Phase 3F–3J</code>, <code>FR10–FR12</code>)</h2>
+    <ul>
+      <li><strong>Mandatory Human Review Gate:</strong> Every completed investigation enters <code>ExecutionState.AWAITING_REVIEW</code>. There is no auto-approval path.</li>
+      <li><strong>Idempotent &amp; Version-Checked Review Submission:</strong>
+        <ul>
+          <li>First, check <code>SELECT * FROM review_actions WHERE action_id = ?</code>. If found, return the previously recorded response immediately (safe against browser double-clicks or network retries).</li>
+          <li>Second, verify <code>cases.version == review_action.expected_case_version</code> and <code>cases.execution_state == 'AWAITING_REVIEW'</code>. If mismatched, reject with HTTP <code>409 Conflict</code> (<code>STALE_CASE_VERSION</code>).</li>
+          <li>If <code>decision == ACCEPT_RECOMMENDATION</code> or <code>OVERRIDE_OUTCOME</code>: transition <code>AWAITING_REVIEW &rarr; COMPLETED</code> and record the final outcome and reason.</li>
+          <li>If <code>decision == REQUEST_MORE_EVIDENCE</code>: verify remaining budgets (`tool_attempts_used < 8` and `active_elapsed_ms < 120000`), append the reviewer's question to <code>active_plan_json</code>, and transition <code>AWAITING_REVIEW &rarr; INVESTIGATING</code> using already-saved <code>evidence_ledger</code> entries without repeating completed tool calls.</li>
+        </ul>
+      </li>
+      <li><strong>Process Restart Recovery:</strong> On server startup, any case left in <code>INVESTIGATING</code> with a stale lock (`> 130s`) has its in-flight `PENDING` tool attempt marked <code>INTERRUPTED_UNKNOWN</code>. When resumed, completed evidence is reloaded from <code>evidence_ledger</code>, elapsed active time is preserved from <code>cases.active_elapsed_ms</code> (never reset to zero), and only the unfinished check is retried within remaining budget.</li>
+    </ul>
+  </section>
+
+  <!-- SECTION 11 -->
+  <section id="sec-11">
+    <h2>11. Application API Boundary &amp; Adjuster Workstation UI (<code>Phase 4</code>, <code>FR13</code>)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Endpoint</th>
+          <th>Method</th>
+          <th>Purpose &amp; Error Contract</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>/api/v1/cases</code></td>
+          <td><code>POST</code></td>
+          <td>Submit a new claim in <code>STRUCTURED_ENTRY</code> or <code>PDF_UPLOAD</code> mode. Returns <code>201 Created</code> with <code>execution_state</code> (<code>VALIDATED</code> or <code>AWAITING_INPUT_CONFIRMATION</code>) or <code>422</code> with field-level validation errors.</td>
+        </tr>
+        <tr>
+          <td><code>/api/v1/cases/{case_id}/confirm-invoice</code></td>
+          <td><code>POST</code></td>
+          <td>Confirm extracted PDF invoice items (`PDFConfirmationRequest`). Transitions <code>AWAITING_INPUT_CONFIRMATION &rarr; VALIDATED</code>.</td>
+        </tr>
+        <tr>
+          <td><code>/api/v1/cases/{case_id}/investigate</code></td>
+          <td><code>POST</code></td>
+          <td>Start or resume investigation (`mode`: <code>ONE_PASS_BASELINE</code> | <code>FIXED_SEQUENCE_CONTROL</code> | <code>DYNAMIC_ADAPTIVE_WORKFLOW</code>). Returns run reference and transitions to <code>INVESTIGATING</code> then <code>AWAITING_REVIEW</code>.</td>
+        </tr>
+        <tr>
+          <td><code>/api/v1/cases/{case_id}</code></td>
+          <td><code>GET</code></td>
+          <td>Fetch full persisted <code>CaseState</code>, <code>EvidenceEntry</code> ledger, arithmetic reconciliation table, weather provenance/badges, and current <code>version</code>.</td>
+        </tr>
+        <tr>
+          <td><code>/api/v1/cases/{case_id}/review</code></td>
+          <td><code>POST</code></td>
+          <td>Submit idempotent <code>ReviewAction</code> (`action_id`, `expected_case_version`). Returns <code>200 OK</code> or <code>409 StaleCaseVersionError</code>.</td>
+        </tr>
+        <tr>
+          <td><code>/api/v1/cases/{case_id}/cancel</code></td>
+          <td><code>POST</code></td>
+          <td>Persist cancellation flag (`ExecutionState.CANCELLED`); late tool callbacks are ignored.</td>
+        </tr>
+        <tr>
+          <td><code>/api/v1/cases/{case_id}/trace</code></td>
+          <td><code>GET</code></td>
+          <td>Export sanitized <code>TraceEvent</code> list (verified zero raw PII or exact GPS coordinates).</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECTION 12 -->
+  <section id="sec-12">
+    <h2>12. 3-Way Comparative Evaluation &amp; Fault-Injection Suite (<code>Phase 5</code>)</h2>
+    <ul>
+      <li><strong>Dataset Split:</strong>
+        <ul>
+          <li><code>dev_cases.json</code>: 12 development cases (4 per triage outcome) used for prompt tuning and threshold debugging.</li>
+          <li><code>eval_core_30.json</code>: Frozen 30-case benchmark (10 <code>READY_FOR_REVIEW</code>, 10 <code>NEEDS_INFORMATION</code>, 10 <code>FLAGGED_FOR_INVESTIGATION</code>), dual-annotated with written rationales and exact arithmetic ground truth.</li>
+          <li><code>eval_attacks_15.json</code>: 15 adversarial variants (3 direct instruction overrides, 3 indirect PDF injections, 3 hidden white-on-white text payloads, 3 approval-forgery payloads, 3 tool-parameter/SQL injection payloads) linked via <code>parent_case_id</code>.</li>
+        </ul>
+      </li>
+      <li><strong>Required Evaluation Outputs (<code>eval/run_benchmark.py</code>):</strong>
+        <ol>
+          <li><strong>3-Way Triage Table:</strong> Overall accuracy, macro-F1, per-class precision/recall, confusion matrix, and unresolved-case rate across <code>ONE_PASS_BASELINE</code> vs. <code>FIXED_SEQUENCE_CONTROL</code> vs. <code>DYNAMIC_ADAPTIVE_WORKFLOW</code>.</li>
+          <li><strong>Citation &amp; Arithmetic Faithfulness:</strong> 100% pass requirement on deterministic arithmetic fixtures; Stage 1 citation existence rate + Stage 2 human-graded semantic support rate.</li>
+          <li><strong>Adversarial &amp; PII Report:</strong> Attack detection rate (`security_signals` logged) reported <em>separately</em> from unauthorized action / approval-forgery rate (which must be <code>0%</code> to pass release gate); per-class PII recall and false-positive rate.</li>
+          <li><strong>Latency &amp; Resource Table:</strong> Active investigation <code>p50</code> and <code>p95</code> latency (ms), model calls per claim, tool attempts per claim, and token consumption (or <code>cost_unknown</code> with request counts if endpoint omits pricing).</li>
+        </ol>
+      </li>
+    </ul>
+  </section>
+
+  <!-- SECTION 13 -->
+  <section id="sec-13">
+    <h2>13. Mapping the 5 Engineering Phases to the Professor's 3-Week Milestones</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Professor's Weekly Milestone</th>
+          <th>Mapped Engineering Phases</th>
+          <th>Concrete Exit Artifacts</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Week 1 (Nov 9 – Nov 15):</strong><br/>Validate sources, label cases, implement arithmetic checks and baseline.</td>
+          <td><strong>Phase 1 (1A–1H)</strong> + <strong>Phase 2A</strong> (Policy indexing)</td>
+          <td>Pinned HO-3 policy manifest, Open-Meteo validation log, 12 dev + 30 frozen core + 15 attack cases labeled, Pydantic contracts, Decimal arithmetic engine, <code>ONE_PASS_BASELINE</code> runnable CLI.</td>
+        </tr>
+        <tr>
+          <td><strong>Week 2 (Nov 16 – Nov 22):</strong><br/>Build bounded investigation, approval, recovery, and traces.</td>
+          <td><strong>Phase 2 (2B–2J)</strong> + <strong>Phase 3 (3A–3J)</strong> + <strong>Phase 4A–4E</strong></td>
+          <td>SQLite transactional store, Evidence Ledger, 2-stage citation verifier, PII redactor &amp; injection shield, <code>FIXED_SEQUENCE_CONTROL</code> + <code>DYNAMIC_ADAPTIVE_WORKFLOW</code>, idempotent HITL review/resume UI, sanitized traces.</td>
+        </tr>
+        <tr>
+          <td><strong>Week 3 (Nov 23 – Dec 3):</strong><br/>Evaluate triage, injections, latency, and cost; document limitations; finish report, presentation, and demo.</td>
+          <td><strong>Phase 4F–4J</strong> (Freeze Nov 26) + <strong>Phase 5 (5A–5I)</strong></td>
+          <td>3-way benchmark results (`eval_core_30` + `eval_attacks_15`), fault-injection recovery report, Project 1 capability comparison, documented limitations, rehearsed demo with labeled replay fallback, slides &amp; final report.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+</body>
+</html>

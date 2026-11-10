@@ -1,0 +1,10 @@
+{
+  "tool_name": "weather",
+  "attempt_id": "att_000000000002",
+  "status": "TIMEOUT",
+  "provenance_mode": "LIVE",
+  "error": "source did not respond within 5.0s",
+  "started_at": "2026-11-10T22:00:00Z",
+  "completed_at": "2026-11-10T22:00:05Z",
+  "latency_ms": 5003
+}

@@ -1,0 +1,14 @@
+{
+  "case_id": "CASE-DEV-001",
+  "run_id": "run-dev001-b",
+  "source_case_id": "CASE-DEV-001",
+  "version": 3,
+  "workflow_mode": "ONE_PASS_BASELINE",
+  "execution_state": "AWAITING_REVIEW",
+  "triage_outcome": "READY_FOR_REVIEW",
+  "input_mode": "STRUCTURED_ENTRY",
+  "evidence_ids": ["ev_arith", "ev_pol_syn_cov_1"],
+  "counters": {"tool_attempts": 2, "model_calls": 1, "tokens_used": 1830, "tokens_reserved": 1500, "active_ms": 4100},
+  "stop_reason": "CHECKS_COMPLETED",
+  "updated_at": "2026-11-10T22:10:00Z"
+}

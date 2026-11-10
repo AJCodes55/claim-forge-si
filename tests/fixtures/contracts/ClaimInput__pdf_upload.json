@@ -1,0 +1,12 @@
+{
+  "schema_version": "2.3.0",
+  "case_id": "CASE-DEV-004",
+  "policy_id": "HO3_TX_WIND_V1",
+  "policy_version": "2026.1",
+  "incident_time": "2024-05-28T17:00:00-05:00",
+  "incident_timezone": "America/Chicago",
+  "location": {"latitude": 32.78, "longitude": -96.8},
+  "narrative": "SYNTHETIC: Wind lifted shingles; invoice provided as a text PDF awaiting confirmation.",
+  "input_mode": "PDF_UPLOAD",
+  "artifact_id": "art_0123456789abcdef0123456789abcdef"
+}

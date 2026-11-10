@@ -1,0 +1,12 @@
+{
+  "case_id": "CASE-DEV-004",
+  "run_id": "run-dev004-a",
+  "source_case_id": "CASE-DEV-004",
+  "version": 3,
+  "workflow_mode": "DYNAMIC_ADAPTIVE_WORKFLOW",
+  "execution_state": "INVESTIGATING",
+  "input_mode": "PDF_UPLOAD",
+  "artifact_id": "art_0123456789abcdef0123456789abcdef",
+  "draft_version": 1,
+  "updated_at": "2026-11-10T22:00:00Z"
+}

@@ -1,0 +1,49 @@
+"""Every fixture named <Model>__<case>.json must validate; every fixture in invalid/ must be rejected."""
+
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from adjudicator.contracts import schemas
+from adjudicator.settings import ConfigError, Settings
+
+FIXTURES = Path(__file__).parent / "fixtures" / "contracts"
+
+
+def _model(path: Path):
+    return getattr(schemas, path.name.split("__")[0])
+
+
+@pytest.mark.parametrize("path", sorted(FIXTURES.glob("*.json")), ids=lambda p: p.name)
+def test_valid_fixture(path):
+    _model(path).model_validate_json(path.read_text())
+
+
+@pytest.mark.parametrize("path", sorted((FIXTURES / "invalid").glob("*.json")), ids=lambda p: p.name)
+def test_invalid_fixture_rejected(path):
+    with pytest.raises(ValidationError):
+        _model(path).model_validate_json(path.read_text())
+
+
+def test_naive_incident_time_rejected():
+    data = (FIXTURES / "ClaimInput__structured_ready.json").read_text().replace("-05:00", "")
+    with pytest.raises(ValidationError, match="timezone"):
+        schemas.ClaimInput.model_validate_json(data)
+
+
+def test_live_settings_name_missing_vars_without_values(monkeypatch):
+    monkeypatch.setenv("COURSE_LLM_API_KEY", "sk-secret-value")
+    s = Settings(_env_file=None, app_profile="live", course_llm_base_url="", course_llm_model="")
+    with pytest.raises(ConfigError) as e:
+        s.require_live_model()
+    assert "COURSE_LLM_BASE_URL" in str(e.value) and "sk-secret-value" not in str(e.value)
+
+
+def test_settings_defaults():
+    s = Settings(_env_file=None)
+    assert s.upload_max_bytes == 10 * 1024 * 1024
+    assert (s.max_replans, s.max_tool_attempts, s.max_active_seconds, s.max_tokens) == (2, 8, 120, 12000)
+    Settings(_env_file=None, app_profile="test").require_live_model()  # test profile needs no credentials
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, weather_mode="SOMETIMES")

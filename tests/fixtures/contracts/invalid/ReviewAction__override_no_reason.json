@@ -1,0 +1,10 @@
+{
+  "action_id": "act-0000-bad-01",
+  "case_id": "CASE-DEV-001",
+  "run_id": "run-dev001-b",
+  "expected_case_version": 3,
+  "reviewer_id": "reviewer-a",
+  "decision": "OVERRIDE_OUTCOME",
+  "final_outcome": "NEEDS_INFORMATION",
+  "submitted_at": "2026-11-10T22:15:00Z"
+}

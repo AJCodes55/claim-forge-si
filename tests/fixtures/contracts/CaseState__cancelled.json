@@ -1,0 +1,18 @@
+{
+  "case_id": "CASE-DEV-001",
+  "run_id": "run-dev001-c",
+  "source_case_id": "CASE-DEV-001",
+  "version": 4,
+  "workflow_mode": "DYNAMIC_ADAPTIVE_WORKFLOW",
+  "execution_state": "CANCELLED",
+  "input_mode": "STRUCTURED_ENTRY",
+  "plan": ["ARITHMETIC", "POLICY_COVERAGE", "WEATHER"],
+  "required_checks": [
+    {"name": "ARITHMETIC", "status": "SATISFIED", "evidence_ids": ["ev_arith"]},
+    {"name": "WEATHER", "status": "PENDING"}
+  ],
+  "evidence_ids": ["ev_arith"],
+  "counters": {"tool_attempts": 3, "model_calls": 1, "active_ms": 8400},
+  "stop_reason": "USER_CANCELLED",
+  "updated_at": "2026-11-10T22:05:00Z"
+}

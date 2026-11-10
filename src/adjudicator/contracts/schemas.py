@@ -1,0 +1,352 @@
+"""Versioned shared contracts (PLAN 1D). None = omitted/unknown; Decimal("0") = explicit zero."""
+
+from datetime import UTC, datetime
+from decimal import Decimal
+from typing import Annotated, Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+
+from .enums import (
+    SCHEMA_VERSION,
+    CheckStatus,
+    ExecutionState,
+    InputMode,
+    ProvenanceMode,
+    ReviewDecision,
+    StopReason,
+    SupportStatus,
+    ToolStatus,
+    TriageOutcome,
+    WorkflowMode,
+)
+
+Id = Annotated[str, Field(pattern=r"^[A-Za-z0-9_\-]{3,64}$")]
+EvidenceId = Annotated[str, Field(pattern=r"^ev_[a-z0-9_]{1,60}$")]
+ArtifactId = Annotated[str, Field(pattern=r"^art_[a-f0-9]{32}$")]
+Sha256 = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+# max_digits bounds magnitude; pydantic rejects NaN/Infinity for Decimal by default.
+Money = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
+Quantity = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=4)]
+UnitPrice = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=4)]
+Rate = Annotated[Decimal, Field(ge=0, le=1, max_digits=7, decimal_places=6)]
+SchemaVersion = Literal["2.3.0"]
+
+
+class Contract(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class GeoCoordinates(Contract):
+    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
+
+
+class InvoiceLineItem(Contract):
+    line_id: str = Field(min_length=1, max_length=32)
+    description: str = Field(min_length=1, max_length=500)
+    quantity: Quantity
+    unit: str | None = Field(default=None, min_length=1, max_length=32)  # None -> unresolved, not rejected
+    unit_price: UnitPrice
+    stated_amount: Money
+
+
+class InvoicePayload(Contract):
+    currency: Literal["USD"] = "USD"
+    line_items: list[InvoiceLineItem] = Field(min_length=1, max_length=100)
+    stated_subtotal: Money | None = None
+    tax_rate: Rate | None = None  # None = undeclared; 0 = explicitly untaxed
+    stated_tax_amount: Money | None = None
+    discount_amount: Money | None = None
+    discount_timing: Literal["BEFORE_TAX", "AFTER_TAX"] | None = None
+    stated_total: Money
+
+    @model_validator(mode="after")
+    def _unique_line_ids(self):
+        ids = [i.line_id for i in self.line_items]
+        if len(ids) != len(set(ids)):
+            raise ValueError("invoice line_id values must be unique")
+        return self
+
+
+class ClaimInput(Contract):
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    case_id: Id
+    policy_id: Id
+    policy_version: str = Field(min_length=1, max_length=32)
+    incident_time: AwareDatetime
+    incident_timezone: str = Field(min_length=2, max_length=64)
+    location: GeoCoordinates
+    narrative: str = Field(min_length=10, max_length=4000)
+    input_mode: InputMode
+    invoice: InvoicePayload | None = None
+    artifact_id: ArtifactId | None = None  # server-generated; clients never send paths
+
+    @model_validator(mode="after")
+    def _check(self):
+        try:
+            tz = ZoneInfo(self.incident_timezone)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError(f"incident_timezone is not a valid IANA timezone: {self.incident_timezone!r}")
+        if self.incident_time.utcoffset() != self.incident_time.astimezone(tz).utcoffset():
+            raise ValueError("incident_time offset does not match incident_timezone at that instant")
+        if self.input_mode == InputMode.STRUCTURED_ENTRY and (self.invoice is None or self.artifact_id):
+            raise ValueError("STRUCTURED_ENTRY requires invoice and forbids artifact_id")
+        if self.input_mode == InputMode.PDF_UPLOAD and (self.artifact_id is None or self.invoice):
+            raise ValueError("PDF_UPLOAD requires artifact_id and forbids a prefilled invoice")
+        return self
+
+
+class ArtifactReference(Contract):
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    artifact_id: ArtifactId
+    case_id: Id
+    sha256: Sha256  # server-computed
+    size_bytes: int = Field(ge=1)
+    page_count: int = Field(ge=1)
+    created_at: AwareDatetime
+
+
+class PDFConfirmationRequest(Contract):
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    action_id: str = Field(min_length=8, max_length=64)
+    case_id: Id
+    artifact_id: ArtifactId
+    draft_version: int = Field(ge=1)
+    expected_case_version: int = Field(ge=1)
+    confirmed_invoice: InvoicePayload
+    discrepancy_note: str | None = Field(default=None, max_length=1000)
+
+
+class ToolResult(Contract):
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    tool_name: str
+    attempt_id: str
+    status: ToolStatus
+    evidence_id: EvidenceId | None = None
+    data: dict[str, Any] | None = None  # sanitized
+    provenance: dict[str, Any] = Field(default_factory=dict)
+    provenance_mode: ProvenanceMode = ProvenanceMode.LIVE
+    limitations: list[str] = Field(default_factory=list)
+    error: str | None = Field(default=None, max_length=500)
+    started_at: AwareDatetime
+    completed_at: AwareDatetime
+    latency_ms: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _status_fields(self):
+        if self.status == ToolStatus.OK and (self.evidence_id is None or self.data is None):
+            raise ValueError("OK tool results require evidence_id and data")
+        if self.status != ToolStatus.OK and not self.error:
+            raise ValueError("non-OK tool results require an error message")
+        return self
+
+
+class EvidenceEntry(Contract):
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    evidence_id: EvidenceId
+    case_id: Id
+    run_id: Id
+    kind: Literal["POLICY_EXCERPT", "DERIVED_ARITHMETIC", "WEATHER_CONTEXT", "SECURITY_SIGNAL"]
+    source_ref: str
+    query_or_check: str
+    status: ToolStatus
+    provenance_mode: ProvenanceMode
+    limitations: list[str] = Field(default_factory=list)
+    payload: dict[str, Any]
+    created_at: AwareDatetime
+
+
+class PolicyChunk(Contract):
+    chunk_id: Id
+    policy_id: Id
+    policy_version: str
+    page_number: int = Field(ge=1)
+    section: str | None = None
+    text: str = Field(min_length=1)
+
+
+class PolicyCitation(Contract):
+    evidence_id: EvidenceId
+    policy_id: Id
+    policy_version: str
+    page_number: int = Field(ge=1)
+    section: str | None = None
+    chunk_id: Id
+    excerpt: str = Field(min_length=10, max_length=1200)
+    location_verified: bool = False  # set by trusted code only
+    support_status: SupportStatus = SupportStatus.UNKNOWN
+    support_method: str | None = None
+
+
+FindingCategory = Literal["COVERAGE", "EXCLUSION", "DEDUCTIBLE", "ARITHMETIC", "WEATHER", "INCONSISTENCY", "INFO_GAP"]
+
+
+class Finding(Contract):
+    finding_id: str
+    category: FindingCategory
+    summary: str = Field(max_length=600)
+    evidence_ids: list[EvidenceId] = Field(min_length=1)
+    citations: list[PolicyCitation] = Field(default_factory=list)
+
+
+class ArithmeticCheck(Contract):
+    check_id: str  # "line:<id>", "subtotal", "tax", "total"
+    expected: Decimal
+    stated: Decimal
+    difference: Decimal  # stated - expected
+    within_tolerance: bool
+
+
+class ArithmeticResult(Contract):
+    status: Literal["CONSISTENT", "MISMATCH", "UNRESOLVED"]
+    checks: list[ArithmeticCheck]
+    mismatches: list[str]
+    unresolved: list[str]
+    rounding: str
+    tolerance_usd: Decimal
+    limitations: list[str]
+
+
+class RequiredCheck(Contract):
+    name: Literal["ARITHMETIC", "WEATHER", "POLICY_COVERAGE", "POLICY_EXCLUSIONS", "POLICY_DEDUCTIBLE"]
+    status: CheckStatus = CheckStatus.PENDING
+    evidence_ids: list[EvidenceId] = Field(default_factory=list)
+    superseded_attempt_ids: list[str] = Field(default_factory=list)
+    note: str | None = None
+
+
+class EvidencePacket(Contract):
+    """Sealed shared preparation packet; identical across modes for one source case."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    source_case_id: Id
+    policy_id: Id
+    policy_version: str
+    sanitizer_version: str
+    claim_view: dict[str, Any]  # model-visible claim facts; no case/policy IDs or exact coordinates
+    arithmetic: ArithmeticResult
+    policy_chunks: list[PolicyChunk]
+    evidence: list[EvidenceEntry]
+    tool_attempts: list[ToolResult]
+    packet_hash: Sha256 | None = None
+
+
+class BudgetCounters(Contract):
+    replans: int = Field(default=0, ge=0)
+    tool_attempts: int = Field(default=0, ge=0)
+    model_calls: int = Field(default=0, ge=0)
+    tokens_used: int | None = Field(default=None, ge=0)  # None = endpoint did not report
+    tokens_reserved: int = Field(default=0, ge=0)
+    active_ms: int = Field(default=0, ge=0)
+
+
+class BudgetReservation(Contract):
+    reservation_id: str
+    run_id: Id
+    kind: Literal["TOOL", "MODEL"]
+    tokens_reserved: int = Field(default=0, ge=0)
+    status: Literal["RESERVED", "COMMITTED", "INTERRUPTED_UNKNOWN"]
+    created_at: AwareDatetime
+
+
+class InvestigationResult(Contract):
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    case_id: Id
+    run_id: Id
+    case_version: int = Field(ge=1)
+    workflow_mode: WorkflowMode
+    packet_hash: Sha256
+    triage_outcome: TriageOutcome  # decided by trusted code
+    model_proposed_outcome: TriageOutcome | None = None
+    findings: list[Finding]
+    unresolved_issues: list[str]
+    arithmetic: ArithmeticResult
+    weather: dict[str, Any] | None = None
+    security_signals: list[str] = Field(default_factory=list)  # never part of the triage label
+    validation_errors: list[str] = Field(default_factory=list)
+    stop_reason: StopReason
+    counters: BudgetCounters
+    model_id: str | None = None
+    prompt_version: str
+
+
+class ReviewAction(Contract):
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    action_id: str = Field(min_length=8, max_length=64)
+    case_id: Id
+    run_id: Id
+    expected_case_version: int = Field(ge=1)
+    reviewer_id: str = Field(min_length=2, max_length=64)
+    decision: ReviewDecision
+    final_outcome: TriageOutcome | None = None
+    reason: str | None = Field(default=None, max_length=1000)
+    followup_question: str | None = Field(default=None, max_length=500)
+    submitted_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _decision_fields(self):
+        if self.decision == ReviewDecision.OVERRIDE_OUTCOME and (
+            self.final_outcome is None or not self.reason or len(self.reason.strip()) < 5
+        ):
+            raise ValueError("OVERRIDE_OUTCOME requires final_outcome and a reason of at least 5 characters")
+        if self.decision == ReviewDecision.REQUEST_MORE_EVIDENCE and not self.followup_question:
+            raise ValueError("REQUEST_MORE_EVIDENCE requires followup_question")
+        return self
+
+
+class CaseState(Contract):
+    """One run of one source case; benchmark modes get separate run_ids (FR15)."""
+
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    case_id: Id
+    run_id: Id
+    source_case_id: Id
+    version: int = Field(ge=1)
+    workflow_mode: WorkflowMode
+    execution_state: ExecutionState
+    triage_outcome: TriageOutcome | None = None
+    input_mode: InputMode
+    artifact_id: ArtifactId | None = None
+    draft_version: int | None = Field(default=None, ge=1)
+    confirmed_invoice_version: int | None = Field(default=None, ge=1)
+    plan: list[str] = Field(default_factory=list)
+    required_checks: list[RequiredCheck] = Field(default_factory=list)
+    evidence_ids: list[EvidenceId] = Field(default_factory=list)
+    counters: BudgetCounters = Field(default_factory=BudgetCounters)
+    review_history: list[ReviewAction] = Field(default_factory=list)
+    stop_reason: StopReason | None = None
+    updated_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _state_rules(self):
+        investigating = {ExecutionState.INVESTIGATING, ExecutionState.AWAITING_REVIEW, ExecutionState.COMPLETED}
+        if self.execution_state in investigating and self.input_mode == InputMode.PDF_UPLOAD and self.confirmed_invoice_version is None:
+            raise ValueError("a PDF case cannot investigate before its invoice is confirmed")
+        if self.execution_state == ExecutionState.CANCELLED and self.stop_reason != StopReason.USER_CANCELLED:
+            raise ValueError("CANCELLED cases must record stop_reason USER_CANCELLED")
+        return self
+
+
+class TraceEvent(Contract):
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    event_id: str
+    case_id: Id
+    run_id: Id
+    at: AwareDatetime
+    step_type: Literal["STATE_TRANSITION", "TOOL_ATTEMPT", "MODEL_CALL", "REVIEW", "STOP"]
+    tool_name: str | None = None
+    sanitized_args: dict[str, Any] = Field(default_factory=dict)
+    status: ToolStatus | None = None
+    evidence_ids: list[EvidenceId] = Field(default_factory=list)
+    model_id: str | None = None
+    prompt_version: str | None = None
+    tokens: int | None = None
+    latency_ms: int | None = None
+    stop_reason: StopReason | None = None
+    summary: str | None = Field(default=None, max_length=500)
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)

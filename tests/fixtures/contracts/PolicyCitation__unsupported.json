@@ -1,0 +1,12 @@
+{
+  "evidence_id": "ev_pol_syn_excl_1",
+  "policy_id": "HO3_TX_WIND_V1",
+  "policy_version": "2026.1",
+  "page_number": 9,
+  "section": "SYNTHETIC Exclusions",
+  "chunk_id": "SYN-EXCL-1",
+  "excerpt": "SYNTHETIC PLACEHOLDER: wear and tear exclusion text; it does not address sudden wind damage.",
+  "location_verified": true,
+  "support_status": "UNSUPPORTED",
+  "support_method": "human-graded-fixture"
+}

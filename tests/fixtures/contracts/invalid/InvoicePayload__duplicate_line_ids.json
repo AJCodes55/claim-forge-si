@@ -1,0 +1,8 @@
+{
+  "line_items": [
+    {"line_id": "L1", "description": "Shingles", "quantity": "1", "unit": "square", "unit_price": "385.00", "stated_amount": "385.00"},
+    {"line_id": "L1", "description": "Shingles again", "quantity": "1", "unit": "square", "unit_price": "385.00", "stated_amount": "385.00"}
+  ],
+  "tax_rate": "0",
+  "stated_total": "770.00"
+}

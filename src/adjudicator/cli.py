@@ -1,0 +1,82 @@
+"""Phase 1 commands: arithmetic, weather-check, model-check, baseline."""
+
+import argparse
+import json
+import sys
+import uuid
+from datetime import datetime
+from pathlib import Path
+
+from pydantic import TypeAdapter
+
+from adjudicator.contracts.enums import ProvenanceMode, WorkflowMode
+from adjudicator.contracts.schemas import ClaimInput, PolicyChunk
+from adjudicator.llm.client import FakeModelClient, ModelReply, OpenAICompatibleClient
+from adjudicator.settings import ConfigError, Settings
+from adjudicator.tools.arithmetic import check_invoice
+from adjudicator.tools.weather import fetch_wind
+from adjudicator.workflows.baseline import build_packet, run_mode
+
+FAKE_REPLY = '{"proposed_outcome": "READY_FOR_REVIEW", "findings": [], "unresolved_issues": []}'
+
+
+def _live_client(s: Settings) -> OpenAICompatibleClient:
+    s.require_live_model()
+    return OpenAICompatibleClient(s.course_llm_base_url, s.course_llm_api_key.get_secret_value(), s.course_llm_model)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="adjudicator")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("arithmetic", help="check a claim's invoice arithmetic")
+    a.add_argument("claim", type=Path)
+    w = sub.add_parser("weather-check", help="query the weather adapter")
+    w.add_argument("--lat", type=float, required=True)
+    w.add_argument("--lon", type=float, required=True)
+    w.add_argument("--time", required=True, help="ISO-8601 with offset, e.g. 2024-05-28T17:00:00-05:00")
+    w.add_argument("--tz", required=True, help="IANA timezone, e.g. America/Chicago")
+    w.add_argument("--mode", choices=[m.value for m in ProvenanceMode], default=None)
+    sub.add_parser("model-check", help="one minimal call to the course model")
+    b = sub.add_parser("baseline", help="run ONE_PASS_BASELINE on a claim")
+    b.add_argument("claim", type=Path)
+    b.add_argument("--chunks", type=Path, help="JSON list of PolicyChunk")
+    b.add_argument("--fake-model", action="store_true", help="offline canned reply; output is labeled fake-model")
+    args = p.parse_args(argv)
+    s = Settings()
+
+    try:
+        if args.cmd == "arithmetic":
+            claim = ClaimInput.model_validate_json(args.claim.read_text())
+            out = check_invoice(claim.invoice).model_dump(mode="json") if claim.invoice else {"error": "invoice not confirmed"}
+        elif args.cmd == "weather-check":
+            out = fetch_wind(args.lat, args.lon, datetime.fromisoformat(args.time), args.tz,
+                             mode=ProvenanceMode(args.mode) if args.mode else s.weather_mode).model_dump(mode="json")
+        elif args.cmd == "model-check":
+            r = _live_client(s).complete('Reply with exactly {"ok": true}', "ping", max_output_tokens=1000, deadline_s=60)
+            out = {"ok": r.ok, "model_id": r.model_id, "content": r.content, "usage": r.usage,
+                   "error_kind": r.error_kind, "error": r.error, "latency_ms": r.latency_ms}
+        else:
+            claim = ClaimInput.model_validate_json(args.claim.read_text())
+            chunks = TypeAdapter(list[PolicyChunk]).validate_json(args.chunks.read_text()) if args.chunks else []
+            client = FakeModelClient([ModelReply(ok=True, model_id="fake-model", content=FAKE_REPLY)]) if args.fake_model else _live_client(s)
+            run_id = f"run-{uuid.uuid4().hex[:12]}"
+            result = run_mode(WorkflowMode.ONE_PASS_BASELINE, build_packet(claim, chunks), client,
+                              case_id=claim.case_id, run_id=run_id,
+                              max_active_seconds=s.max_active_seconds, max_tokens=s.max_tokens)
+            out = result.model_dump(mode="json")
+            path = Path("var/runs") / f"{run_id}.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(out, indent=1))
+            print(f"saved {path}", file=sys.stderr)
+    except ConfigError as e:
+        print(f"config error: {e}", file=sys.stderr)
+        return 2
+    except ValueError as e:  # includes pydantic ValidationError
+        print(f"invalid input: {e}", file=sys.stderr)
+        return 2
+    print(json.dumps(out, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

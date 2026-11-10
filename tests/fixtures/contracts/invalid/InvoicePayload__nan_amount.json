@@ -1,0 +1,6 @@
+{
+  "line_items": [
+    {"line_id": "L1", "description": "Shingles", "quantity": "1", "unit": "square", "unit_price": "NaN", "stated_amount": "385.00"}
+  ],
+  "stated_total": "385.00"
+}
