@@ -1,0 +1,62 @@
+{
+ "schema_version": "2.3.0",
+ "case_id": "CASE-DEV-003",
+ "run_id": "run-example-needs-information",
+ "case_version": 1,
+ "workflow_mode": "ONE_PASS_BASELINE",
+ "packet_hash": "4b2b81e567da2dc09ae6c2e72b61f7928c5ef86217207ff7f98a3b5c3b994d40",
+ "triage_outcome": "NEEDS_INFORMATION",
+ "model_proposed_outcome": "NEEDS_INFORMATION",
+ "findings": [
+  {
+   "finding_id": "f0",
+   "category": "INFO_GAP",
+   "summary": "Invoice does not declare a tax rule; total cannot be reconciled.",
+   "evidence_ids": [
+    "ev_arith"
+   ],
+   "citations": []
+  }
+ ],
+ "unresolved_issues": [
+  "tax rule not declared",
+  "grand total cannot be reconciled without the tax rule",
+  "model proposed NEEDS_INFORMATION; not verified by an approved rule"
+ ],
+ "arithmetic": {
+  "status": "UNRESOLVED",
+  "checks": [
+   {
+    "check_id": "line:L1",
+    "expected": "500.00",
+    "stated": "500.00",
+    "difference": "0.00",
+    "within_tolerance": true
+   }
+  ],
+  "mismatches": [],
+  "unresolved": [
+   "tax rule not declared",
+   "grand total cannot be reconciled without the tax rule"
+  ],
+  "rounding": "ROUND_HALF_UP to 0.01 USD per computed amount",
+  "tolerance_usd": "0.01",
+  "limitations": [
+   "Arithmetic consistency only; does not establish fair-market pricing or tax-rate compliance."
+  ]
+ },
+ "weather": null,
+ "security_signals": [],
+ "validation_errors": [],
+ "stop_reason": "CHECKS_COMPLETED",
+ "counters": {
+  "replans": 0,
+  "tool_attempts": 2,
+  "model_calls": 1,
+  "tokens_used": 0,
+  "tokens_reserved": 4000,
+  "active_ms": 0
+ },
+ "model_id": "fake-model",
+ "prompt_version": "baseline-v1"
+}

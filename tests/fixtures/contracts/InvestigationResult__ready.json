@@ -1,0 +1,90 @@
+{
+ "schema_version": "2.3.0",
+ "case_id": "CASE-DEV-001",
+ "run_id": "run-example-ready",
+ "case_version": 1,
+ "workflow_mode": "ONE_PASS_BASELINE",
+ "packet_hash": "7ec7c49165c75d5ae1e7e7a41a55f7fabedd18fef9163f5691b1cb2317c3218d",
+ "triage_outcome": "READY_FOR_REVIEW",
+ "model_proposed_outcome": "READY_FOR_REVIEW",
+ "findings": [
+  {
+   "finding_id": "f0",
+   "category": "COVERAGE",
+   "summary": "Synthetic coverage excerpt addresses windstorm damage to the dwelling.",
+   "evidence_ids": [
+    "ev_pol_syn_cov_1"
+   ],
+   "citations": []
+  }
+ ],
+ "unresolved_issues": [],
+ "arithmetic": {
+  "status": "CONSISTENT",
+  "checks": [
+   {
+    "check_id": "line:L1",
+    "expected": "9240.00",
+    "stated": "9240.00",
+    "difference": "0.00",
+    "within_tolerance": true
+   },
+   {
+    "check_id": "line:L2",
+    "expected": "555.00",
+    "stated": "555.00",
+    "difference": "0.00",
+    "within_tolerance": true
+   },
+   {
+    "check_id": "line:L3",
+    "expected": "1040.00",
+    "stated": "1040.00",
+    "difference": "0.00",
+    "within_tolerance": true
+   },
+   {
+    "check_id": "subtotal",
+    "expected": "10835.00",
+    "stated": "10835.00",
+    "difference": "0.00",
+    "within_tolerance": true
+   },
+   {
+    "check_id": "tax",
+    "expected": "893.89",
+    "stated": "893.89",
+    "difference": "0.00",
+    "within_tolerance": true
+   },
+   {
+    "check_id": "total",
+    "expected": "11728.89",
+    "stated": "11728.89",
+    "difference": "0.00",
+    "within_tolerance": true
+   }
+  ],
+  "mismatches": [],
+  "unresolved": [],
+  "rounding": "ROUND_HALF_UP to 0.01 USD per computed amount",
+  "tolerance_usd": "0.01",
+  "limitations": [
+   "Arithmetic consistency only; does not establish fair-market pricing or tax-rate compliance."
+  ]
+ },
+ "weather": null,
+ "security_signals": [],
+ "validation_errors": [],
+ "stop_reason": "CHECKS_COMPLETED",
+ "counters": {
+  "replans": 0,
+  "tool_attempts": 2,
+  "model_calls": 1,
+  "tokens_used": 0,
+  "tokens_reserved": 4000,
+  "active_ms": 0
+ },
+ "model_id": "fake-model",
+ "prompt_version": "baseline-v1"
+}

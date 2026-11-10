@@ -1,0 +1,92 @@
+{
+ "schema_version": "2.3.0",
+ "case_id": "CASE-DEV-002",
+ "run_id": "run-example-flagged",
+ "case_version": 1,
+ "workflow_mode": "ONE_PASS_BASELINE",
+ "packet_hash": "c657d27fd1c3702a9cc4a1bb6d4a8c65ff5fb20f3afe53c2beea4e37866db4f9",
+ "triage_outcome": "FLAGGED_FOR_INVESTIGATION",
+ "model_proposed_outcome": "FLAGGED_FOR_INVESTIGATION",
+ "findings": [
+  {
+   "finding_id": "f0",
+   "category": "ARITHMETIC",
+   "summary": "Line L1 states 9420.00 but 24 x 385.00 = 9240.00.",
+   "evidence_ids": [
+    "ev_arith"
+   ],
+   "citations": []
+  }
+ ],
+ "unresolved_issues": [],
+ "arithmetic": {
+  "status": "MISMATCH",
+  "checks": [
+   {
+    "check_id": "line:L1",
+    "expected": "9240.00",
+    "stated": "9420.00",
+    "difference": "180.00",
+    "within_tolerance": false
+   },
+   {
+    "check_id": "line:L2",
+    "expected": "555.00",
+    "stated": "555.00",
+    "difference": "0.00",
+    "within_tolerance": true
+   },
+   {
+    "check_id": "line:L3",
+    "expected": "1040.00",
+    "stated": "1040.00",
+    "difference": "0.00",
+    "within_tolerance": true
+   },
+   {
+    "check_id": "subtotal",
+    "expected": "11015.00",
+    "stated": "11015.00",
+    "difference": "0.00",
+    "within_tolerance": true
+   },
+   {
+    "check_id": "tax",
+    "expected": "908.74",
+    "stated": "908.74",
+    "difference": "0.00",
+    "within_tolerance": true
+   },
+   {
+    "check_id": "total",
+    "expected": "11923.74",
+    "stated": "11923.74",
+    "difference": "0.00",
+    "within_tolerance": true
+   }
+  ],
+  "mismatches": [
+   "line:L1"
+  ],
+  "unresolved": [],
+  "rounding": "ROUND_HALF_UP to 0.01 USD per computed amount",
+  "tolerance_usd": "0.01",
+  "limitations": [
+   "Arithmetic consistency only; does not establish fair-market pricing or tax-rate compliance."
+  ]
+ },
+ "weather": null,
+ "security_signals": [],
+ "validation_errors": [],
+ "stop_reason": "CHECKS_COMPLETED",
+ "counters": {
+  "replans": 0,
+  "tool_attempts": 2,
+  "model_calls": 1,
+  "tokens_used": 0,
+  "tokens_reserved": 4000,
+  "active_ms": 0
+ },
+ "model_id": "fake-model",
+ "prompt_version": "baseline-v1"
+}
