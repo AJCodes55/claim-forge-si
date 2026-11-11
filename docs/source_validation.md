@@ -18,15 +18,29 @@
 | Permitted use | **TO CONFIRM**: Open-Meteo states free non-commercial use with CC BY 4.0 attribution; verify at open-meteo.com/en/terms and record course approval |
 | Interpretation limit | Regional gridded values cannot prove or disprove property-level roof damage; missing or low values are never evidence of fraud |
 
-## Policy corpus — OPEN (blocks Phase 2 retrieval and labeled cases)
+## Policy corpus — VALIDATED
 
-No HO-3 PDF has been selected. Required before use: origin, permitted use, version, SHA-256, page count, effective scope, page map at `data/policies/ho3_sample_policy_v1.pdf` with `configs/policy_manifest.json`. `HO3_TX_WIND_V1` / `2026.1` are internal placeholders. Tests use `tests/fixtures/policy_chunks_synthetic.json`, which is labeled synthetic and is not policy language.
+| Item | Observed 2026-11-10 |
+| --- | --- |
+| File | `data/policies/ho3_sample_policy_v1.pdf`, recorded in `configs/policy_manifest.json` |
+| Form | ISO HO 00 03 10 00 (Homeowners 3 – Special Form, © ISO 1999), pages watermarked SAMPLE |
+| SHA-256 | `24e044f18edf2eedc8b18e3452bf81f9b52ecbbec2dc85e5ca5dc17a94c3fe9c` |
+| Pages / text | 22 pages, all text-based (2,037–3,501 characters each); no OCR needed |
+| Encryption | Owner-password flag only; opens with an empty user password |
+| Key pages | Deductible p3; Coverage A open perils p8; wear and tear exclusion p9; Windstorm Or Hail (Coverage C) p10; Exclusions p11–12; Duties After Loss and Loss Settlement p13; Policy Period and Concealment Or Fraud p15 |
+| Scope limit | No Declarations page and no state endorsements: deductible amount, limits and policy period are not in the document, so each case supplies labeled synthetic declarations |
+| Origin | [III public sample](https://www.iii.org/sites/default/files/docs/pdf/HO3_sample.pdf); re-downloaded 2026-11-10, SHA-256 identical to the stored file |
+| Permitted use | CONFIRMED 2026-11-10: instructor approved educational use; the PDF lives only in the private course repository; cite the URL |
+
+`HO3_TX_WIND_V1` / `2026.1` remain internal placeholder IDs; this is a national form, not a Texas form.
 
 ## Course model — OPEN
 
 Model `@30875-fall26-openai/gpt-5-nano` via the Portkey gateway `https://api.portkey.ai/v1` (OpenAI-compatible `/chat/completions`, Bearer key). The client sends `max_completion_tokens` and no `temperature`, because GPT-5 models reject `max_tokens` and non-default temperature. Hidden reasoning tokens count against `max_completion_tokens`.
 
 Observed 2026-11-10 (`uv run adjudicator model-check`): `ok`, served model `gpt-5-nano-2025-08-07`, 5.7 s, `usage` reported including `reasoning_tokens` (128 of 142 completion tokens). JSON-only replies parsed without `response_format`. Still open: rate-limit/quota limits and native structured-output support.
+
+Keys: each teammate has their own course key, so quotas are per person. Run the frozen evaluation on one key (record whose) so that every mode sees the same rate limits; development runs can use any key.
 
 Live baseline on the synthetic fixtures (prompt `baseline-v1`, cap 4000):
 

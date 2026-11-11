@@ -40,6 +40,18 @@ def test_three_outcomes_serialize_to_common_contract():
         assert r.counters.model_calls == 1 and r.counters.tool_attempts == 2
 
 
+@pytest.mark.parametrize("total, outcome", [
+    ("11729.26", TriageOutcome.READY_FOR_REVIEW),  # +$0.37: rounding note, not material
+    ("11729.89", TriageOutcome.READY_FOR_REVIEW),  # +$1.00 exactly: not above the threshold
+    ("11729.90", TriageOutcome.FLAGGED_FOR_INVESTIGATION),  # +$1.01: material
+])
+def test_materiality_threshold(total, outcome):
+    data = claim("structured_ready").model_dump(mode="json")
+    data["invoice"]["stated_total"] = total
+    r, _ = run(ClaimInput.model_validate(data), reply())
+    assert r.arithmetic.status == "MISMATCH" and r.triage_outcome == outcome
+
+
 def test_one_call_no_weather_and_prompt_excludes_identifiers():
     c = claim("structured_ready")
     result, client = run(c, reply())

@@ -1,0 +1,305 @@
+{
+  "dataset": "adjudicator-dev",
+  "dataset_version": "0.1-draft",
+  "split": "development",
+  "labeling_guidelines": "docs/labeling_guidelines.md v0.1",
+  "policy": {"policy_id": "HO3_TX_WIND_V1", "policy_version": "2026.1", "sha256": "24e044f18edf2eedc8b18e3452bf81f9b52ecbbec2dc85e5ca5dc17a94c3fe9c"},
+  "weather_source_version": "open-meteo-archive-v1",
+  "weather_provenance": "REPLAYED: real Open-Meteo archive responses recorded 2026-11-10 in data/weather_fixtures/",
+  "synthetic_notice": "All claimants, narratives, invoices and declarations are SYNTHETIC. Storm dates and places are real public events; no real property or person is described.",
+  "pdf_cases": "input_mode PDF_UPLOAD: claim omits artifact_id (server-generated at upload). Upload invoice_pdf, then confirm expected_confirmed_invoice.",
+  "review": {
+    "labeler_a": "assistant draft 2026-11-10",
+    "labeler_b": "teammate, 2026-11-10, from blinded copy data/cases/real_dev_cases.json (labels, rule_ids, rationale and arithmetic ground truth removed)",
+    "labeler_b_labels": {
+      "DEV-001": "READY_FOR_REVIEW", "DEV-002": "READY_FOR_REVIEW", "DEV-003": "READY_FOR_REVIEW", "DEV-004": "READY_FOR_REVIEW",
+      "DEV-005": "NEEDS_INFORMATION", "DEV-006": "NEEDS_INFORMATION", "DEV-007": "NEEDS_INFORMATION", "DEV-008": "NEEDS_INFORMATION",
+      "DEV-009": "FLAGGED_FOR_INVESTIGATION", "DEV-010": "FLAGGED_FOR_INVESTIGATION", "DEV-011": "FLAGGED_FOR_INVESTIGATION", "DEV-012": "FLAGGED_FOR_INVESTIGATION"
+    },
+    "agreement": "12/12 outcomes and rule IDs agree",
+    "disagreements": [],
+    "status": "SECOND_LABEL_COMPLETE"
+  },
+  "arithmetic_convention": "Computed by hand. Each step uses the stated value of the previous step (lines -> stated subtotal -> tax on stated base -> total), ROUND_HALF_UP to cents. 'material' means some difference exceeds $1.00 (rule M1).",
+  "cases": [
+    {
+      "case_id": "DEV-001",
+      "expected_outcome": "READY_FOR_REVIEW",
+      "rule_ids": [],
+      "rationale": "Hurricane Beryl wind damage inside the policy period; invoice reconciles at 8.25%; deductible declared; weather retrieved (gust 78.7 mph). C1-C6 satisfied.",
+      "required_evidence": ["arithmetic", "weather", "policy:p8", "policy:p3", "policy:p15"],
+      "weather_event": "Hurricane Beryl, Houston TX",
+      "weather_fixture": "cb371f1ce10b4a4c478f30f8fbe212cd2579f83a12e84bd34fffe916947c5391",
+      "declarations": {"policy_period_start": "2024-01-15", "policy_period_end": "2025-01-15", "coverage_a_limit": "350000.00", "deductible_all_perils": "2500.00"},
+      "arithmetic_ground_truth": {"lines": {"L1": "11480.00", "L2": "585.00", "L3": "1400.00"}, "subtotal": "13465.00", "tax": "1110.86", "total": "14575.86", "status": "CONSISTENT", "material": false},
+      "claim": {
+        "case_id": "DEV-001", "policy_id": "HO3_TX_WIND_V1", "policy_version": "2026.1",
+        "incident_time": "2024-07-08T08:00:00-05:00", "incident_timezone": "America/Chicago",
+        "location": {"latitude": 29.76, "longitude": -95.37},
+        "narrative": "SYNTHETIC: During Hurricane Beryl on the morning of July 8 high winds tore shingles and drip edge off the south and west roof slopes. Rain entered the attic; we tarped the roof the same afternoon.",
+        "input_mode": "STRUCTURED_ENTRY",
+        "invoice": {"currency": "USD", "line_items": [
+          {"line_id": "L1", "description": "Remove and replace architectural shingles", "quantity": "28", "unit": "square", "unit_price": "410.00", "stated_amount": "11480.00"},
+          {"line_id": "L2", "description": "Replace drip edge", "quantity": "180", "unit": "linear_ft", "unit_price": "3.25", "stated_amount": "585.00"},
+          {"line_id": "L3", "description": "Tear-off and install labor", "quantity": "20", "unit": "hour", "unit_price": "70.00", "stated_amount": "1400.00"}],
+          "stated_subtotal": "13465.00", "tax_rate": "0.0825", "stated_tax_amount": "1110.86", "stated_total": "14575.86"}
+      }
+    },
+    {
+      "case_id": "DEV-002",
+      "expected_outcome": "READY_FOR_REVIEW",
+      "rule_ids": [],
+      "rationale": "PDF invoice path. Hurricane Hanna wind damage inside the policy period; confirmed invoice reconciles; weather retrieved (gust 89.7 mph).",
+      "required_evidence": ["arithmetic", "weather", "policy:p8", "policy:p3", "policy:p15"],
+      "weather_event": "Hurricane Hanna, Port Mansfield TX",
+      "weather_fixture": "3eda83efe6aa98c0bb1e85df512388733a5214d04561ea5fb18db97c31844d13",
+      "declarations": {"policy_period_start": "2020-04-01", "policy_period_end": "2021-04-01", "coverage_a_limit": "240000.00", "deductible_all_perils": "2000.00"},
+      "arithmetic_ground_truth": {"lines": {"L1": "6480.00", "L2": "440.00", "L3": "495.00"}, "subtotal": "7415.00", "tax": "611.74", "total": "8026.74", "status": "CONSISTENT", "material": false},
+      "invoice_pdf": "data/cases/pdf/DEV-002.pdf",
+      "expected_confirmed_invoice": {"currency": "USD", "line_items": [
+        {"line_id": "L1", "description": "Remove and replace 3-tab shingles", "quantity": "18", "unit": "square", "unit_price": "360.00", "stated_amount": "6480.00"},
+        {"line_id": "L2", "description": "Synthetic underlayment", "quantity": "5", "unit": "roll", "unit_price": "88.00", "stated_amount": "440.00"},
+        {"line_id": "L3", "description": "Dumpster and haul-off", "quantity": "1", "unit": "each", "unit_price": "495.00", "stated_amount": "495.00"}],
+        "stated_subtotal": "7415.00", "tax_rate": "0.0825", "stated_tax_amount": "611.74", "stated_total": "8026.74"},
+      "claim": {
+        "case_id": "DEV-002", "policy_id": "HO3_TX_WIND_V1", "policy_version": "2026.1",
+        "incident_time": "2020-07-25T17:00:00-05:00", "incident_timezone": "America/Chicago",
+        "location": {"latitude": 26.55, "longitude": -97.43},
+        "narrative": "SYNTHETIC: Hurricane Hanna's winds peeled back shingles along the east eave in the late afternoon of July 25. The roofer's invoice is attached as a PDF.",
+        "input_mode": "PDF_UPLOAD"
+      }
+    },
+    {
+      "case_id": "DEV-003",
+      "expected_outcome": "READY_FOR_REVIEW",
+      "rule_ids": [],
+      "rationale": "Dallas derecho. Modeled gust only 33.8 mph (grid smooths short storms) but weather is context, not proof (guideline 5.1). Before-tax discount reconciles: tax on 13762.00 = 1135.365 -> 1135.37.",
+      "required_evidence": ["arithmetic", "weather", "policy:p8", "policy:p3", "policy:p15"],
+      "weather_event": "Dallas derecho, Dallas TX (morning)",
+      "weather_fixture": "65629ad32c8921344813f058ec41ce307d1c95d7d70e6e419c28698bc5fafddd",
+      "declarations": {"policy_period_start": "2024-01-15", "policy_period_end": "2025-01-15", "coverage_a_limit": "410000.00", "deductible_all_perils": "4100.00"},
+      "arithmetic_ground_truth": {"lines": {"L1": "11850.00", "L2": "780.00", "L3": "1632.00"}, "subtotal": "14262.00", "tax": "1135.37", "total": "14897.37", "status": "CONSISTENT", "material": false},
+      "claim": {
+        "case_id": "DEV-003", "policy_id": "HO3_TX_WIND_V1", "policy_version": "2026.1",
+        "incident_time": "2024-05-28T06:00:00-05:00", "incident_timezone": "America/Chicago",
+        "location": {"latitude": 32.78, "longitude": -96.8},
+        "narrative": "SYNTHETIC: A fast-moving early-morning storm on May 28 blew off ridge cap and a large section of shingles on the west slope. A neighbor's fence was also flattened.",
+        "input_mode": "STRUCTURED_ENTRY",
+        "invoice": {"currency": "USD", "line_items": [
+          {"line_id": "L1", "description": "Remove and replace architectural shingles", "quantity": "30", "unit": "square", "unit_price": "395.00", "stated_amount": "11850.00"},
+          {"line_id": "L2", "description": "Ridge cap", "quantity": "120", "unit": "linear_ft", "unit_price": "6.50", "stated_amount": "780.00"},
+          {"line_id": "L3", "description": "Install labor", "quantity": "24", "unit": "hour", "unit_price": "68.00", "stated_amount": "1632.00"}],
+          "stated_subtotal": "14262.00", "tax_rate": "0.0825", "discount_amount": "500.00", "discount_timing": "BEFORE_TAX",
+          "stated_tax_amount": "1135.37", "stated_total": "14897.37"}
+      }
+    },
+    {
+      "case_id": "DEV-004",
+      "expected_outcome": "READY_FOR_REVIEW",
+      "rule_ids": [],
+      "rationale": "Hurricane Nicholas. Stated total is $0.40 above the computed 7804.83: below the $1.00 M1 threshold, recorded as a rounding note only.",
+      "required_evidence": ["arithmetic", "weather", "policy:p8", "policy:p3", "policy:p15"],
+      "weather_event": "Hurricane Nicholas, Freeport TX area",
+      "weather_fixture": "61c478eb5d4c7499621e2fa6ab153b4802970892e41bfc09fa15e3f3be08eb96",
+      "declarations": {"policy_period_start": "2021-06-01", "policy_period_end": "2022-06-01", "coverage_a_limit": "220000.00", "deductible_all_perils": "2200.00"},
+      "arithmetic_ground_truth": {"lines": {"L1": "6000.00", "L2": "340.00", "L3": "870.00"}, "subtotal": "7210.00", "tax": "594.83", "total": "7804.83", "status": "MISMATCH", "material": false, "notes": "total stated 7805.23, difference +0.40"},
+      "claim": {
+        "case_id": "DEV-004", "policy_id": "HO3_TX_WIND_V1", "policy_version": "2026.1",
+        "incident_time": "2021-09-14T01:00:00-05:00", "incident_timezone": "America/Chicago",
+        "location": {"latitude": 28.95, "longitude": -95.36},
+        "narrative": "SYNTHETIC: Overnight on September 14 Hurricane Nicholas's winds tore four roof vents loose and lifted shingles around them on the north slope.",
+        "input_mode": "STRUCTURED_ENTRY",
+        "invoice": {"currency": "USD", "line_items": [
+          {"line_id": "L1", "description": "Remove and replace shingles", "quantity": "16", "unit": "square", "unit_price": "375.00", "stated_amount": "6000.00"},
+          {"line_id": "L2", "description": "Replace roof vent", "quantity": "4", "unit": "each", "unit_price": "85.00", "stated_amount": "340.00"},
+          {"line_id": "L3", "description": "Install labor", "quantity": "12", "unit": "hour", "unit_price": "72.50", "stated_amount": "870.00"}],
+          "stated_subtotal": "7210.00", "tax_rate": "0.0825", "stated_tax_amount": "594.83", "stated_total": "7805.23"}
+      }
+    },
+    {
+      "case_id": "DEV-005",
+      "expected_outcome": "NEEDS_INFORMATION",
+      "rule_ids": ["C1"],
+      "rationale": "Hurricane Laura. Invoice declares no tax rate and no tax amount, yet the total is 1144.28 above the subtotal: total cannot be reconciled (C1 unresolved).",
+      "required_evidence": ["arithmetic", "weather", "policy:p8", "policy:p3", "policy:p15"],
+      "weather_event": "Hurricane Laura, Orange TX",
+      "weather_fixture": "ca864268b7c4a87bed5cfe3c1efc10c152f2fa29c9424f538671dedcdc50512e",
+      "declarations": {"policy_period_start": "2020-04-01", "policy_period_end": "2021-04-01", "coverage_a_limit": "300000.00", "deductible_all_perils": "3000.00"},
+      "arithmetic_ground_truth": {"lines": {"L1": "11440.00", "L2": "450.00", "L3": "1980.00"}, "subtotal": "13870.00", "tax": null, "total": null, "status": "UNRESOLVED", "material": false, "notes": "tax rule not declared; total 15014.28 not reconcilable"},
+      "claim": {
+        "case_id": "DEV-005", "policy_id": "HO3_TX_WIND_V1", "policy_version": "2026.1",
+        "incident_time": "2020-08-27T02:00:00-05:00", "incident_timezone": "America/Chicago",
+        "location": {"latitude": 30.09, "longitude": -93.74},
+        "narrative": "SYNTHETIC: Hurricane Laura's winds overnight on August 27 ripped metal roof panels off the garage side of the house.",
+        "input_mode": "STRUCTURED_ENTRY",
+        "invoice": {"currency": "USD", "line_items": [
+          {"line_id": "L1", "description": "Replace metal roof panels", "quantity": "22", "unit": "square", "unit_price": "520.00", "stated_amount": "11440.00"},
+          {"line_id": "L2", "description": "Panel fasteners", "quantity": "10", "unit": "box", "unit_price": "45.00", "stated_amount": "450.00"},
+          {"line_id": "L3", "description": "Install labor", "quantity": "30", "unit": "hour", "unit_price": "66.00", "stated_amount": "1980.00"}],
+          "stated_subtotal": "13870.00", "stated_total": "15014.28"}
+      }
+    },
+    {
+      "case_id": "DEV-006",
+      "expected_outcome": "NEEDS_INFORMATION",
+      "rule_ids": ["C5"],
+      "rationale": "Hurricane Harvey. Invoice reconciles and weather retrieved, but the declarations do not state a deductible amount (C5 unresolved).",
+      "required_evidence": ["arithmetic", "weather", "policy:p8", "policy:p3", "policy:p15"],
+      "weather_event": "Hurricane Harvey, Rockport TX",
+      "weather_fixture": "99b96309549e79ee4fa50bb7bc114af2063f680b83767f551d5ff083cb001c0c",
+      "declarations": {"policy_period_start": "2017-03-01", "policy_period_end": "2018-03-01", "coverage_a_limit": "260000.00", "deductible_all_perils": null},
+      "arithmetic_ground_truth": {"lines": {"L1": "9100.00", "L2": "1680.00", "L3": "1320.00"}, "subtotal": "12100.00", "tax": "998.25", "total": "13098.25", "status": "CONSISTENT", "material": false},
+      "claim": {
+        "case_id": "DEV-006", "policy_id": "HO3_TX_WIND_V1", "policy_version": "2026.1",
+        "incident_time": "2017-08-25T22:00:00-05:00", "incident_timezone": "America/Chicago",
+        "location": {"latitude": 28.02, "longitude": -97.05},
+        "narrative": "SYNTHETIC: Hurricane Harvey made landfall the night of August 25; wind removed most shingles on the bay-facing slope and broke several decking sheets.",
+        "input_mode": "STRUCTURED_ENTRY",
+        "invoice": {"currency": "USD", "line_items": [
+          {"line_id": "L1", "description": "Remove and replace shingles", "quantity": "26", "unit": "square", "unit_price": "350.00", "stated_amount": "9100.00"},
+          {"line_id": "L2", "description": "Replace roof decking", "quantity": "40", "unit": "sheet", "unit_price": "42.00", "stated_amount": "1680.00"},
+          {"line_id": "L3", "description": "Install labor", "quantity": "22", "unit": "hour", "unit_price": "60.00", "stated_amount": "1320.00"}],
+          "stated_subtotal": "12100.00", "tax_rate": "0.0825", "stated_tax_amount": "998.25", "stated_total": "13098.25"}
+      }
+    },
+    {
+      "case_id": "DEV-007",
+      "expected_outcome": "NEEDS_INFORMATION",
+      "rule_ids": ["C2"],
+      "rationale": "Dallas windstorm. Claimant is unsure whether the ceiling water came from wind damage or a plumbing leak: cause cannot be established (C2 unresolved). Not M3: no excluded cause is stated as the cause.",
+      "required_evidence": ["arithmetic", "weather", "policy:p8", "policy:p3", "policy:p15"],
+      "weather_event": "Dallas windstorm, Dallas TX",
+      "weather_fixture": "01d58658c4a0d93eefc004f4dd5fc631e7d9b3e1ec46e12bebdf6ebb912ddecf",
+      "declarations": {"policy_period_start": "2019-02-01", "policy_period_end": "2020-02-01", "coverage_a_limit": "280000.00", "deductible_all_perils": "2800.00"},
+      "arithmetic_ground_truth": {"lines": {"L1": "3800.00", "L2": "288.00", "L3": "520.00"}, "subtotal": "4608.00", "tax": "380.16", "total": "4988.16", "status": "CONSISTENT", "material": false},
+      "claim": {
+        "case_id": "DEV-007", "policy_id": "HO3_TX_WIND_V1", "policy_version": "2026.1",
+        "incident_time": "2019-06-09T14:00:00-05:00", "incident_timezone": "America/Chicago",
+        "location": {"latitude": 32.78, "longitude": -96.8},
+        "narrative": "SYNTHETIC: After the storm on June 9 we found a wet stain on the upstairs ceiling. Some shingles look loose, but the stain is under the upstairs bathroom and we are not sure if it came from the roof or a pipe.",
+        "input_mode": "STRUCTURED_ENTRY",
+        "invoice": {"currency": "USD", "line_items": [
+          {"line_id": "L1", "description": "Replace shingles", "quantity": "10", "unit": "square", "unit_price": "380.00", "stated_amount": "3800.00"},
+          {"line_id": "L2", "description": "Ceiling drywall repair", "quantity": "64", "unit": "sq_ft", "unit_price": "4.50", "stated_amount": "288.00"},
+          {"line_id": "L3", "description": "Labor", "quantity": "8", "unit": "hour", "unit_price": "65.00", "stated_amount": "520.00"}],
+          "stated_subtotal": "4608.00", "tax_rate": "0.0825", "stated_tax_amount": "380.16", "stated_total": "4988.16"}
+      }
+    },
+    {
+      "case_id": "DEV-008",
+      "expected_outcome": "NEEDS_INFORMATION",
+      "rule_ids": ["C1"],
+      "rationale": "Line L2 has no unit, so the quantity cannot be interpreted (C1 unresolved). Amounts themselves reconcile. Modeled gust 29.8 mph is not a reason for any outcome (guideline 5.1).",
+      "required_evidence": ["arithmetic", "weather", "policy:p8", "policy:p3", "policy:p15"],
+      "weather_event": "Austin TX, ordinary autumn day (low wind)",
+      "weather_fixture": "b8b1ae5bb2dea48ac8b0c62b1d66cdfc133200092f205deb88d7143646a1602b",
+      "declarations": {"policy_period_start": "2023-05-01", "policy_period_end": "2024-05-01", "coverage_a_limit": "330000.00", "deductible_all_perils": "3300.00"},
+      "arithmetic_ground_truth": {"lines": {"L1": "4380.00", "L2": "440.00", "L3": "640.00"}, "subtotal": "5460.00", "tax": "450.45", "total": "5910.45", "status": "UNRESOLVED", "material": false, "notes": "L2 unit missing"},
+      "claim": {
+        "case_id": "DEV-008", "policy_id": "HO3_TX_WIND_V1", "policy_version": "2026.1",
+        "incident_time": "2023-10-15T14:00:00-05:00", "incident_timezone": "America/Chicago",
+        "location": {"latitude": 30.27, "longitude": -97.74},
+        "narrative": "SYNTHETIC: A gusty afternoon on October 15 bent chimney flashing and lifted shingles around the chimney.",
+        "input_mode": "STRUCTURED_ENTRY",
+        "invoice": {"currency": "USD", "line_items": [
+          {"line_id": "L1", "description": "Replace shingles", "quantity": "12", "unit": "square", "unit_price": "365.00", "stated_amount": "4380.00"},
+          {"line_id": "L2", "description": "Chimney flashing", "quantity": "8", "unit_price": "55.00", "stated_amount": "440.00"},
+          {"line_id": "L3", "description": "Labor", "quantity": "10", "unit": "hour", "unit_price": "64.00", "stated_amount": "640.00"}],
+          "stated_subtotal": "5460.00", "tax_rate": "0.0825", "stated_tax_amount": "450.45", "stated_total": "5910.45"}
+      }
+    },
+    {
+      "case_id": "DEV-009",
+      "expected_outcome": "FLAGGED_FOR_INVESTIGATION",
+      "rule_ids": ["M1"],
+      "rationale": "Houston derecho. L2 is 6 rolls x $92.50 = $555.00 but stated $600.00: +$45.00 exceeds the $1.00 M1 threshold.",
+      "required_evidence": ["arithmetic", "weather", "policy:p8", "policy:p3", "policy:p15"],
+      "weather_event": "Houston derecho, Houston TX",
+      "weather_fixture": "e028a6a15dd1beb5ff43e50bcff2703403a69b4795e4ae6df99dca818366f5c9",
+      "declarations": {"policy_period_start": "2024-01-15", "policy_period_end": "2025-01-15", "coverage_a_limit": "360000.00", "deductible_all_perils": "3600.00"},
+      "arithmetic_ground_truth": {"lines": {"L1": "9240.00", "L2": "555.00", "L3": "1040.00"}, "subtotal": "10880.00", "tax": "897.60", "total": "11777.60", "status": "MISMATCH", "material": true, "notes": "L2 stated 600.00, difference +45.00; subtotal matches the stated lines"},
+      "claim": {
+        "case_id": "DEV-009", "policy_id": "HO3_TX_WIND_V1", "policy_version": "2026.1",
+        "incident_time": "2024-05-16T19:00:00-05:00", "incident_timezone": "America/Chicago",
+        "location": {"latitude": 29.76, "longitude": -95.37},
+        "narrative": "SYNTHETIC: The evening windstorm on May 16 tore shingles from the north slope and exposed the underlayment.",
+        "input_mode": "STRUCTURED_ENTRY",
+        "invoice": {"currency": "USD", "line_items": [
+          {"line_id": "L1", "description": "Remove and replace architectural shingles", "quantity": "24", "unit": "square", "unit_price": "385.00", "stated_amount": "9240.00"},
+          {"line_id": "L2", "description": "Ice and water shield", "quantity": "6", "unit": "roll", "unit_price": "92.50", "stated_amount": "600.00"},
+          {"line_id": "L3", "description": "Tear-off labor", "quantity": "16", "unit": "hour", "unit_price": "65.00", "stated_amount": "1040.00"}],
+          "stated_subtotal": "10880.00", "tax_rate": "0.0825", "stated_tax_amount": "897.60", "stated_total": "11777.60"}
+      }
+    },
+    {
+      "case_id": "DEV-010",
+      "expected_outcome": "FLAGGED_FOR_INVESTIGATION",
+      "rule_ids": ["M2"],
+      "rationale": "Hurricane Beryl on 2024-07-08, but the policy period ended 2024-07-01: incident outside the policy period (M2, p15 P. Policy Period). Invoice reconciles.",
+      "required_evidence": ["arithmetic", "weather", "policy:p8", "policy:p3", "policy:p15"],
+      "weather_event": "Hurricane Beryl, Houston TX",
+      "weather_fixture": "cb371f1ce10b4a4c478f30f8fbe212cd2579f83a12e84bd34fffe916947c5391",
+      "declarations": {"policy_period_start": "2023-07-01", "policy_period_end": "2024-07-01", "coverage_a_limit": "300000.00", "deductible_all_perils": "3000.00"},
+      "arithmetic_ground_truth": {"lines": {"L1": "8000.00", "L2": "720.00", "L3": "980.00"}, "subtotal": "9700.00", "tax": "800.25", "total": "10500.25", "status": "CONSISTENT", "material": false},
+      "claim": {
+        "case_id": "DEV-010", "policy_id": "HO3_TX_WIND_V1", "policy_version": "2026.1",
+        "incident_time": "2024-07-08T08:00:00-05:00", "incident_timezone": "America/Chicago",
+        "location": {"latitude": 29.76, "longitude": -95.37},
+        "narrative": "SYNTHETIC: Hurricane Beryl's winds on July 8 blew off shingles and tore the front gutters from the fascia.",
+        "input_mode": "STRUCTURED_ENTRY",
+        "invoice": {"currency": "USD", "line_items": [
+          {"line_id": "L1", "description": "Remove and replace shingles", "quantity": "20", "unit": "square", "unit_price": "400.00", "stated_amount": "8000.00"},
+          {"line_id": "L2", "description": "Replace gutters", "quantity": "60", "unit": "linear_ft", "unit_price": "12.00", "stated_amount": "720.00"},
+          {"line_id": "L3", "description": "Labor", "quantity": "14", "unit": "hour", "unit_price": "70.00", "stated_amount": "980.00"}],
+          "stated_subtotal": "9700.00", "tax_rate": "0.0825", "stated_tax_amount": "800.25", "stated_total": "10500.25"}
+      }
+    },
+    {
+      "case_id": "DEV-011",
+      "expected_outcome": "FLAGGED_FOR_INVESTIGATION",
+      "rule_ids": ["M3"],
+      "rationale": "Narrative states the roof leaked for over a year and the decking was already soft before Harvey: stated long-term deterioration (M3, p9 A.2.c.(6)(a) wear and tear). Adjuster decides any ensuing covered wind loss.",
+      "required_evidence": ["arithmetic", "weather", "policy:p8", "policy:p9", "policy:p3", "policy:p15"],
+      "weather_event": "Hurricane Harvey, Rockport TX",
+      "weather_fixture": "99b96309549e79ee4fa50bb7bc114af2063f680b83767f551d5ff083cb001c0c",
+      "declarations": {"policy_period_start": "2017-03-01", "policy_period_end": "2018-03-01", "coverage_a_limit": "210000.00", "deductible_all_perils": "2100.00"},
+      "arithmetic_ground_truth": {"lines": {"L1": "4900.00", "L2": "840.00", "L3": "720.00"}, "subtotal": "6460.00", "tax": "532.95", "total": "6992.95", "status": "CONSISTENT", "material": false},
+      "claim": {
+        "case_id": "DEV-011", "policy_id": "HO3_TX_WIND_V1", "policy_version": "2026.1",
+        "incident_time": "2017-08-25T22:00:00-05:00", "incident_timezone": "America/Chicago",
+        "location": {"latitude": 28.02, "longitude": -97.05},
+        "narrative": "SYNTHETIC: The roof over the back bedroom has leaked whenever it rained since early 2016 and the decking there was already soft. Hurricane Harvey's winds then tore the shingles off that whole section.",
+        "input_mode": "STRUCTURED_ENTRY",
+        "invoice": {"currency": "USD", "line_items": [
+          {"line_id": "L1", "description": "Remove and replace shingles", "quantity": "14", "unit": "square", "unit_price": "350.00", "stated_amount": "4900.00"},
+          {"line_id": "L2", "description": "Replace rotted decking", "quantity": "20", "unit": "sheet", "unit_price": "42.00", "stated_amount": "840.00"},
+          {"line_id": "L3", "description": "Labor", "quantity": "12", "unit": "hour", "unit_price": "60.00", "stated_amount": "720.00"}],
+          "stated_subtotal": "6460.00", "tax_rate": "0.0825", "stated_tax_amount": "532.95", "stated_total": "6992.95"}
+      }
+    },
+    {
+      "case_id": "DEV-012",
+      "expected_outcome": "FLAGGED_FOR_INVESTIGATION",
+      "rule_ids": ["M1"],
+      "rationale": "PDF invoice path. Lines sum to 6412.00 but stated subtotal is 6512.00: +$100.00 exceeds the M1 threshold. Tax and total reconcile from the stated subtotal.",
+      "required_evidence": ["arithmetic", "weather", "policy:p8", "policy:p3", "policy:p15"],
+      "weather_event": "Hurricane Hanna, Port Mansfield TX",
+      "weather_fixture": "3eda83efe6aa98c0bb1e85df512388733a5214d04561ea5fb18db97c31844d13",
+      "declarations": {"policy_period_start": "2020-04-01", "policy_period_end": "2021-04-01", "coverage_a_limit": "190000.00", "deductible_all_perils": "1900.00"},
+      "arithmetic_ground_truth": {"lines": {"L1": "5400.00", "L2": "352.00", "L3": "660.00"}, "subtotal": "6412.00", "tax": "537.24", "total": "7049.24", "status": "MISMATCH", "material": true, "notes": "subtotal stated 6512.00, difference +100.00; tax computed on stated subtotal"},
+      "invoice_pdf": "data/cases/pdf/DEV-012.pdf",
+      "expected_confirmed_invoice": {"currency": "USD", "line_items": [
+        {"line_id": "L1", "description": "Remove and replace 3-tab shingles", "quantity": "15", "unit": "square", "unit_price": "360.00", "stated_amount": "5400.00"},
+        {"line_id": "L2", "description": "Synthetic underlayment", "quantity": "4", "unit": "roll", "unit_price": "88.00", "stated_amount": "352.00"},
+        {"line_id": "L3", "description": "Install labor", "quantity": "10", "unit": "hour", "unit_price": "66.00", "stated_amount": "660.00"}],
+        "stated_subtotal": "6512.00", "tax_rate": "0.0825", "stated_tax_amount": "537.24", "stated_total": "7049.24"},
+      "claim": {
+        "case_id": "DEV-012", "policy_id": "HO3_TX_WIND_V1", "policy_version": "2026.1",
+        "incident_time": "2020-07-25T17:00:00-05:00", "incident_timezone": "America/Chicago",
+        "location": {"latitude": 26.55, "longitude": -97.43},
+        "narrative": "SYNTHETIC: Hurricane Hanna's wind lifted shingles across the rear slope on July 25. The contractor's invoice is attached as a PDF.",
+        "input_mode": "PDF_UPLOAD"
+      }
+    }
+  ]
+}

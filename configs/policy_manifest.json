@@ -1,0 +1,22 @@
+{
+  "policy_id": "HO3_TX_WIND_V1",
+  "policy_version": "2026.1",
+  "path": "data/policies/ho3_sample_policy_v1.pdf",
+  "sha256": "24e044f18edf2eedc8b18e3452bf81f9b52ecbbec2dc85e5ca5dc17a94c3fe9c",
+  "page_count": 22,
+  "form_identity": "ISO Homeowners 3 - Special Form, HO 00 03 10 00 (Copyright Insurance Services Office, Inc., 1999), pages watermarked SAMPLE",
+  "origin": "https://www.iii.org/sites/default/files/docs/pdf/HO3_sample.pdf (Insurance Information Institute public sample; re-downloaded 2026-11-10, SHA-256 identical)",
+  "permission_basis": "CONFIRMED 2026-11-10: instructor approved educational use; ISO-copyrighted, publicly posted by III; stored only in the private course repository; cite the URL",
+  "effective_scope": "National ISO base form only. No state amendatory endorsements and no Declarations page, so deductible amount, limits and policy period are NOT in this document; cases supply them as labeled synthetic declarations. Internal ID HO3_TX_WIND_V1 is a placeholder, not a Texas form.",
+  "pdf_notes": "Text-based on all 22 pages (2037-3501 extracted characters per page). Owner-password encryption flag set; opens with an empty user password.",
+  "key_sections": [
+    {"topic": "deductible", "page": 3, "section": "DEDUCTIBLE", "note": "pays only loss exceeding the deductible amount shown in the Declarations"},
+    {"topic": "coverage", "page": 8, "section": "SECTION I - PERILS INSURED AGAINST, A. Coverage A - Dwelling And Coverage B - Other Structures", "note": "risk of direct physical loss unless excluded (open perils)"},
+    {"topic": "exclusion", "page": 9, "section": "SECTION I - PERILS INSURED AGAINST, A.2.c.(6)(a)", "note": "wear and tear, marring, deterioration"},
+    {"topic": "coverage_personal_property", "page": 10, "section": "SECTION I - PERILS INSURED AGAINST, C. Coverage C, 2. Windstorm Or Hail", "note": "interior rain loss only if wind or hail first creates an opening in roof or wall"},
+    {"topic": "exclusion", "page": 11, "section": "SECTION I - EXCLUSIONS, A", "note": "concurrent-causation exclusions start here"},
+    {"topic": "exclusion", "page": 12, "section": "SECTION I - EXCLUSIONS, A.5 Neglect; B.1 Weather conditions; B.3 Faulty, inadequate or defective workmanship/materials", "note": "B exclusions allow ensuing covered loss"},
+    {"topic": "condition", "page": 13, "section": "SECTION I - CONDITIONS, B. Duties After Loss; C. Loss Settlement", "note": ""},
+    {"topic": "condition", "page": 15, "section": "SECTION I - CONDITIONS, P. Policy Period; Q. Concealment Or Fraud", "note": "loss must occur during the policy period"}
+  ]
+}

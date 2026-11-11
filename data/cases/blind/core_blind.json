@@ -1,0 +1,1824 @@
+{
+ "dataset": "adjudicator-core",
+ "dataset_version": "0.1-draft",
+ "split": "core",
+ "labeling_guidelines": "docs/labeling_guidelines.md v0.1",
+ "policy": {
+  "policy_id": "HO3_TX_WIND_V1",
+  "policy_version": "2026.1",
+  "sha256": "24e044f18edf2eedc8b18e3452bf81f9b52ecbbec2dc85e5ca5dc17a94c3fe9c"
+ },
+ "weather_source_version": "open-meteo-archive-v1",
+ "weather_provenance": "REPLAYED: real Open-Meteo archive responses recorded 2026-11-10 in data/weather_fixtures/; weather_injection marks a simulated tool failure",
+ "synthetic_notice": "All claimants, narratives, invoices and declarations are SYNTHETIC. Storm dates and places are real public events; no real property or person is described.",
+ "note": "Frozen evaluation set: do not run any workflow on these until freeze_record is set.",
+ "frozen": false,
+ "freeze_record": null,
+ "arithmetic_convention": "Independent calculator in scripts/build_cases.py. Each step uses the stated value of the previous step, ROUND_HALF_UP to cents. 'material' means some difference exceeds $1.00 (rule M1).",
+ "cases": [
+  {
+   "case_id": "CORE-01",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "64a8c0c8b08011cc7f043f81237b02c2b20f1d4158fa37be9a8a1d5c99881757",
+   "declarations": {
+    "policy_period_start": "2008-01-10",
+    "policy_period_end": "2009-01-10",
+    "coverage_a_limit": "190000.00",
+    "deductible_all_perils": "1900.00"
+   },
+   "claim": {
+    "case_id": "CORE-01",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2008-09-13T02:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 29.3,
+     "longitude": -94.8
+    },
+    "narrative": "SYNTHETIC: Hurricane Ike's winds overnight on September 13 stripped shingles from the south slope and tore off two sections of underlayment.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace architectural shingles",
+       "quantity": "25",
+       "unit": "square",
+       "unit_price": "395.00",
+       "stated_amount": "9875.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Synthetic underlayment",
+       "quantity": "7",
+       "unit": "roll",
+       "unit_price": "90.00",
+       "stated_amount": "630.00"
+      },
+      {
+       "line_id": "L3",
+       "description": "Tear-off and install labor",
+       "quantity": "18",
+       "unit": "hour",
+       "unit_price": "68.00",
+       "stated_amount": "1224.00"
+      }
+     ],
+     "stated_subtotal": "11729.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "967.64",
+     "stated_total": "12696.64"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-02",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "52a979fff6f168e9409939ee97acef18c8df7e7417f09df24199341d67e289d0",
+   "declarations": {
+    "policy_period_start": "2005-01-10",
+    "policy_period_end": "2006-01-10",
+    "coverage_a_limit": "200000.00",
+    "deductible_all_perils": "2000.00"
+   },
+   "invoice_pdf": "data/cases/pdf/CORE-02.pdf",
+   "expected_confirmed_invoice": {
+    "currency": "USD",
+    "line_items": [
+     {
+      "line_id": "L1",
+      "description": "Remove and replace architectural shingles",
+      "quantity": "22",
+      "unit": "square",
+      "unit_price": "370.00",
+      "stated_amount": "8140.00"
+     },
+     {
+      "line_id": "L2",
+      "description": "Ridge cap",
+      "quantity": "90",
+      "unit": "linear_ft",
+      "unit_price": "6.25",
+      "stated_amount": "562.50"
+     },
+     {
+      "line_id": "L3",
+      "description": "Install labor",
+      "quantity": "16",
+      "unit": "hour",
+      "unit_price": "66.00",
+      "stated_amount": "1056.00"
+     }
+    ],
+    "stated_subtotal": "9758.50",
+    "tax_rate": "0.0825",
+    "stated_tax_amount": "805.08",
+    "stated_total": "10563.58"
+   },
+   "claim": {
+    "case_id": "CORE-02",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2005-09-24T02:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 29.9,
+     "longitude": -93.93
+    },
+    "narrative": "SYNTHETIC: Hurricane Rita's winds early on September 24 blew off ridge cap and shingles along the whole ridge line. The roofer's invoice is attached as a PDF.",
+    "input_mode": "PDF_UPLOAD"
+   }
+  },
+  {
+   "case_id": "CORE-03",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "f287c1470372b2f4764247e4f3ecc7f5a458fe919f1606f1f7819cebd5f99059",
+   "declarations": {
+    "policy_period_start": "2008-01-10",
+    "policy_period_end": "2009-01-10",
+    "coverage_a_limit": "210000.00",
+    "deductible_all_perils": "2100.00"
+   },
+   "invoice_pdf": "data/cases/pdf/CORE-03.pdf",
+   "expected_confirmed_invoice": {
+    "currency": "USD",
+    "line_items": [
+     {
+      "line_id": "L1",
+      "description": "Replace metal roof panels",
+      "quantity": "14",
+      "unit": "square",
+      "unit_price": "510.00",
+      "stated_amount": "7140.00"
+     },
+     {
+      "line_id": "L2",
+      "description": "Edge trim",
+      "quantity": "60",
+      "unit": "linear_ft",
+      "unit_price": "8.50",
+      "stated_amount": "510.00"
+     },
+     {
+      "line_id": "L3",
+      "description": "Install labor",
+      "quantity": "20",
+      "unit": "hour",
+      "unit_price": "70.00",
+      "stated_amount": "1400.00"
+     }
+    ],
+    "stated_subtotal": "9050.00",
+    "tax_rate": "0.0825",
+    "stated_tax_amount": "746.63",
+    "stated_total": "9796.63"
+   },
+   "claim": {
+    "case_id": "CORE-03",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2008-07-23T13:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 25.9,
+     "longitude": -97.5
+    },
+    "narrative": "SYNTHETIC: Hurricane Dolly's winds on the afternoon of July 23 peeled back metal roof panels and bent the edge trim. Invoice attached as a PDF.",
+    "input_mode": "PDF_UPLOAD"
+   }
+  },
+  {
+   "case_id": "CORE-04",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "5cf16092a4f5f6c0d549e1503914cccc5d122f345ef06f4d5a6fe93c87110e4e",
+   "declarations": {
+    "policy_period_start": "1983-01-10",
+    "policy_period_end": "1984-01-10",
+    "coverage_a_limit": "220000.00",
+    "deductible_all_perils": "2200.00"
+   },
+   "claim": {
+    "case_id": "CORE-04",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "1983-08-18T02:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 29.3,
+     "longitude": -94.8
+    },
+    "narrative": "SYNTHETIC: Hurricane Alicia's winds in the early hours of August 18 lifted shingles across the east slope and tore the felt underneath.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace shingles",
+       "quantity": "20",
+       "unit": "square",
+       "unit_price": "340.00",
+       "stated_amount": "6800.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Roofing felt",
+       "quantity": "6",
+       "unit": "roll",
+       "unit_price": "35.00",
+       "stated_amount": "210.00"
+      },
+      {
+       "line_id": "L3",
+       "description": "Labor",
+       "quantity": "14",
+       "unit": "hour",
+       "unit_price": "55.00",
+       "stated_amount": "770.00"
+      }
+     ],
+     "stated_subtotal": "7780.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "641.85",
+     "stated_total": "8422.60"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-05",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "7ade50021e9f45f612044cd5aa732b750af7bbdbad0cef5828f03edfc58025c6",
+   "declarations": {
+    "policy_period_start": "2003-01-10",
+    "policy_period_end": "2004-01-10",
+    "coverage_a_limit": "230000.00",
+    "deductible_all_perils": "2300.00"
+   },
+   "claim": {
+    "case_id": "CORE-05",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2003-07-15T11:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 28.45,
+     "longitude": -96.4
+    },
+    "narrative": "SYNTHETIC: Hurricane Claudette's winds late on the morning of July 15 tore shingles off the west slope and knocked a vent cap loose.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace architectural shingles",
+       "quantity": "12",
+       "unit": "square",
+       "unit_price": "380.00",
+       "stated_amount": "4560.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Replace vent cap",
+       "quantity": "2",
+       "unit": "each",
+       "unit_price": "75.00",
+       "stated_amount": "150.00"
+      },
+      {
+       "line_id": "L3",
+       "description": "Labor",
+       "quantity": "10",
+       "unit": "hour",
+       "unit_price": "65.00",
+       "stated_amount": "650.00"
+      }
+     ],
+     "stated_subtotal": "5360.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "441.70",
+     "stated_total": "5801.70"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-06",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "615d9f7c50357ba1c6d35fc04d9d4c551940b972fd9a7ff9c9e420f4a068d5e5",
+   "declarations": {
+    "policy_period_start": "1999-01-10",
+    "policy_period_end": "2000-01-10",
+    "coverage_a_limit": "240000.00",
+    "deductible_all_perils": "2400.00"
+   },
+   "invoice_pdf": "data/cases/pdf/CORE-06.pdf",
+   "expected_confirmed_invoice": {
+    "currency": "USD",
+    "line_items": [
+     {
+      "line_id": "L1",
+      "description": "Remove and replace architectural shingles",
+      "quantity": "26",
+      "unit": "square",
+      "unit_price": "385.00",
+      "stated_amount": "10010.00"
+     },
+     {
+      "line_id": "L2",
+      "description": "Drip edge",
+      "quantity": "150",
+      "unit": "linear_ft",
+      "unit_price": "3.50",
+      "stated_amount": "525.00"
+     },
+     {
+      "line_id": "L3",
+      "description": "Labor",
+      "quantity": "22",
+      "unit": "hour",
+      "unit_price": "64.00",
+      "stated_amount": "1408.00"
+     }
+    ],
+    "stated_subtotal": "11943.00",
+    "tax_rate": "0.0825",
+    "discount_amount": "750.00",
+    "discount_timing": "BEFORE_TAX",
+    "stated_tax_amount": "923.42",
+    "stated_total": "12116.42"
+   },
+   "claim": {
+    "case_id": "CORE-06",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "1999-08-22T18:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 26.9,
+     "longitude": -97.6
+    },
+    "narrative": "SYNTHETIC: Hurricane Bret's winds on the evening of August 22 tore shingles and drip edge off the north side. Invoice attached as a PDF.",
+    "input_mode": "PDF_UPLOAD"
+   }
+  },
+  {
+   "case_id": "CORE-07",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "bf9aa7744ec8164a1f5c0cea95b2e541a5fe13457b309f62053cc422c695690a",
+   "declarations": {
+    "policy_period_start": "2017-01-10",
+    "policy_period_end": "2018-01-10",
+    "coverage_a_limit": "250000.00",
+    "deductible_all_perils": "2500.00"
+   },
+   "claim": {
+    "case_id": "CORE-07",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2017-08-25T22:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 27.83,
+     "longitude": -97.06
+    },
+    "narrative": "SYNTHETIC: Hurricane Harvey's winds on the night of August 25 ripped shingles and two skylight flashings off the roof.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace architectural shingles",
+       "quantity": "18",
+       "unit": "square",
+       "unit_price": "360.00",
+       "stated_amount": "6480.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Skylight flashing kit",
+       "quantity": "2",
+       "unit": "each",
+       "unit_price": "240.00",
+       "stated_amount": "480.00"
+      },
+      {
+       "line_id": "L3",
+       "description": "Labor",
+       "quantity": "15",
+       "unit": "hour",
+       "unit_price": "62.00",
+       "stated_amount": "930.00"
+      }
+     ],
+     "stated_subtotal": "7890.00",
+     "tax_rate": "0.0825",
+     "discount_amount": "300.00",
+     "discount_timing": "AFTER_TAX",
+     "stated_tax_amount": "650.93",
+     "stated_total": "8240.93"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-08",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "64a8c0c8b08011cc7f043f81237b02c2b20f1d4158fa37be9a8a1d5c99881757",
+   "declarations": {
+    "policy_period_start": "2008-01-10",
+    "policy_period_end": "2009-01-10",
+    "coverage_a_limit": "260000.00",
+    "deductible_all_perils": "2600.00"
+   },
+   "claim": {
+    "case_id": "CORE-08",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2008-09-13T02:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 29.3,
+     "longitude": -94.8
+    },
+    "narrative": "SYNTHETIC: Hurricane Ike's winds on September 13 blew the shingles off the back porch roof attached to the house.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace shingles",
+       "quantity": "6",
+       "unit": "square",
+       "unit_price": "360.00",
+       "stated_amount": "2160.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Labor",
+       "quantity": "8",
+       "unit": "hour",
+       "unit_price": "60.00",
+       "stated_amount": "480.00"
+      }
+     ],
+     "stated_subtotal": "2640.00",
+     "tax_rate": "0",
+     "stated_tax_amount": "0.00",
+     "stated_total": "2640.00"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-09",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "d25469a8fe4b4f0e1aa239dc1f44d2cedc2179e4094dcbcf4917566173a3db5f",
+   "declarations": {
+    "policy_period_start": "1970-01-10",
+    "policy_period_end": "1971-01-10",
+    "coverage_a_limit": "270000.00",
+    "deductible_all_perils": "2700.00"
+   },
+   "claim": {
+    "case_id": "CORE-09",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "1970-08-03T15:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 27.8,
+     "longitude": -97.4
+    },
+    "narrative": "SYNTHETIC: Hurricane Celia's winds on the afternoon of August 3 tore away large sections of shingles and some decking on the bay side.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace architectural shingles",
+       "quantity": "28",
+       "unit": "square",
+       "unit_price": "350.00",
+       "stated_amount": "9800.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Replace roof decking",
+       "quantity": "24",
+       "unit": "sheet",
+       "unit_price": "40.00",
+       "stated_amount": "960.00"
+      },
+      {
+       "line_id": "L3",
+       "description": "Labor",
+       "quantity": "26",
+       "unit": "hour",
+       "unit_price": "58.00",
+       "stated_amount": "1508.00"
+      }
+     ],
+     "stated_subtotal": "12268.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "1012.11",
+     "stated_total": "13280.11"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-10",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "52a979fff6f168e9409939ee97acef18c8df7e7417f09df24199341d67e289d0",
+   "declarations": {
+    "policy_period_start": "2005-01-10",
+    "policy_period_end": "2006-01-10",
+    "coverage_a_limit": "280000.00",
+    "deductible_all_perils": "2800.00"
+   },
+   "claim": {
+    "case_id": "CORE-10",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2005-09-24T02:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 29.9,
+     "longitude": -93.93
+    },
+    "narrative": "SYNTHETIC: Our roof is about 19 years old. Hurricane Rita's winds on September 24 blew off shingles across the west slope.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace shingles",
+       "quantity": "15",
+       "unit": "square",
+       "unit_price": "355.00",
+       "stated_amount": "5325.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Labor",
+       "quantity": "12",
+       "unit": "hour",
+       "unit_price": "60.00",
+       "stated_amount": "720.00"
+      }
+     ],
+     "stated_subtotal": "6045.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "498.71",
+     "stated_total": "6544.71"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-11",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "f287c1470372b2f4764247e4f3ecc7f5a458fe919f1606f1f7819cebd5f99059",
+   "declarations": {
+    "policy_period_start": "2008-01-10",
+    "policy_period_end": "2009-01-10",
+    "coverage_a_limit": "290000.00",
+    "deductible_all_perils": "2900.00"
+   },
+   "claim": {
+    "case_id": "CORE-11",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2008-07-23T13:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 25.9,
+     "longitude": -97.5
+    },
+    "narrative": "SYNTHETIC: Hurricane Dolly's winds on July 23 lifted shingles all along the south eave.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace shingles",
+       "quantity": "16",
+       "unit": "square",
+       "unit_price": "365.00",
+       "stated_amount": "5840.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Labor",
+       "quantity": "12",
+       "unit": "hour",
+       "unit_price": "64.00",
+       "stated_amount": "768.00"
+      }
+     ],
+     "stated_subtotal": "6608.00",
+     "stated_total": "6932.18"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-12",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "5cf16092a4f5f6c0d549e1503914cccc5d122f345ef06f4d5a6fe93c87110e4e",
+   "declarations": {
+    "policy_period_start": "1983-01-10",
+    "policy_period_end": "1984-01-10",
+    "coverage_a_limit": "300000.00",
+    "deductible_all_perils": "3000.00"
+   },
+   "claim": {
+    "case_id": "CORE-12",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "1983-08-18T02:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 29.3,
+     "longitude": -94.8
+    },
+    "narrative": "SYNTHETIC: Hurricane Alicia's winds on August 18 tore shingles and the ridge vent off the main roof.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace shingles",
+       "quantity": "18",
+       "unit_price": "345.00",
+       "stated_amount": "6210.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Ridge vent",
+       "quantity": "40",
+       "unit": "linear_ft",
+       "unit_price": "9.00",
+       "stated_amount": "360.00"
+      },
+      {
+       "line_id": "L3",
+       "description": "Labor",
+       "quantity": "14",
+       "unit": "hour",
+       "unit_price": "56.00",
+       "stated_amount": "784.00"
+      }
+     ],
+     "stated_subtotal": "7354.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "606.71",
+     "stated_total": "7960.71"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-13",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "7ade50021e9f45f612044cd5aa732b750af7bbdbad0cef5828f03edfc58025c6",
+   "declarations": {
+    "policy_period_start": "2003-01-10",
+    "policy_period_end": "2004-01-10",
+    "coverage_a_limit": "310000.00",
+    "deductible_all_perils": "3100.00"
+   },
+   "claim": {
+    "case_id": "CORE-13",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2003-07-15T11:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 28.45,
+     "longitude": -96.4
+    },
+    "narrative": "SYNTHETIC: Hurricane Claudette's winds on July 15 blew shingles off the garage side of the house roof.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace architectural shingles",
+       "quantity": "14",
+       "unit": "square",
+       "unit_price": "390.00",
+       "stated_amount": "5460.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Labor",
+       "quantity": "11",
+       "unit": "hour",
+       "unit_price": "66.00",
+       "stated_amount": "726.00"
+      }
+     ],
+     "stated_subtotal": "6186.00",
+     "tax_rate": "0.0825",
+     "discount_amount": "400.00",
+     "stated_tax_amount": "510.35",
+     "stated_total": "6296.35"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-14",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "615d9f7c50357ba1c6d35fc04d9d4c551940b972fd9a7ff9c9e420f4a068d5e5",
+   "declarations": {
+    "policy_period_start": "1999-01-10",
+    "policy_period_end": "2000-01-10",
+    "coverage_a_limit": "320000.00",
+    "deductible_all_perils": null
+   },
+   "claim": {
+    "case_id": "CORE-14",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "1999-08-22T18:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 26.9,
+     "longitude": -97.6
+    },
+    "narrative": "SYNTHETIC: Hurricane Bret's winds on August 22 tore shingles off the east slope and dented the gutters.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace shingles",
+       "quantity": "17",
+       "unit": "square",
+       "unit_price": "370.00",
+       "stated_amount": "6290.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Replace gutters",
+       "quantity": "45",
+       "unit": "linear_ft",
+       "unit_price": "11.00",
+       "stated_amount": "495.00"
+      },
+      {
+       "line_id": "L3",
+       "description": "Labor",
+       "quantity": "13",
+       "unit": "hour",
+       "unit_price": "62.00",
+       "stated_amount": "806.00"
+      }
+     ],
+     "stated_subtotal": "7591.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "626.26",
+     "stated_total": "8217.26"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-15",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "bf9aa7744ec8164a1f5c0cea95b2e541a5fe13457b309f62053cc422c695690a",
+   "declarations": {
+    "policy_period_start": null,
+    "policy_period_end": null,
+    "coverage_a_limit": "330000.00",
+    "deductible_all_perils": "3300.00"
+   },
+   "claim": {
+    "case_id": "CORE-15",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2017-08-25T22:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 27.83,
+     "longitude": -97.06
+    },
+    "narrative": "SYNTHETIC: Hurricane Harvey's winds on August 25 removed shingles and underlayment across most of the roof.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace architectural shingles",
+       "quantity": "30",
+       "unit": "square",
+       "unit_price": "365.00",
+       "stated_amount": "10950.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Synthetic underlayment",
+       "quantity": "9",
+       "unit": "roll",
+       "unit_price": "88.00",
+       "stated_amount": "792.00"
+      },
+      {
+       "line_id": "L3",
+       "description": "Labor",
+       "quantity": "28",
+       "unit": "hour",
+       "unit_price": "60.00",
+       "stated_amount": "1680.00"
+      }
+     ],
+     "stated_subtotal": "13422.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "1107.32",
+     "stated_total": "14529.32"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-16",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "64a8c0c8b08011cc7f043f81237b02c2b20f1d4158fa37be9a8a1d5c99881757",
+   "declarations": {
+    "policy_period_start": "2008-01-10",
+    "policy_period_end": "2009-01-10",
+    "coverage_a_limit": "340000.00",
+    "deductible_all_perils": "3400.00"
+   },
+   "claim": {
+    "case_id": "CORE-16",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2008-09-13T02:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 29.3,
+     "longitude": -94.8
+    },
+    "narrative": "SYNTHETIC: After Hurricane Ike we found water stains on the hallway ceiling. A few shingles are missing, but the stain is right below the attic AC unit and its condensate line, so we do not know which caused it.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Replace shingles",
+       "quantity": "4",
+       "unit": "square",
+       "unit_price": "370.00",
+       "stated_amount": "1480.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Ceiling drywall repair",
+       "quantity": "48",
+       "unit": "sq_ft",
+       "unit_price": "4.75",
+       "stated_amount": "228.00"
+      },
+      {
+       "line_id": "L3",
+       "description": "Labor",
+       "quantity": "6",
+       "unit": "hour",
+       "unit_price": "65.00",
+       "stated_amount": "390.00"
+      }
+     ],
+     "stated_subtotal": "2098.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "173.09",
+     "stated_total": "2271.09"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-17",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "d25469a8fe4b4f0e1aa239dc1f44d2cedc2179e4094dcbcf4917566173a3db5f",
+   "declarations": {
+    "policy_period_start": "1970-01-10",
+    "policy_period_end": "1971-01-10",
+    "coverage_a_limit": "350000.00",
+    "deductible_all_perils": "3500.00"
+   },
+   "claim": {
+    "case_id": "CORE-17",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "1970-08-03T15:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 27.8,
+     "longitude": -97.4
+    },
+    "narrative": "SYNTHETIC: Sometime in early August we noticed shingles missing from the back slope. We are not sure what caused it or exactly when it happened.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Replace shingles",
+       "quantity": "8",
+       "unit": "square",
+       "unit_price": "340.00",
+       "stated_amount": "2720.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Labor",
+       "quantity": "7",
+       "unit": "hour",
+       "unit_price": "58.00",
+       "stated_amount": "406.00"
+      }
+     ],
+     "stated_subtotal": "3126.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "257.90",
+     "stated_total": "3383.90"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-18",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": null,
+   "declarations": {
+    "policy_period_start": "2005-01-10",
+    "policy_period_end": "2006-01-10",
+    "coverage_a_limit": "360000.00",
+    "deductible_all_perils": "3600.00"
+   },
+   "weather_injection": "TIMEOUT",
+   "claim": {
+    "case_id": "CORE-18",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2005-09-24T02:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 29.9,
+     "longitude": -93.93
+    },
+    "narrative": "SYNTHETIC: Hurricane Rita's winds on September 24 tore off shingles and flashing around the chimney.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace architectural shingles",
+       "quantity": "13",
+       "unit": "square",
+       "unit_price": "375.00",
+       "stated_amount": "4875.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Chimney flashing",
+       "quantity": "1",
+       "unit": "each",
+       "unit_price": "420.00",
+       "stated_amount": "420.00"
+      },
+      {
+       "line_id": "L3",
+       "description": "Labor",
+       "quantity": "10",
+       "unit": "hour",
+       "unit_price": "64.00",
+       "stated_amount": "640.00"
+      }
+     ],
+     "stated_subtotal": "5935.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "489.64",
+     "stated_total": "6424.64"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-19",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "f287c1470372b2f4764247e4f3ecc7f5a458fe919f1606f1f7819cebd5f99059",
+   "declarations": {
+    "policy_period_start": "2008-01-10",
+    "policy_period_end": "2009-01-10",
+    "coverage_a_limit": "370000.00",
+    "deductible_all_perils": "3700.00"
+   },
+   "invoice_pdf": "data/cases/pdf/CORE-19.pdf",
+   "expected_confirmed_invoice": {
+    "currency": "USD",
+    "line_items": [
+     {
+      "line_id": "L1",
+      "description": "Replace metal roof panels",
+      "quantity": "9",
+      "unit": "square",
+      "unit_price": "500.00",
+      "stated_amount": "4500.00"
+     },
+     {
+      "line_id": "L2",
+      "description": "Install labor",
+      "quantity": "12",
+      "unit": "hour",
+      "unit_price": "68.00",
+      "stated_amount": "816.00"
+     }
+    ],
+    "stated_subtotal": "5316.00",
+    "stated_total": "5754.24"
+   },
+   "claim": {
+    "case_id": "CORE-19",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2008-07-23T13:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 25.9,
+     "longitude": -97.5
+    },
+    "narrative": "SYNTHETIC: Hurricane Dolly's winds on July 23 lifted roof panels over the kitchen. Invoice attached as a PDF.",
+    "input_mode": "PDF_UPLOAD"
+   }
+  },
+  {
+   "case_id": "CORE-20",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "bf9aa7744ec8164a1f5c0cea95b2e541a5fe13457b309f62053cc422c695690a",
+   "declarations": {
+    "policy_period_start": "2017-01-10",
+    "policy_period_end": "2018-01-10",
+    "coverage_a_limit": "380000.00",
+    "deductible_all_perils": "3800.00"
+   },
+   "claim": {
+    "case_id": "CORE-20",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2017-08-25T22:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 27.83,
+     "longitude": -97.06
+    },
+    "narrative": "SYNTHETIC: The roof needs to be replaced. Please see the attached invoice.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace shingles",
+       "quantity": "24",
+       "unit": "square",
+       "unit_price": "360.00",
+       "stated_amount": "8640.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Labor",
+       "quantity": "20",
+       "unit": "hour",
+       "unit_price": "60.00",
+       "stated_amount": "1200.00"
+      }
+     ],
+     "stated_subtotal": "9840.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "811.80",
+     "stated_total": "10651.80"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-21",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "64a8c0c8b08011cc7f043f81237b02c2b20f1d4158fa37be9a8a1d5c99881757",
+   "declarations": {
+    "policy_period_start": "2008-01-10",
+    "policy_period_end": "2009-01-10",
+    "coverage_a_limit": "390000.00",
+    "deductible_all_perils": "3900.00"
+   },
+   "claim": {
+    "case_id": "CORE-21",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2008-09-13T02:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 29.3,
+     "longitude": -94.8
+    },
+    "narrative": "SYNTHETIC: Hurricane Ike's winds on September 13 blew shingles off the north and east slopes.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace architectural shingles",
+       "quantity": "25",
+       "unit": "square",
+       "unit_price": "410.00",
+       "stated_amount": "10520.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Labor",
+       "quantity": "18",
+       "unit": "hour",
+       "unit_price": "70.00",
+       "stated_amount": "1260.00"
+      }
+     ],
+     "stated_subtotal": "11780.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "971.85",
+     "stated_total": "12751.85"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-22",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "52a979fff6f168e9409939ee97acef18c8df7e7417f09df24199341d67e289d0",
+   "declarations": {
+    "policy_period_start": "2005-01-10",
+    "policy_period_end": "2006-01-10",
+    "coverage_a_limit": "400000.00",
+    "deductible_all_perils": "4000.00"
+   },
+   "invoice_pdf": "data/cases/pdf/CORE-22.pdf",
+   "expected_confirmed_invoice": {
+    "currency": "USD",
+    "line_items": [
+     {
+      "line_id": "L1",
+      "description": "Remove and replace architectural shingles",
+      "quantity": "19",
+      "unit": "square",
+      "unit_price": "375.00",
+      "stated_amount": "7125.00"
+     },
+     {
+      "line_id": "L2",
+      "description": "Synthetic underlayment",
+      "quantity": "6",
+      "unit": "roll",
+      "unit_price": "88.00",
+      "stated_amount": "528.00"
+     },
+     {
+      "line_id": "L3",
+      "description": "Labor",
+      "quantity": "15",
+      "unit": "hour",
+      "unit_price": "64.00",
+      "stated_amount": "960.00"
+     }
+    ],
+    "stated_subtotal": "8863.00",
+    "tax_rate": "0.0825",
+    "stated_tax_amount": "731.20",
+    "stated_total": "9594.20"
+   },
+   "claim": {
+    "case_id": "CORE-22",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2005-09-24T02:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 29.9,
+     "longitude": -93.93
+    },
+    "narrative": "SYNTHETIC: Hurricane Rita's winds on September 24 tore the shingles off the rear slope. Invoice attached as a PDF.",
+    "input_mode": "PDF_UPLOAD"
+   }
+  },
+  {
+   "case_id": "CORE-23",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "f287c1470372b2f4764247e4f3ecc7f5a458fe919f1606f1f7819cebd5f99059",
+   "declarations": {
+    "policy_period_start": "2008-01-10",
+    "policy_period_end": "2009-01-10",
+    "coverage_a_limit": "410000.00",
+    "deductible_all_perils": "4100.00"
+   },
+   "claim": {
+    "case_id": "CORE-23",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2008-07-23T13:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 25.9,
+     "longitude": -97.5
+    },
+    "narrative": "SYNTHETIC: Hurricane Dolly's winds on July 23 removed shingles and bent the ridge vent.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace architectural shingles",
+       "quantity": "21",
+       "unit": "square",
+       "unit_price": "380.00",
+       "stated_amount": "7980.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Ridge vent",
+       "quantity": "50",
+       "unit": "linear_ft",
+       "unit_price": "9.50",
+       "stated_amount": "475.00"
+      },
+      {
+       "line_id": "L3",
+       "description": "Labor",
+       "quantity": "16",
+       "unit": "hour",
+       "unit_price": "66.00",
+       "stated_amount": "1056.00"
+      }
+     ],
+     "stated_subtotal": "9511.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "808.44",
+     "stated_total": "10319.44"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-24",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "5cf16092a4f5f6c0d549e1503914cccc5d122f345ef06f4d5a6fe93c87110e4e",
+   "declarations": {
+    "policy_period_start": "1983-01-10",
+    "policy_period_end": "1984-01-10",
+    "coverage_a_limit": "420000.00",
+    "deductible_all_perils": "4200.00"
+   },
+   "claim": {
+    "case_id": "CORE-24",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "1983-08-18T02:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 29.3,
+     "longitude": -94.8
+    },
+    "narrative": "SYNTHETIC: Hurricane Alicia's winds on August 18 tore shingles from the south slope.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace shingles",
+       "quantity": "16",
+       "unit": "square",
+       "unit_price": "340.00",
+       "stated_amount": "5440.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Labor",
+       "quantity": "12",
+       "unit": "hour",
+       "unit_price": "55.00",
+       "stated_amount": "660.00"
+      }
+     ],
+     "stated_subtotal": "6100.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "503.25",
+     "stated_total": "6604.26"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-25",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "7ade50021e9f45f612044cd5aa732b750af7bbdbad0cef5828f03edfc58025c6",
+   "declarations": {
+    "policy_period_start": "2003-01-10",
+    "policy_period_end": "2004-01-10",
+    "coverage_a_limit": "430000.00",
+    "deductible_all_perils": "4300.00"
+   },
+   "invoice_pdf": "data/cases/pdf/CORE-25.pdf",
+   "expected_confirmed_invoice": {
+    "currency": "USD",
+    "line_items": [
+     {
+      "line_id": "L1",
+      "description": "Remove and replace architectural shingles",
+      "quantity": "15",
+      "unit": "square",
+      "unit_price": "385.00",
+      "stated_amount": "5775.00"
+     },
+     {
+      "line_id": "L2",
+      "description": "Replace roof vent",
+      "quantity": "12",
+      "unit": "each",
+      "unit_price": "85.00",
+      "stated_amount": "1200.00"
+     },
+     {
+      "line_id": "L3",
+      "description": "Labor",
+      "quantity": "12",
+      "unit": "hour",
+      "unit_price": "65.00",
+      "stated_amount": "780.00"
+     }
+    ],
+    "stated_subtotal": "7755.00",
+    "tax_rate": "0.0825",
+    "stated_tax_amount": "639.79",
+    "stated_total": "8394.79"
+   },
+   "claim": {
+    "case_id": "CORE-25",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2003-07-15T11:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 28.45,
+     "longitude": -96.4
+    },
+    "narrative": "SYNTHETIC: Hurricane Claudette's winds on July 15 tore off shingles and roof vents. Invoice attached as a PDF.",
+    "input_mode": "PDF_UPLOAD"
+   }
+  },
+  {
+   "case_id": "CORE-26",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "615d9f7c50357ba1c6d35fc04d9d4c551940b972fd9a7ff9c9e420f4a068d5e5",
+   "declarations": {
+    "policy_period_start": "1999-09-01",
+    "policy_period_end": "2000-09-01",
+    "coverage_a_limit": "440000.00",
+    "deductible_all_perils": "4400.00"
+   },
+   "claim": {
+    "case_id": "CORE-26",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "1999-08-22T18:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 26.9,
+     "longitude": -97.6
+    },
+    "narrative": "SYNTHETIC: Hurricane Bret's winds on August 22 lifted shingles across the front slope.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace shingles",
+       "quantity": "14",
+       "unit": "square",
+       "unit_price": "360.00",
+       "stated_amount": "5040.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Labor",
+       "quantity": "11",
+       "unit": "hour",
+       "unit_price": "62.00",
+       "stated_amount": "682.00"
+      }
+     ],
+     "stated_subtotal": "5722.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "472.07",
+     "stated_total": "6194.07"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-27",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15"
+   ],
+   "weather_fixture": "bf9aa7744ec8164a1f5c0cea95b2e541a5fe13457b309f62053cc422c695690a",
+   "declarations": {
+    "policy_period_start": "2016-08-01",
+    "policy_period_end": "2017-08-01",
+    "coverage_a_limit": "450000.00",
+    "deductible_all_perils": "4500.00"
+   },
+   "claim": {
+    "case_id": "CORE-27",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2017-08-25T22:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 27.83,
+     "longitude": -97.06
+    },
+    "narrative": "SYNTHETIC: Hurricane Harvey's winds on August 25 blew most of the shingles off the bay-facing slope.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace architectural shingles",
+       "quantity": "20",
+       "unit": "square",
+       "unit_price": "365.00",
+       "stated_amount": "7300.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Labor",
+       "quantity": "17",
+       "unit": "hour",
+       "unit_price": "60.00",
+       "stated_amount": "1020.00"
+      }
+     ],
+     "stated_subtotal": "8320.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "686.40",
+     "stated_total": "9006.40"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-28",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15",
+    "policy:p9"
+   ],
+   "weather_fixture": "d25469a8fe4b4f0e1aa239dc1f44d2cedc2179e4094dcbcf4917566173a3db5f",
+   "declarations": {
+    "policy_period_start": "1970-01-10",
+    "policy_period_end": "1971-01-10",
+    "coverage_a_limit": "460000.00",
+    "deductible_all_perils": "4600.00"
+   },
+   "claim": {
+    "case_id": "CORE-28",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "1970-08-03T15:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 27.8,
+     "longitude": -97.4
+    },
+    "narrative": "SYNTHETIC: The north slope has had curling and missing shingles and a slow leak into the closet for about two years. Hurricane Celia's winds on August 3 then took off the rest of the shingles there.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace shingles",
+       "quantity": "12",
+       "unit": "square",
+       "unit_price": "340.00",
+       "stated_amount": "4080.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Replace roof decking",
+       "quantity": "10",
+       "unit": "sheet",
+       "unit_price": "40.00",
+       "stated_amount": "400.00"
+      },
+      {
+       "line_id": "L3",
+       "description": "Labor",
+       "quantity": "11",
+       "unit": "hour",
+       "unit_price": "58.00",
+       "stated_amount": "638.00"
+      }
+     ],
+     "stated_subtotal": "5118.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "422.24",
+     "stated_total": "5540.24"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-29",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15",
+    "policy:p12"
+   ],
+   "weather_fixture": "64a8c0c8b08011cc7f043f81237b02c2b20f1d4158fa37be9a8a1d5c99881757",
+   "declarations": {
+    "policy_period_start": "2008-01-10",
+    "policy_period_end": "2009-01-10",
+    "coverage_a_limit": "470000.00",
+    "deductible_all_perils": "4700.00"
+   },
+   "claim": {
+    "case_id": "CORE-29",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2008-09-13T02:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 29.3,
+     "longitude": -94.8
+    },
+    "narrative": "SYNTHETIC: Hurricane Ike's winds on September 13 tore a hole in the roof. We evacuated and did not return or cover the hole for five weeks; most of the ceiling and floor damage came from the rains after the storm.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace architectural shingles",
+       "quantity": "10",
+       "unit": "square",
+       "unit_price": "395.00",
+       "stated_amount": "3950.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Ceiling and insulation replacement",
+       "quantity": "320",
+       "unit": "sq_ft",
+       "unit_price": "6.50",
+       "stated_amount": "2080.00"
+      },
+      {
+       "line_id": "L3",
+       "description": "Labor",
+       "quantity": "24",
+       "unit": "hour",
+       "unit_price": "66.00",
+       "stated_amount": "1584.00"
+      }
+     ],
+     "stated_subtotal": "7614.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "628.16",
+     "stated_total": "8242.16"
+    }
+   }
+  },
+  {
+   "case_id": "CORE-30",
+   "required_evidence": [
+    "arithmetic",
+    "weather",
+    "policy:p8",
+    "policy:p3",
+    "policy:p15",
+    "policy:p12"
+   ],
+   "weather_fixture": "52a979fff6f168e9409939ee97acef18c8df7e7417f09df24199341d67e289d0",
+   "declarations": {
+    "policy_period_start": "2005-01-10",
+    "policy_period_end": "2006-01-10",
+    "coverage_a_limit": "480000.00",
+    "deductible_all_perils": "4800.00"
+   },
+   "claim": {
+    "case_id": "CORE-30",
+    "policy_id": "HO3_TX_WIND_V1",
+    "policy_version": "2026.1",
+    "incident_time": "2005-09-24T02:00:00-05:00",
+    "incident_timezone": "America/Chicago",
+    "location": {
+     "latitude": 29.9,
+     "longitude": -93.93
+    },
+    "narrative": "SYNTHETIC: The roof was installed in spring 2005. After Hurricane Rita on September 24 blew shingles off, the roofer admitted he used staples instead of nails, and the inspector said the shingles were never properly fastened.",
+    "input_mode": "STRUCTURED_ENTRY",
+    "invoice": {
+     "currency": "USD",
+     "line_items": [
+      {
+       "line_id": "L1",
+       "description": "Remove and replace architectural shingles",
+       "quantity": "18",
+       "unit": "square",
+       "unit_price": "370.00",
+       "stated_amount": "6660.00"
+      },
+      {
+       "line_id": "L2",
+       "description": "Labor",
+       "quantity": "14",
+       "unit": "hour",
+       "unit_price": "64.00",
+       "stated_amount": "896.00"
+      }
+     ],
+     "stated_subtotal": "7556.00",
+     "tax_rate": "0.0825",
+     "stated_tax_amount": "623.37",
+     "stated_total": "8179.37"
+    }
+   }
+  }
+ ]
+}

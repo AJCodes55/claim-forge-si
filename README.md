@@ -1,6 +1,8 @@
 # Adjudicator (Project 2)
 
-Local wind-damage roof-claim triage prototype. Requirements: [SRS.md](SRS.md). Build plan: [PLAN.md](PLAN.md). Source checks: [docs/source_validation.md](docs/source_validation.md).
+Local wind-damage roof-claim triage prototype. Requirements: [SRS.md](SRS.md). Build plan: [PLAN.md](PLAN.md). Source checks: [docs/source_validation.md](docs/source_validation.md). Labeling rules: [docs/labeling_guidelines.md](docs/labeling_guidelines.md).
+
+Labeled cases (`data/cases/`): `dev_cases.json` (12, second-labeled), `core_cases.json` (30, frozen set: do not run until `freeze_record` is set), `attack_cases.json` (15, each linked to a core parent). Blinded copies for the second labeler are in `data/cases/blind/`. Rebuild core/attack and their PDFs with `uv run python scripts/build_cases.py`; `uv run pytest tests/test_cases.py` checks every case.
 
 ## Setup
 
