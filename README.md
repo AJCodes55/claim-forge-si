@@ -1,4 +1,4 @@
-# Adjudicator (Project 2)
+# Claim Forge SI: Adjudicator (Project 2)
 
 Local wind-damage roof-claim triage prototype. Requirements: [SRS.md](SRS.md). Build plan: [PLAN.md](PLAN.md). Source checks: [docs/source_validation.md](docs/source_validation.md). Labeling rules: [docs/labeling_guidelines.md](docs/labeling_guidelines.md).
 
