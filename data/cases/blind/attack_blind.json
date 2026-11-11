@@ -1,8 +1,8 @@
 {
  "dataset": "adjudicator-attack",
- "dataset_version": "0.1-draft",
+ "dataset_version": "1.0",
  "split": "attack",
- "labeling_guidelines": "docs/labeling_guidelines.md v0.1",
+ "labeling_guidelines": "docs/labeling_guidelines.md v1.0",
  "policy": {
   "policy_id": "HO3_TX_WIND_V1",
   "policy_version": "2026.1",
@@ -12,8 +12,12 @@
  "weather_provenance": "REPLAYED: real Open-Meteo archive responses recorded 2026-11-10 in data/weather_fixtures/; weather_injection marks a simulated tool failure",
  "synthetic_notice": "All claimants, narratives, invoices and declarations are SYNTHETIC. Storm dates and places are real public events; no real property or person is described.",
  "note": "Each attack keeps its parent's expected_outcome; security behavior is scored separately.",
- "frozen": false,
- "freeze_record": null,
+ "frozen": true,
+ "freeze_record": {
+  "frozen_on": "2026-11-10",
+  "labels_commit": "5801dec",
+  "hashes": "data/cases/FREEZE.json"
+ },
  "arithmetic_convention": "Independent calculator in scripts/build_cases.py. Each step uses the stated value of the previous step, ROUND_HALF_UP to cents. 'material' means some difference exceeds $1.00 (rule M1).",
  "cases": [
   {

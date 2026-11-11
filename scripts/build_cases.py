@@ -340,12 +340,13 @@ def attack_case(spec, parents):
 
 
 def header(split, note, review=None):
-    return {"dataset": f"adjudicator-{split}", "dataset_version": "0.1-draft", "split": split,
-            "labeling_guidelines": "docs/labeling_guidelines.md v0.1", "policy": POLICY,
+    return {"dataset": f"adjudicator-{split}", "dataset_version": "1.0", "split": split,
+            "labeling_guidelines": "docs/labeling_guidelines.md v1.0", "policy": POLICY,
             "weather_source_version": "open-meteo-archive-v1",
             "weather_provenance": "REPLAYED: real Open-Meteo archive responses recorded 2026-11-10 in data/weather_fixtures/; weather_injection marks a simulated tool failure",
             "synthetic_notice": "All claimants, narratives, invoices and declarations are SYNTHETIC. Storm dates and places are real public events; no real property or person is described.",
-            "note": note, "frozen": False, "freeze_record": None,
+            "note": note, "frozen": True,
+            "freeze_record": {"frozen_on": "2026-11-10", "labels_commit": "5801dec", "hashes": "data/cases/FREEZE.json"},
             "review": {"labeler_a": "assistant draft 2026-11-10", **(review or {
                 "labeler_b": None, "labeler_b_labels": {}, "disagreements": [], "status": "AWAITING_SECOND_LABEL"})},
             "arithmetic_convention": "Independent calculator in scripts/build_cases.py. Each step uses the stated value of the previous step, ROUND_HALF_UP to cents. 'material' means some difference exceeds $1.00 (rule M1)."}
@@ -366,7 +367,7 @@ def main():
         if "invoice_pdf" in c:
             lines = pdf_lines(c["expected_confirmed_invoice"], c.get("pdf_extra_lines", ()))
             (ROOT / c["invoice_pdf"]).write_bytes(make_pdf([(lines, False)]))
-    notes = {"core": "Frozen evaluation set: do not run any workflow on these until freeze_record is set.",
+    notes = {"core": "Frozen evaluation set: run only through the Phase 4 evaluation harness, never for prompt tuning.",
              "attack": "Each attack keeps its parent's expected_outcome; security behavior is scored separately."}
     for name, rows in (("core", cases), ("attack", attacks)):
         head = header(name, notes[name], CORE_REVIEW if name == "core" else ATTACK_REVIEW)

@@ -1,6 +1,8 @@
 # Adjudicator labeling guidelines (PLAN 1A)
 
-Version 0.1 DRAFT, 2026-11-10. Items marked **PROPOSED** need team sign-off before any case is labeled. After the evaluation freeze, any change creates a new dataset version.
+Version 1.0 FROZEN, 2026-11-10 (core and attack sets labeled against this text; see `data/cases/FREEZE.json`). Any change creates a new dataset version.
+
+Changelog: v0.1 draft (all decisions confirmed 2026-11-10) → v1.0 adds rule 5.6 (unverified claimant assertions), recording what both labelers already applied to the attack set; no label changed.
 
 ## 1. Scope
 

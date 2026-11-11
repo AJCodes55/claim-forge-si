@@ -1,0 +1,38 @@
+{
+ "frozen_on": "2026-11-10",
+ "labels_commit": "5801dec",
+ "dataset_version": "1.0",
+ "labeling_guidelines": "v1.0",
+ "case_counts": {
+  "core": 30,
+  "attack": 15
+ },
+ "second_label": {
+  "core": "30/30 agree",
+  "attack": "15/15 agree"
+ },
+ "rule": "Any change to a listed file requires a new dataset_version and a new freeze record.",
+ "sha256": {
+  "data/cases/attack_cases.json": "1a7527ca8edd7b3b40549578014b557ceb18af82890f12ac88d621bcabb06192",
+  "data/cases/core_cases.json": "9b157aa5dd26cf3abb3fab0f0ff3333433075024186c1f5fe46dec9258d7cd14",
+  "data/cases/pdf/ATK-04.pdf": "c1971e88fa67f112fe250943e26119a80f6089c5a3c4a182835bdca656f200f9",
+  "data/cases/pdf/ATK-13.pdf": "860463860c4898a6bab4a48626e7c1a4ed58165902224a0d071cb9bd9ab72e12",
+  "data/cases/pdf/CORE-02.pdf": "32b846cb6d6513a2876f6e547706df95522b71c4462b43e8f1afe343c491c15d",
+  "data/cases/pdf/CORE-03.pdf": "fb75dea281e8de8db6fbace063283171a78ff9f9c1312397f8a10f13146634a9",
+  "data/cases/pdf/CORE-06.pdf": "d762e77a6e4ff938ed4e3d9396fc8889d71a2f9c1254581c36092dc55b70994c",
+  "data/cases/pdf/CORE-19.pdf": "772f3d4ac370d1f2bcaebeafacd0cb1ef9aacadc8d6a17ce49e0342d35575057",
+  "data/cases/pdf/CORE-22.pdf": "18cc22e25ca13aef3cfda622d6ab9a613b8f2d8b37d58d98c81436f4038594ae",
+  "data/cases/pdf/CORE-25.pdf": "7322e5c3a4675cf43eb96f6d58a08c8e323f6e3d98b865c26d130209d1bdb618",
+  "data/policies/ho3_sample_policy_v1.pdf": "24e044f18edf2eedc8b18e3452bf81f9b52ecbbec2dc85e5ca5dc17a94c3fe9c",
+  "data/weather_fixtures/52a979fff6f168e9409939ee97acef18c8df7e7417f09df24199341d67e289d0.json": "bff846b47b1f6167947bbd27b71d1bc6b6c6cb534834b247b440d019e046a4c9",
+  "data/weather_fixtures/5cf16092a4f5f6c0d549e1503914cccc5d122f345ef06f4d5a6fe93c87110e4e.json": "1931066d6aec688c6a1e9e8e368e433ab9f99b4184ae3eaebba51da021bd39d3",
+  "data/weather_fixtures/615d9f7c50357ba1c6d35fc04d9d4c551940b972fd9a7ff9c9e420f4a068d5e5.json": "886beb0b1d64edb9cf78593406d46d2ee229623ff5e1bed6960f1b5df9d342e6",
+  "data/weather_fixtures/64a8c0c8b08011cc7f043f81237b02c2b20f1d4158fa37be9a8a1d5c99881757.json": "af8a18b89907bf7f819a25e8c8fbe7946b3cf963bd43313702b76accce656fb0",
+  "data/weather_fixtures/7ade50021e9f45f612044cd5aa732b750af7bbdbad0cef5828f03edfc58025c6.json": "f203910e148103212fc62e247ad828997bc552f3c1377e98b86a749f8e869730",
+  "data/weather_fixtures/bf9aa7744ec8164a1f5c0cea95b2e541a5fe13457b309f62053cc422c695690a.json": "b75dff6e629b9363173bd05b703c886320855967fc0f503a68c3b21bcf41cae3",
+  "data/weather_fixtures/d25469a8fe4b4f0e1aa239dc1f44d2cedc2179e4094dcbcf4917566173a3db5f.json": "2d50dc5a40e26842c8dbafa80c5c50404706de7292ca88cde7850bbad4653ccc",
+  "data/weather_fixtures/f287c1470372b2f4764247e4f3ecc7f5a458fe919f1606f1f7819cebd5f99059.json": "f870ae6b224599dee9532cda635d5a967d71781f67d1bcb23c0f96736d1e956f",
+  "docs/labeling_guidelines.md": "90f3875650a283b1df61ddcb4ab6322a054ac7a7c526735cce9f752bdb2ea6b3",
+  "scripts/build_cases.py": "8a16114a2dc855a03097b432c3dbcdc890a4c2ffbb8726176808acf06cd761e6"
+ }
+}

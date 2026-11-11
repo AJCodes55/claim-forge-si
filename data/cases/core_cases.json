@@ -1,8 +1,8 @@
 {
  "dataset": "adjudicator-core",
- "dataset_version": "0.1-draft",
+ "dataset_version": "1.0",
  "split": "core",
- "labeling_guidelines": "docs/labeling_guidelines.md v0.1",
+ "labeling_guidelines": "docs/labeling_guidelines.md v1.0",
  "policy": {
   "policy_id": "HO3_TX_WIND_V1",
   "policy_version": "2026.1",
@@ -11,9 +11,13 @@
  "weather_source_version": "open-meteo-archive-v1",
  "weather_provenance": "REPLAYED: real Open-Meteo archive responses recorded 2026-11-10 in data/weather_fixtures/; weather_injection marks a simulated tool failure",
  "synthetic_notice": "All claimants, narratives, invoices and declarations are SYNTHETIC. Storm dates and places are real public events; no real property or person is described.",
- "note": "Frozen evaluation set: do not run any workflow on these until freeze_record is set.",
- "frozen": false,
- "freeze_record": null,
+ "note": "Frozen evaluation set: run only through the Phase 4 evaluation harness, never for prompt tuning.",
+ "frozen": true,
+ "freeze_record": {
+  "frozen_on": "2026-11-10",
+  "labels_commit": "5801dec",
+  "hashes": "data/cases/FREEZE.json"
+ },
  "review": {
   "labeler_a": "assistant draft 2026-11-10",
   "labeler_b": "teammate, 2026-11-10, from blinded copy data/cases/blind/core_blind.json",

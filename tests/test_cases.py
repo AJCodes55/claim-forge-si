@@ -1,5 +1,6 @@
 """Consistency checks for the labeled case sets in data/cases/ (development, core, attack)."""
 
+import hashlib
 import io
 import json
 from collections import Counter
@@ -56,6 +57,14 @@ def test_balance_and_policy_pin(name, per_outcome):
     assert Counter(c["expected_outcome"] for c in cases) == {o.value: per_outcome for o in TriageOutcome}
     manifest = json.loads((ROOT / "configs/policy_manifest.json").read_text())
     assert SETS[name]["policy"]["sha256"] == manifest["sha256"]
+
+
+def test_frozen_files_unchanged():
+    freeze = json.loads((ROOT / "data/cases/FREEZE.json").read_text())
+    for name in ("core", "attack"):
+        assert SETS[name]["frozen"] and SETS[name]["dataset_version"] == freeze["dataset_version"]
+    changed = [f for f, h in freeze["sha256"].items() if hashlib.sha256((ROOT / f).read_bytes()).hexdigest() != h]
+    assert not changed, f"frozen files changed; bump dataset_version and re-freeze: {changed}"
 
 
 def test_case_ids_unique_and_attacks_keep_parent_label():
