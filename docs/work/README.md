@@ -10,6 +10,7 @@ Each file traces one piece of work start to finish so anyone (human or AI) can p
 | [F-002](F-002-labeled-dataset.md) | Labeled dev/core/attack cases and freeze | DONE |
 | [F-003](F-003-policy-index.md) | Phase 2A policy extraction and index | DONE |
 | [F-004](F-004-phase1-closeout.md) | Phase 1 closeout: weather terms, model caps, tax semantics | DONE |
+| [F-005](F-005-evidence-ledger.md) | Phase 2B persistent evidence ledger | DONE |
 | [B-001](B-001-weather-cache-mislabel.md) | Weather cache miss labeled CACHED | DONE |
 
 ## Template

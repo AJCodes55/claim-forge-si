@@ -40,3 +40,11 @@ Only synthetic, pre-sanitized inputs may be run until the Phase 3 PII sanitizer 
 The baseline now retrieves from the approved policy in `configs/policy_manifest.json` by default. It checks the PDF hash/page count and claim policy/version, preserves page and section references, and selects bounded excerpts for dwelling coverage, exclusions, deductible and policy period. `--chunks <json>` is an explicit fixture override; its source is not verified.
 
 `uv run pytest tests/test_retrieval.py tests/test_cli.py -q` checks extraction, relevant/missing passages, source validation and the CLI. Retrieval proves where text came from; semantic citation support and required-check enforcement remain later Phase 2 work. The baseline still makes one model call and no weather call.
+
+## Phase 2B evidence ledger
+
+Baseline runs now save their sealed packet and immutable source evidence to SQLite before calling the model, then save the validated result separately. `SQLITE_PATH` selects the database (default `var/adjudicator.sqlite3`); the existing `var/runs/<run_id>.json` export remains available. Typed model failures preserve the evidence and their saved result.
+
+`storage.ledger` provides `create_run`, `append_evidence`, `record_tool_result`, `get_evidence`, `list_evidence`, `load_packet`, `save_result` and `load_result`. Every lookup requires case/run scope. Existing IDs are preserved across copied initial packets; identical writes replay and changed writes conflict. Weather recording preserves failed statuses and replay provenance but does not fetch weather.
+
+Run `uv run pytest tests/test_ledger.py tests/test_cli.py tests/test_intake.py -q` for the offline persistence/restart checks. Resolved references prove existence within the run; semantic support, required-check completion and durable execution/review recovery remain later work.

@@ -73,22 +73,26 @@ def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: I
     prep_run = f"prep-{claim.case_id}"
     arithmetic = check_invoice(invoice)
 
-    def entry(eid: str, kind: str, ref: str, check: str, payload: dict) -> EvidenceEntry:
+    def entry(eid: str, kind: str, ref: str, check: str, payload: dict, limitations=None) -> EvidenceEntry:
         return EvidenceEntry(evidence_id=eid, case_id=claim.case_id, run_id=prep_run, kind=kind, source_ref=ref,
-                             query_or_check=check, status=ToolStatus.OK, provenance_mode="LIVE", payload=payload, created_at=now)
+                             query_or_check=check, status=ToolStatus.OK, provenance_mode="LIVE", payload=payload,
+                             limitations=limitations or [], created_at=now)
 
     def attempt(name: str, eid: str | None, data: dict | None, status=ToolStatus.OK, error=None, provenance=None) -> ToolResult:
         return ToolResult(tool_name=name, attempt_id=f"att_prep_{name}", status=status, evidence_id=eid, data=data,
                           provenance=provenance or {}, error=error, started_at=now, completed_at=now, latency_ms=0)
 
-    evidence = [entry("ev_arith", "DERIVED_ARITHMETIC", "tools.arithmetic", "invoice reconciliation", arithmetic.model_dump(mode="json"))]
+    provenance = policy_provenance if policy_provenance is not None else {"method": "explicit supplied chunks; source not verified"}
+    evidence = [entry("ev_arith", "DERIVED_ARITHMETIC", "tools.arithmetic", "invoice reconciliation",
+                      arithmetic.model_dump(mode="json"), arithmetic.limitations)]
     for c in policy_chunks:
         evidence.append(entry(
             "ev_pol_" + re.sub(r"[^a-z0-9_]", "_", c.chunk_id.lower()), "POLICY_EXCERPT",
             f"{c.policy_id}@{c.policy_version}#p{c.page_number}", "initial policy packet",
-            {"chunk_id": c.chunk_id, "page_number": c.page_number, "section": c.section, "text": c.text},
+            {"chunk_id": c.chunk_id, "page_number": c.page_number, "section": c.section, "text": c.text,
+             "provenance": provenance},
+            ["Excerpt selection does not establish semantic support; citation verification is pending."],
         ))
-    provenance = policy_provenance if policy_provenance is not None else {"method": "explicit supplied chunks; source not verified"}
     attempts = [
         attempt("arithmetic", "ev_arith", {"status": arithmetic.status}),
         attempt("policy_retrieval", evidence[1].evidence_id, {"chunk_ids": [c.chunk_id for c in policy_chunks]},

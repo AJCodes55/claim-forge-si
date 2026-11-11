@@ -1,0 +1,20 @@
+{
+  "schema_version": "2.3.0",
+  "evidence_id": "ev_pol_sample",
+  "case_id": "CASE-DEV-001",
+  "run_id": "run-ledger-example",
+  "kind": "POLICY_EXCERPT",
+  "source_ref": "SYNTHETIC_POLICY@v1#p3",
+  "query_or_check": "deductible provision",
+  "status": "OK",
+  "provenance_mode": "LIVE",
+  "limitations": ["Synthetic excerpt; semantic support is not verified."],
+  "payload": {
+    "chunk_id": "sample-deductible",
+    "page_number": 3,
+    "section": "DEDUCTIBLE",
+    "text": "SYNTHETIC: The deductible amount is shown in the declarations.",
+    "provenance": {"method": "synthetic fixture", "extraction_version": "fixture-v1"}
+  },
+  "created_at": "2026-11-11T12:00:00Z"
+}

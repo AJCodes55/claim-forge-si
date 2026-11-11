@@ -7,17 +7,19 @@ How calls actually travel between files. Update the affected path whenever a cha
 1. `cli.main` parses args, builds `Settings()` from `.env`.
 2. `ClaimInput.model_validate_json` (contracts/schemas.py): timezone/offset agreement, structured-vs-PDF exclusivity.
 3. Policy chunks: `retrieval.policy.load_policy(Settings.policy_manifest_path)` validates the pinned PDF hash and page count, extracts page-local chunks, and retrieves trusted required-check topics via `initial_chunks(claim.policy_id, claim.policy_version)`. The packet records source hash, extraction version, queries and selected chunk IDs. An explicit `--chunks` JSON remains a fixture override with unverified-source provenance. Missing/corrupt sources and policy-version mismatches fail before model access.
-4. Client: `FakeModelClient` (`--fake-model`) or `_live_client` → `Settings.require_live_model` → `OpenAICompatibleClient`.
-5. `workflows/baseline.build_packet(claim, chunks, invoice=None)`
+4. `workflows/baseline.build_packet(claim, chunks, invoice=None)`
    - rejects unconfirmed PDF invoices and policy-version mismatches;
    - calls `tools/arithmetic.check_invoice` → `ArithmeticResult`;
-   - builds evidence entries `ev_arith`, `ev_pol_<chunk>`; `claim_view` strips IDs and coordinates;
-   - seals with SHA-256 (`_hash`).
-6. `run_mode(ONE_PASS_BASELINE, packet, client, ...)` → `run_baseline`
+   - builds `ev_arith` and `ev_pol_<chunk>` evidence, preserving arithmetic limitations and policy provenance in payloads; `claim_view` strips IDs and coordinates;
+   - seals with SHA-256 (`_hash`). Existing contracts/old packet seals are unchanged.
+5. `storage.db.connect(Settings.sqlite_path)` → `ledger.create_run` verifies the seal and preparation bindings, atomically saves `evidence_runs` lineage and immutable copies in `evidence_ledger`. Copied entries retain IDs but get the current case/run scope. Failure stops before model creation.
+6. Client: `FakeModelClient` (`--fake-model`) or `_live_client` → `Settings.require_live_model` → `OpenAICompatibleClient`.
+7. `run_mode(ONE_PASS_BASELINE, packet, client, ...)` → `run_baseline`
    - `verify_seal`; one `client.complete(SYSTEM_PROMPT, <evidence>…</evidence>)`;
    - parses `ModelRecommendation` (`_strip_fences`), drops findings citing unknown evidence IDs;
    - `decide_outcome(packet.arithmetic, unresolved)` → uses `is_material` (M1 > $1.00).
-7. `cli.main` writes `InvestigationResult` JSON to `var/runs/<run_id>.json`.
+8. `ledger.save_result` validates case/run/mode/packet hash/arithmetic and resolves every finding/citation evidence ID within that run. It saves model interpretation separately as `result_json`; changed replay conflicts. Typed model failures are saved too. The connection closes, then the CLI writes its existing `InvestigationResult` JSON to `var/runs/<run_id>.json`. SQLite errors use a generic message without database internals.
+9. After restart, `ledger.load_packet` verifies the original seal; `load_result`, `list_evidence` and `get_evidence` require case/run scope and validate saved records. Weather callers can use `record_tool_result` to append OK/NO_DATA/TIMEOUT/ERROR responses with provenance, limitations, errors and attempt timing; the baseline does not call weather.
 
 ## 2. PDF invoice intake (library path; UI/API in Phase 4)
 

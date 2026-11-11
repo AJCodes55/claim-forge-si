@@ -1,6 +1,8 @@
 """The default baseline uses the pinned policy; fixture overrides remain explicit."""
 
 import json
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from adjudicator import cli
@@ -96,3 +98,81 @@ def test_build_packet_preserves_supplied_retrieval_provenance():
     packet = build_packet(claim, [], policy_provenance=provenance)
     assert packet.tool_attempts[1].provenance == provenance
     verify_seal(packet)
+
+
+def test_cli_saved_evidence_and_findings_resolve_after_restart(monkeypatch, tmp_path, capsys):
+    from adjudicator.contracts.schemas import Finding
+    from adjudicator.storage.db import connect
+    from adjudicator.storage.ledger import get_evidence, list_evidence, load_packet, load_result
+
+    configure(monkeypatch, tmp_path)
+    original = cli.run_mode
+
+    def with_finding(*args, **kwargs):
+        result = original(*args, **kwargs)
+        return result.model_copy(update={"findings": [Finding(
+            finding_id="arith-1", category="ARITHMETIC",
+            summary="Synthetic invoice mismatch", evidence_ids=["ev_arith"]) ]})
+
+    monkeypatch.setattr(cli, "run_mode", with_finding)
+    assert cli.main(["baseline", str(CLAIM), "--fake-model"]) == 0
+    exported = InvestigationResult.model_validate_json(capsys.readouterr().out)
+    scope = {"case_id": exported.case_id, "run_id": exported.run_id}
+    with closing(connect(tmp_path / "var/adjudicator.sqlite3")) as conn:
+        restored = load_result(conn, **scope)
+        assert restored == exported
+        packet = load_packet(conn, **scope)
+        verify_seal(packet)
+        entries = list_evidence(conn, **scope)
+        assert len(entries) == len(packet.evidence)
+        for finding in restored.findings:
+            for evidence_id in finding.evidence_ids:
+                entry = get_evidence(conn, **scope, evidence_id=evidence_id)
+                assert (entry.case_id, entry.run_id) == (exported.case_id, exported.run_id)
+
+
+def test_database_failure_stops_before_model_dispatch(monkeypatch, tmp_path, capsys):
+    configure(monkeypatch, tmp_path)
+
+    def broken_db(*args):
+        raise sqlite3.OperationalError("private database path must not be printed")
+
+    def forbidden_client(*args):
+        raise AssertionError("database must be ready before model creation")
+
+    monkeypatch.setattr(cli, "connect", broken_db)
+    monkeypatch.setattr(cli, "_live_client", forbidden_client)
+    assert cli.main(["baseline", str(CLAIM)]) == 2
+    error = capsys.readouterr().err
+    assert "database" in error.lower() and "private database path" not in error
+    assert not (tmp_path / "var/runs").exists()
+
+
+def test_model_failure_keeps_saved_evidence_and_typed_result(monkeypatch, tmp_path, capsys):
+    from adjudicator.llm.client import FakeModelClient, ModelReply
+    from adjudicator.storage.db import connect
+    from adjudicator.storage.ledger import list_evidence, load_result
+
+    configure(monkeypatch, tmp_path)
+    client = FakeModelClient([ModelReply(ok=False, model_id="fake-unavailable", error_kind="UNAVAILABLE", error="HTTP 503")])
+    monkeypatch.setattr(cli, "_live_client", lambda s: client)
+    assert cli.main(["baseline", str(CLAIM)]) == 0
+    result = InvestigationResult.model_validate_json(capsys.readouterr().out)
+    with closing(connect(tmp_path / "var/adjudicator.sqlite3")) as conn:
+        scope = {"case_id": result.case_id, "run_id": result.run_id}
+        assert load_result(conn, **scope).stop_reason == "MODEL_UNAVAILABLE"
+        assert list_evidence(conn, **scope)
+    assert len(client.calls) == 1
+
+
+def test_initial_entries_keep_policy_provenance_and_arithmetic_limits():
+    from pydantic import TypeAdapter
+    from adjudicator.contracts.schemas import PolicyChunk
+
+    chunks = TypeAdapter(list[PolicyChunk]).validate_json((ROOT / "tests/fixtures/policy_chunks_synthetic.json").read_text())
+    claim = ClaimInput.model_validate_json(CLAIM.read_text())
+    provenance = {"method": "synthetic fixture", "extraction_version": "test-v1", "source_sha256": "a" * 64}
+    packet = build_packet(claim, chunks, policy_provenance=provenance)
+    assert packet.evidence[0].limitations == packet.arithmetic.limitations
+    assert packet.evidence[1].payload["provenance"] == provenance
+    verify_seal(EvidencePacket.model_validate_json(packet.model_dump_json()))
