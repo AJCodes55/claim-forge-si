@@ -1,0 +1,37 @@
+# Work files: one per feature or bug
+
+Each file traces one piece of work start to finish so anyone (human or AI) can pick it up cold. Name: `F-NNN-short-name.md` (feature) or `B-NNN-short-name.md` (bug). Never delete; set Status to DONE or ABANDONED.
+
+## Index
+
+| ID | Title | Status |
+| --- | --- | --- |
+| [F-001](F-001-pdf-intake-gate.md) | PDF invoice upload and confirmation gate | DONE |
+| [F-002](F-002-labeled-dataset.md) | Labeled dev/core/attack cases and freeze | DONE |
+| [F-003](F-003-policy-index.md) | Phase 2A policy extraction and index | SCOPED (next) |
+| [B-001](B-001-weather-cache-mislabel.md) | Weather cache miss labeled CACHED | DONE |
+
+## Template
+
+```markdown
+# F-NNN: title
+
+Status: SCOPED | IN PROGRESS | BLOCKED | DONE | ABANDONED
+Owner: who · Started: date · Rollback point: commit (git rev-parse --short HEAD before starting)
+Plan reference: PLAN.md section / SRS requirement
+
+## Scope (or: how the bug was found)
+What and why; what is explicitly out of scope.
+
+## Steps
+1. [ ] step, with files touched
+
+## Tried
+- what was tried, what happened, why it was kept or dropped
+
+## Verification
+Commands run and their actual results (test counts, outputs).
+
+## Pick-up notes
+Exactly where to resume; open questions.
+```

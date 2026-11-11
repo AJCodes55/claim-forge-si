@@ -1,6 +1,6 @@
 # Claim Forge SI: Adjudicator (Project 2)
 
-Local wind-damage roof-claim triage prototype. Requirements: [SRS.md](SRS.md). Build plan: [PLAN.md](PLAN.md). Source checks: [docs/source_validation.md](docs/source_validation.md). Labeling rules: [docs/labeling_guidelines.md](docs/labeling_guidelines.md).
+Local wind-damage roof-claim triage prototype. Requirements: [SRS.md](SRS.md). Build plan: [PLAN.md](PLAN.md). Source checks: [docs/source_validation.md](docs/source_validation.md). Labeling rules: [docs/labeling_guidelines.md](docs/labeling_guidelines.md). Project state and working agreements: [docs/HANDOVER.md](docs/HANDOVER.md) (start here), [CONSTRAINTS](docs/CONSTRAINTS.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [FLOW](docs/FLOW.md), [DECISIONS](docs/DECISIONS.md), [ROLLBACK](docs/ROLLBACK.md), [work files](docs/work/README.md).
 
 Labeled cases (`data/cases/`): `dev_cases.json` (12, second-labeled), `core_cases.json` (30, frozen 2026-11-10; hashes in `FREEZE.json`; evaluation harness only, never prompt tuning), `attack_cases.json` (15, each linked to a core parent). Blinded copies for the second labeler are in `data/cases/blind/`. Rebuild core/attack and their PDFs with `uv run python scripts/build_cases.py`; `uv run pytest tests/test_cases.py` checks every case.
 

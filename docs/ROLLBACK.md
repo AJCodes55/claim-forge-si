@@ -1,0 +1,43 @@
+# Rollback plan
+
+How to undo a change that broke something. Prefer `git revert` (adds a new commit, safe on pushed history) over reset. Never force-push.
+
+## Known-good checkpoints
+
+| Commit | What it is | Verified by |
+| --- | --- | --- |
+| `08c23f5` | Phase 1 complete + frozen dataset v1.0, merged with GitHub initial commit | 274 tests pass |
+| `43f23cb` | Freeze of core/attack sets v1.0 | `test_frozen_files_unchanged` |
+| `27ae714` | Phase 1 code complete, before labeled cases | 95 tests pass |
+
+Add a row whenever a phase or risky feature lands green.
+
+## Before a risky change
+
+1. Confirm the tree is clean: `git status -sb`.
+2. Note the current commit in the work file: `git rev-parse --short HEAD`.
+3. Work on a branch for multi-file changes: `git switch -c feature/<name>`.
+
+## Undo recipes
+
+| Situation | Command |
+| --- | --- |
+| Uncommitted edits to one file, discard them (destructive: confirm first) | `git restore <file>` |
+| Restore one file from a known-good commit | `git restore --source <commit> -- <file>` |
+| Undo a pushed commit | `git revert <commit>` then `git push` |
+| Undo a merge commit | `git revert -m 1 <merge-commit>` |
+| Abandon a feature branch | `git switch main` (branch stays; delete only with permission) |
+| Dependency change broke the env | `git restore --source <commit> -- pyproject.toml uv.lock && uv sync` |
+
+## After any rollback, re-check
+
+1. `uv sync` (if `pyproject.toml`/`uv.lock` changed).
+2. `uv run pytest -q`: all green, including `test_frozen_files_unchanged`.
+3. `uv run adjudicator baseline tests/fixtures/contracts/ClaimInput__structured_mismatch.json --chunks tests/fixtures/policy_chunks_synthetic.json --fake-model` → FLAGGED_FOR_INVESTIGATION.
+4. Update `docs/HANDOVER.md` and the work file with what was rolled back and why.
+
+## Special cases
+
+- **Frozen dataset files:** restoring them from `43f23cb` must make `test_frozen_files_unchanged` pass again; never "fix" the test instead.
+- **Schema changes:** roll back `contracts/schemas.py` together with `tests/fixtures/contracts/` and any stored `var/` data written with the new schema (delete `var/` dev data only after confirming it is disposable).
+- **A leaked secret:** reverting is not enough; rotate the key first, then remove it from history with explicit permission.

@@ -7,6 +7,15 @@
 - Include planning documents, architecture references, handoff notes, and other project Markdown files in relevant commits. Do not omit them merely because they are documentation.
 - Phase ownership remains a team decision; follow the latest agreed allocation and scope.
 
+## Project memory (read at session start, maintain while working)
+
+1. `docs/HANDOVER.md`: current state, in progress, broken, avoid. Read first; update at session end.
+2. `docs/CONSTRAINTS.md`: what must never be done; includes the explicit-comments rule.
+3. `docs/ARCHITECTURE.md` and `docs/FLOW.md`: system map and call paths; update FLOW when a call path changes.
+4. `docs/DECISIONS.md`: add an entry for every meaningful decision, with the reasoning and rejected options.
+5. `docs/work/`: one file per feature or bug (template in `docs/work/README.md`), from scoping to verification.
+6. `docs/ROLLBACK.md`: record the rollback commit before risky changes; known-good checkpoints.
+
 ## Before every coding session
 
 - Check: "Is my local repository updated with the main branch on GitHub? If not, update the local repository."

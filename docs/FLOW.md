@@ -1,0 +1,36 @@
+# Execution flow
+
+How calls actually travel between files. Update the affected path whenever a change alters who calls what. Mark paths under active change with **[CHANGING: work file]**.
+
+## 1. CLI baseline run (`uv run adjudicator baseline <claim.json>`)
+
+1. `cli.main` parses args, builds `Settings()` from `.env`.
+2. `ClaimInput.model_validate_json` (contracts/schemas.py): timezone/offset agreement, structured-vs-PDF exclusivity.
+3. Policy chunks: `--chunks` JSON → `list[PolicyChunk]` (today: synthetic fixture). **[CHANGING: F-003 replaces this with retrieval]**
+4. Client: `FakeModelClient` (`--fake-model`) or `_live_client` → `Settings.require_live_model` → `OpenAICompatibleClient`.
+5. `workflows/baseline.build_packet(claim, chunks, invoice=None)`
+   - rejects unconfirmed PDF invoices and policy-version mismatches;
+   - calls `tools/arithmetic.check_invoice` → `ArithmeticResult`;
+   - builds evidence entries `ev_arith`, `ev_pol_<chunk>`; `claim_view` strips IDs and coordinates;
+   - seals with SHA-256 (`_hash`).
+6. `run_mode(ONE_PASS_BASELINE, packet, client, ...)` → `run_baseline`
+   - `verify_seal`; one `client.complete(SYSTEM_PROMPT, <evidence>…</evidence>)`;
+   - parses `ModelRecommendation` (`_strip_fences`), drops findings citing unknown evidence IDs;
+   - `decide_outcome(packet.arithmetic, unresolved)` → uses `is_material` (M1 > $1.00).
+7. `cli.main` writes `InvestigationResult` JSON to `var/runs/<run_id>.json`.
+
+## 2. PDF invoice intake (library path; UI/API in Phase 4)
+
+1. `ingestion/pdf.store_upload(conn, root, case_id, stream, max_bytes)` → streams to `var/uploads/art_<hex>` (0600, O_EXCL|O_NOFOLLOW), SHA-256, `_validate_pdf` → `artifacts` row.
+2. `ingestion/intake.submit_claim(conn, root, claim)` → `_add_invoice` for structured, or `pdf.extract_draft` → `invoice_drafts` row, state AWAITING_INPUT_CONFIRMATION.
+3. `intake.confirm_invoice(conn, PDFConfirmationRequest)` → idempotent by `action_id` + request hash (`actions` table); `_differs` requires a discrepancy note when edited or gaps existed → `confirmed_invoices` row, state VALIDATED.
+4. `intake.investigation_inputs(conn, case_id)` → `(ClaimInput, InvoicePayload, version)` → caller passes the invoice into `build_packet(..., invoice=...)`.
+5. Amendments: `amend_structured_invoice` / `redraft` create new versions; never edit in place.
+
+## 3. Weather check (`adjudicator weather-check`, later the adaptive workflow)
+
+`tools/weather.fetch_wind(lat, lon, time, tz, mode=...)` → validates inputs → query key = SHA-256 of `[SOURCE_VERSION, params]` → REPLAYED reads `data/weather_fixtures/<key>.json` (missing = ERROR, never a silent live call); CACHED reads `var/weather_cache/`; else `_fetch` (5 s timeout, 1 MB cap) → `ToolResult` with provenance (grid cell, window, data type).
+
+## 4. Dataset build and checks
+
+`scripts/build_cases.py` (manual run) → `build_invoice` (independent Decimal arithmetic) → writes `data/cases/{core,attack}_cases.json`, PDFs via `tests/pdf_factory.make_pdf`, blinded copies. `tests/test_cases.py` loads all three sets and runs each case through `check_invoice`, the PDF intake path, weather replay, and the `FREEZE.json` hash check.

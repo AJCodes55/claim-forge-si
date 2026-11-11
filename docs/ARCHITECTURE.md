@@ -1,0 +1,54 @@
+# Architecture map
+
+The shape of the system, not implementation detail. Full design: `Adjudicator_System_Design_Architecture.html`; requirements: `SRS.md`; build order: `PLAN.md`. Call-level detail: `docs/FLOW.md`.
+
+## Purpose
+
+Local prototype that triages wind-related roof-damage claims into READY_FOR_REVIEW, NEEDS_INFORMATION or FLAGGED_FOR_INVESTIGATION, with every finding tied to evidence. A human decides; the system recommends. Three workflow modes are compared on the same frozen cases.
+
+## Modules (`src/adjudicator/`)
+
+| Module | Responsibility | Status |
+| --- | --- | --- |
+| `contracts/` | Versioned Pydantic schemas and enums shared by everything | Done |
+| `settings.py` | Environment config (`.env`), secret handling | Done |
+| `ingestion/` | PDF upload boundary, extraction draft, confirmation state machine | Done |
+| `storage/db.py` | SQLite connection and transactions | Done (Phase 3 extends) |
+| `tools/arithmetic.py` | Deterministic invoice checks (Decimal, cents) | Done |
+| `tools/weather.py` | Open-Meteo adapter with LIVE/CACHED/REPLAYED provenance | Done |
+| `llm/client.py` | Course model client + fake client for tests | Done |
+| `workflows/baseline.py` | Evidence packet, ONE_PASS_BASELINE, outcome precedence, mode entry point | Done; other modes stubbed |
+| `retrieval/` (planned) | Policy extraction, chunk index, search | Phase 2A |
+| evidence ledger (planned) | Stable evidence IDs, citation verification | Phase 2B–2D |
+| adaptive workflow (planned) | Execution states, budgets, follow-up choices | Phase 2F–2J |
+| sanitizer, recovery, tracing (planned) | PII masking, resumable state, observability | Phase 3 |
+| UI + eval harness (planned) | Application boundary, review screens, comparative evaluation | Phase 4–5 |
+
+## Data movement
+
+```mermaid
+flowchart LR
+    U[Claim input: structured or PDF] --> I[ingestion: validate / upload / confirm]
+    I --> DB[(SQLite: cases, artifacts, confirmed invoices, actions)]
+    DB --> P[build_packet: sealed EvidencePacket]
+    A[tools/arithmetic] --> P
+    R[policy chunks: synthetic now, retrieval in 2A] --> P
+    P --> M{run_mode}
+    M --> B[ONE_PASS_BASELINE: 1 model call]
+    M -.-> FS[FIXED_SEQUENCE_CONTROL: Phase 2]
+    M -.-> DA[DYNAMIC_ADAPTIVE_WORKFLOW: Phase 2, uses weather tool]
+    W[tools/weather] -.-> DA
+    B --> O[decide_outcome in trusted code]
+    O --> RES[InvestigationResult -> var/runs/]
+```
+
+## Trust boundaries
+
+1. Claim narratives, invoice text and PDF text are **untrusted**: wrapped in `<evidence>` tags, never turned into instructions or tool arguments.
+2. The model only proposes; `decide_outcome` applies approved rules.
+3. A PDF invoice becomes authoritative only through human confirmation (`investigation_inputs`).
+4. Secrets live only in `.env` and `SecretStr`; never in prompts, traces or exports.
+
+## Data assets
+
+`data/policies/` (fixed policy), `configs/policy_manifest.json` (its hash and key pages), `data/weather_fixtures/` (recorded responses for replay), `data/cases/` (labeled sets + `FREEZE.json`), `var/` (private runtime: db, uploads, runs, cache; gitignored).
