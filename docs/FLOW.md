@@ -6,7 +6,7 @@ How calls actually travel between files. Update the affected path whenever a cha
 
 1. `cli.main` parses args, builds `Settings()` from `.env`.
 2. `ClaimInput.model_validate_json` (contracts/schemas.py): timezone/offset agreement, structured-vs-PDF exclusivity.
-3. Policy chunks: `--chunks` JSON → `list[PolicyChunk]` (today: synthetic fixture). **[CHANGING: F-003 replaces this with retrieval]**
+3. Policy chunks: `retrieval.policy.load_policy(Settings.policy_manifest_path)` validates the pinned PDF hash and page count, extracts page-local chunks, and retrieves trusted required-check topics via `initial_chunks(claim.policy_id, claim.policy_version)`. The packet records source hash, extraction version, queries and selected chunk IDs. An explicit `--chunks` JSON remains a fixture override with unverified-source provenance. Missing/corrupt sources and policy-version mismatches fail before model access.
 4. Client: `FakeModelClient` (`--fake-model`) or `_live_client` → `Settings.require_live_model` → `OpenAICompatibleClient`.
 5. `workflows/baseline.build_packet(claim, chunks, invoice=None)`
    - rejects unconfirmed PDF invoices and policy-version mismatches;
