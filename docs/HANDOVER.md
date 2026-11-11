@@ -1,21 +1,22 @@
 # Handover: read this first, every session
 
 Living state of the project. Update it at the end of every session: overwrite stale lines, do not append a diary.
-Last updated: 2026-11-11 · branch `main` · HEAD `08c23f5` (pushed to `origin/main`, private repo AJCodes55/claim-forge-si).
+Last updated: 2026-11-11 · branch `main` · HEAD `ffd92ab` (synced with `origin/main`, private repo AJCodes55/claim-forge-si). Closeout edits for F-004 not yet committed.
 
 ## Where things stand
 
 | Area | State |
 | --- | --- |
-| Phase 1 (1A–1H + invoice ingestion gate) | DONE. 274 tests pass offline (`uv run pytest -q`). |
-| Labeled cases | DONE. dev 12, core 30, attack 15; all second-labeled, 0 disagreements. Core + attack FROZEN v1.0 (`data/cases/FREEZE.json`). |
-| Policy source | VALIDATED. `data/policies/ho3_sample_policy_v1.pdf` (ISO HO 00 03 10 00, 22 pages), instructor-approved, private repo only. |
-| Course model | WORKING. Portkey + gpt-5-nano; each teammate uses their own key in `.env`. |
-| Phase 2A policy index | NEXT, not started. Plan in `docs/work/F-003-policy-index.md`. |
+| Phase 1 (1A–1H + invoice gate + 1B sources + tax semantics) | DONE after F-004. 274 tests pass offline. |
+| Weather terms | VALIDATED. Educational use + CC BY 4.0; attribute Open-Meteo. |
+| Course model | VALIDATED. `response_format` json_object and json_schema both work; quota numbers UNKNOWN. |
+| Labeled cases | DONE. Frozen v1.0. |
+| Policy source | VALIDATED. Instructor-approved, private repo only. |
+| Phase 2A policy index | NEXT. `docs/work/F-003-policy-index.md`. |
 
 ## In progress
 
-Nothing mid-edit. Next session starts Phase 2A at step 1 (page extraction).
+F-004 closeout ready to commit/push. Then start Phase 2A.
 
 ## Known broken or incomplete (by design, until a later phase)
 
@@ -24,7 +25,7 @@ Nothing mid-edit. Next session starts Phase 2A at step 1 (page extraction).
 3. `FIXED_SEQUENCE_CONTROL` and `DYNAMIC_ADAPTIVE_WORKFLOW` raise `NotImplementedError` (Phase 2F+).
 4. No PII sanitizer (Phase 3). Only synthetic inputs may be sent to the model.
 5. `weather_injection` (CORE-18, ATK-15) needs the Phase 4 evaluation harness to simulate a TIMEOUT.
-6. Local `main` has no upstream set; run `git branch -u origin/main` once.
+6. Course model quota/rate numbers are unpublished; treat HTTP 429 as RATE_LIMITED and run frozen eval on one key.
 
 ## Avoid
 

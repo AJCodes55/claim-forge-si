@@ -69,9 +69,14 @@ def test_missing_tax_rule_with_gap():
     assert r.status == "UNRESOLVED" and len(r.unresolved) == 2 and r.mismatches == []
 
 
-def test_stated_tax_without_rate_reconciles_only():
+def test_stated_tax_without_rate_is_unresolved_even_if_balanced():
+    # PLAN: stated tax reconciles the total but missing tax-rate semantics stay unresolved.
     r = check_invoice(inv([("1", "500.00", "500.00")], stated_tax_amount="41.25", stated_total="541.25"))
-    assert r.status == "CONSISTENT" and any("reconciliation only" in x for x in r.limitations)
+    assert r.status == "UNRESOLVED"
+    assert r.mismatches == []
+    assert any(c.check_id == "total" and c.within_tolerance for c in r.checks)
+    assert r.unresolved == ["tax rate not declared; stated tax used for reconciliation only"]
+    assert any("reconciliation only" in x for x in r.limitations)
 
 
 def test_missing_unit_is_unresolved():

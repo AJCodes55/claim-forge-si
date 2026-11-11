@@ -43,3 +43,9 @@ One entry per meaningful decision: what, why, what was rejected, and its status.
 **D-015 · 2026-11-10 · Guideline rule 5.6: unverified claimant assertions never satisfy a check.** Why: labeler B flagged 6 attacks that assert facts; both labelers already kept parent labels. Written down before freeze; no label changed.
 
 **D-016 · 2026-11-10 · Freeze by SHA-256 manifest (`data/cases/FREEZE.json`) enforced by a test.** Why: any edit to frozen inputs fails CI loudly instead of silently changing the evaluation. Changes require a new `dataset_version`.
+
+**D-017 · 2026-11-11 · Open-Meteo permitted for this course under published educational-use terms.** Why: [open-meteo.com/en/terms](https://open-meteo.com/en/terms) lists "Use in educational content" and public-institution research as free non-commercial; CC BY 4.0 requires attribution. Rejected: waiting for separate instructor email when the published terms already cover educational use (policy PDF needed instructor OK because of ISO copyright; weather does not).
+
+**D-018 · 2026-11-11 · Stated tax without a tax rate is UNRESOLVED, not CONSISTENT.** Why: PLAN arithmetic gate — a stated tax can reconcile the total but does not establish a tax-rate finding; missing semantics stay unresolved even when amounts balance. Rejected: previous behavior that only added a limitation and returned CONSISTENT.
+
+**D-019 · 2026-11-11 · Course model supports native `response_format` (json_object and json_schema); baseline keeps prompt-only JSON.** Why: live probe 2026-11-11 both returned valid JSON; baseline already works without it. Quota/rate numbers remain UNKNOWN from course docs; HTTP 429 → RATE_LIMITED stays the handling.

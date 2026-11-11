@@ -1,8 +1,8 @@
 # Phase 1 source-validation record (PLAN 1B, SRS "Source validation gate")
 
-## Weather: Open-Meteo Historical Weather API — PASSED sample query, terms to confirm
+## Weather: Open-Meteo Historical Weather API — VALIDATED
 
-| Item | Observed 2026-11-10 |
+| Item | Observed 2026-11-10; terms confirmed 2026-11-11 |
 | --- | --- |
 | Endpoint | `https://archive-api.open-meteo.com/v1/archive` (fixed in `tools/weather.py`) |
 | Sample query | `uv run adjudicator weather-check --lat 32.78 --lon -96.8 --time 2024-05-28T17:00:00-05:00 --tz America/Chicago --mode LIVE` |
@@ -15,7 +15,7 @@
 | Date coverage | 1940 to present; a query for 2026-11-09 (one day before validation) also returned values |
 | Missing data | HTTP 200 with null arrays maps to `NO_DATA`; HTTP 400 `{"reason": ...}` maps to `INVALID_INPUT` |
 | Replay fixture | `data/weather_fixtures/7a36628f…eac3.json` recorded from the query above; replays are labeled `REPLAYED` |
-| Permitted use | **TO CONFIRM**: Open-Meteo states free non-commercial use with CC BY 4.0 attribution; verify at open-meteo.com/en/terms and record course approval |
+| Permitted use | CONFIRMED 2026-11-11 from [open-meteo.com/en/terms](https://open-meteo.com/en/terms): Free API allows non-commercial use including "Use in educational content" and "Public research conducted at public institutions", under CC BY 4.0. Attribute Open-Meteo in reports and demos. Free limits: 600 calls/min, 5,000/hour, 10,000/day (IP/application). Not a commercial product. |
 | Interpretation limit | Regional gridded values cannot prove or disprove property-level roof damage; missing or low values are never evidence of fraud |
 
 ## Policy corpus — VALIDATED
@@ -34,11 +34,19 @@
 
 `HO3_TX_WIND_V1` / `2026.1` remain internal placeholder IDs; this is a national form, not a Texas form.
 
-## Course model — OPEN
+## Course model — VALIDATED (quota numbers unknown)
 
 Model `@30875-fall26-openai/gpt-5-nano` via the Portkey gateway `https://api.portkey.ai/v1` (OpenAI-compatible `/chat/completions`, Bearer key). The client sends `max_completion_tokens` and no `temperature`, because GPT-5 models reject `max_tokens` and non-default temperature. Hidden reasoning tokens count against `max_completion_tokens`.
 
-Observed 2026-11-10 (`uv run adjudicator model-check`): `ok`, served model `gpt-5-nano-2025-08-07`, 5.7 s, `usage` reported including `reasoning_tokens` (128 of 142 completion tokens). JSON-only replies parsed without `response_format`. Still open: rate-limit/quota limits and native structured-output support.
+| Check | Observed |
+| --- | --- |
+| Connectivity (2026-11-10) | `uv run adjudicator model-check`: `ok`, served `gpt-5-nano-2025-08-07`, 5.7 s, `usage` includes `reasoning_tokens` |
+| Prompt-only JSON | Baseline smoke tests parse JSON replies without `response_format` |
+| Native `response_format: json_object` (2026-11-11) | HTTP 200, content `{"ok": true}`, 227 tokens (192 reasoning) |
+| Native `response_format: json_schema` strict (2026-11-11) | HTTP 200, content `{"ok": true}`, 379 tokens (320 reasoning) |
+| Rate/quota numbers | UNKNOWN from course docs. Client maps HTTP 429 → `RATE_LIMITED` (unit-tested). No live 429 observed in Phase 1 smoke runs. Treat as opaque; run frozen evaluation on one key. |
+
+Decision: keep prompt-only JSON for baseline (already works). `response_format` is available if Phase 2 wants stricter parsing; not required for Phase 1.
 
 Keys: each teammate has their own course key, so quotas are per person. Run the frozen evaluation on one key (record whose) so that every mode sees the same rate limits; development runs can use any key.
 

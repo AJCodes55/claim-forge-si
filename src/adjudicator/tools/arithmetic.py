@@ -52,6 +52,10 @@ def check_invoice(inv: InvoicePayload) -> ArithmeticResult:
             compare("tax", expected_tax, inv.stated_tax_amount)
         tax = inv.stated_tax_amount if inv.stated_tax_amount is not None else expected_tax
     elif inv.stated_tax_amount is not None:
+        # PLAN arithmetic gate: stated tax can reconcile the total, but missing tax-rate
+        # semantics still leave the tax check unresolved even when amounts balance.
+        # Called from build_packet via check_invoice; feeds decide_outcome.
+        unresolved.append("tax rate not declared; stated tax used for reconciliation only")
         limitations.append("No tax rate declared; stated tax used for reconciliation only.")
         tax = inv.stated_tax_amount
     else:
