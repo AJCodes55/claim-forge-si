@@ -16,6 +16,7 @@ from adjudicator.contracts.schemas import (
 from adjudicator.llm.client import ModelClient
 from adjudicator.retrieval.policy import MAX_CHUNK_CHARS, PolicyIndex
 from adjudicator.security.evidence import MASKING_VERSION, masker_for_packet
+from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 from adjudicator.workflows.baseline import _strip_fences, verify_seal
 
 VERIFIER_VERSION = "policy-support-v2"
@@ -160,8 +161,9 @@ def _semantic_reply(client, finding, packet, context, tokens, deadline, case_id)
 def assess_policy_finding(finding: Finding, *, packet: EvidencePacket, entries: list[EvidenceEntry],
                           index: PolicyIndex | None, case_id: str, run_id: str, client: ModelClient | None = None,
                           remaining_tokens: int = 0, deadline_s: float = 0,
-                          verification_id: str | None = None) -> FindingSupportAssessment:
+                          verification_id: str | None = None, budget: RunBudget | None = None) -> FindingSupportAssessment:
     started = time.monotonic()
+    before = budget.snapshot() if budget is not None else None
     verified, errors = verify_locations(finding, packet=packet, entries=entries, index=index, case_id=case_id, run_id=run_id)
     context, context_gap = ([], None) if errors else _context(verified, entries, index, case_id, run_id)
     status, method, model_id = SupportStatus.UNKNOWN, "LOCATION_ONLY", None
@@ -179,8 +181,19 @@ def assess_policy_finding(finding: Finding, *, packet: EvidencePacket, entries: 
     else:
         method, model_id = "COURSE_MODEL", client.model_id
         reserved = min(remaining_tokens, MAX_OUTPUT_TOKENS)
-        reply, judgment, failure = _semantic_reply(client, verified, packet, context, reserved,
-                                                  deadline_s - (time.monotonic() - started), case_id)
+        if budget is not None:
+            if isinstance(client, BudgetedClient) and client.budget is not budget:
+                raise ValueError("semantic client belongs to a different shared budget")
+            if not isinstance(client, BudgetedClient):
+                client = BudgetedClient(client, budget)
+        try:
+            if budget is not None:
+                budget.check_time()
+            reply, judgment, failure = _semantic_reply(client, verified, packet, context, reserved,
+                min(deadline_s - (time.monotonic() - started), budget.remaining_seconds())
+                if budget is not None else deadline_s - (time.monotonic() - started), case_id)
+        except BudgetExceeded as exc:
+            reply, judgment, failure = None, None, f"Shared investigation budget exhausted: {exc.reason}"
         usage = reply.usage.get("total_tokens") if reply is not None and isinstance(reply.usage, dict) else None
         usage = usage if type(usage) is int and usage >= 0 else None
         counters = BudgetCounters(model_calls=1, tokens_used=usage, tokens_reserved=reserved)
@@ -201,9 +214,21 @@ def assess_policy_finding(finding: Finding, *, packet: EvidencePacket, entries: 
                  for c in verified.citations]
     verified = verified.model_copy(update={"citations": citations})
     counters = counters.model_copy(update={"active_ms": int((time.monotonic() - started) * 1000)})
+    if budget is not None:
+        # Shared counters already include the recommendation; an audit records only this assessment's delta.
+        after = budget.snapshot()
+        calls = after.model_calls - before.model_calls
+        used = (after.tokens_used - before.tokens_used
+                if after.tokens_used is not None and before.tokens_used is not None else None)
+        counters = BudgetCounters(model_calls=calls, tokens_used=used if calls else 0,
+            tokens_reserved=after.tokens_reserved - before.tokens_reserved,
+            active_ms=max(0, after.active_ms - before.active_ms))
+        if not calls:
+            method, model_id = "LOCATION_ONLY", None
     return FindingSupportAssessment(verification_id=verification_id, case_id=case_id, run_id=run_id,
         packet_hash=packet.packet_hash, finding_key=finding_key(verified), finding=verified,
         source_hash=_source_hash(index),
         support_status=status, method=method, verifier_version=VERIFIER_VERSION, rationale=rationale[:1000],
-        validation_errors=errors, context_evidence_ids=[e.evidence_id for e in context], limitations=LIMITATIONS,
+        validation_errors=errors, context_evidence_ids=[e.evidence_id for e in context],
+        limitations=[*LIMITATIONS, *(budget.limitations if budget is not None else [])],
         counters=counters, model_id=model_id, assessed_at=utcnow())

@@ -283,6 +283,8 @@ Use one engine with three explicit modes. Baseline consumes the sealed initial p
 
 ### 2H Enforce budgets independently of the model
 
+Implemented 2026-11-12: one shared run budget for preparation, tools, replan, recommendation and verifier; reserve-before-dispatch, shrinking deadlines, unknown-usage stop and reviewable partial results; 592 offline tests pass. See `docs/work/F-011-budget-enforcement.md`. Output caps are not a proven total-token ceiling; retries/cancellation remain 2J, durable reservations Phase 3.
+
 Proposed settings remain two replans, eight total tool attempts including retries, 120 seconds of active investigation and a configured 12,000-token ceiling. Track consumed budget in case state. Reserve or check allowance before each call; set each request deadline within the remaining active time. Reserve model output tokens conservatively when usage is predictable; if the endpoint cannot enforce or report tokens, record the limitation and use request/output caps. Do not claim a guaranteed token ceiling without enforcement.
 
 ### 2I Validate findings and choose an outcome

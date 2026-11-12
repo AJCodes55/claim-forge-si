@@ -3,7 +3,6 @@
 import hashlib
 import json
 import re
-import time
 from datetime import UTC, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -19,6 +18,7 @@ from adjudicator.contracts.schemas import (
 from adjudicator.llm.client import ModelClient
 from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.security.evidence import MASKING_VERSION, EvidenceMasker, make_masking_metadata, masker_for_packet
+from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 
 PROMPT_VERSION = "baseline-v4"
 # shortcut: no PII scanner yet (Phase 3); only synthetic, pre-sanitized fixtures may be run.
@@ -161,11 +161,23 @@ def _finding(proposal: ModelFinding, finding_id: str, packet: EvidencePacket, er
 
 
 def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, run_id: str,
-                 max_active_seconds: int = 120, max_tokens: int = 12000) -> InvestigationResult:
+                 max_active_seconds: int = 120, max_tokens: int = 12000,
+                 budget: RunBudget | None = None) -> InvestigationResult:
     """Baseline sees only the original sealed preparation, regardless of later ledger entries."""
     return run_recommendation(packet, client, case_id=case_id, run_id=run_id,
         workflow_mode=WorkflowMode.ONE_PASS_BASELINE, evidence=packet.evidence,
-        max_active_seconds=max_active_seconds, max_tokens=max_tokens)
+        max_active_seconds=max_active_seconds, max_tokens=max_tokens, budget=budget)
+
+
+def partial_result(packet: EvidencePacket, *, case_id: str, run_id: str, workflow_mode: WorkflowMode,
+                   budget: RunBudget, weather: dict | None = None) -> InvestigationResult:
+    """A budget stop preserves source facts and explicitly requests review, never inventing findings."""
+    unresolved = [*packet.arithmetic.unresolved, f"Investigation stopped: {budget.reason}; remaining checks need human review"]
+    return InvestigationResult(case_id=case_id, run_id=run_id, case_version=1, workflow_mode=workflow_mode,
+        packet_hash=packet.packet_hash, triage_outcome=decide_outcome(packet.arithmetic, unresolved), findings=[],
+        unresolved_issues=unresolved, arithmetic=packet.arithmetic, weather=weather,
+        validation_errors=[f"Budget accounting limitation: {note}" for note in budget.limitations],
+        stop_reason=budget.reason, counters=budget.snapshot(), prompt_version=PROMPT_VERSION)
 
 
 def _model_payload(entry: EvidenceEntry) -> dict:
@@ -179,7 +191,8 @@ def _model_payload(entry: EvidenceEntry) -> dict:
 def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: str, run_id: str,
                        workflow_mode: WorkflowMode, evidence: list[EvidenceEntry],
                        questions: list[PolicyQuestionResult] | None = None,
-                       max_active_seconds: int = 120, max_tokens: int = 12000) -> InvestigationResult:
+                       max_active_seconds: int = 120, max_tokens: int = 12000,
+                       budget: RunBudget | None = None) -> InvestigationResult:
     """Common masked recommendation over trusted scoped evidence; source packet remains the lineage seal."""
     # The verifier depends on these seal helpers; import classification after module initialization.
     from adjudicator.verification.policy import is_policy_finding
@@ -198,7 +211,6 @@ def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: 
                   for attempt in packet.tool_attempts if attempt.tool_name == "policy_retrieval"
                   for selection in attempt.provenance.get("selections", [])]
                  if questions is None else questions)
-    t0 = time.monotonic()
     ids = {e.evidence_id for e in evidence}
     # References must remain usable in the model proposal contract; ambiguous privacy collisions fail closed.
     if any(masker.mask_text(eid) != eid for eid in ids):
@@ -210,8 +222,17 @@ def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: 
         "policy_retrieval_gaps": [{"check": q.check_name, "query": q.query, "gap": q.gap}
                                   for q in questions if q.gap],
     }), indent=1) + "\n</evidence>"
-    reserved = min(MAX_OUTPUT_TOKENS, max_tokens)
-    reply = client.complete(SYSTEM_PROMPT, user, max_output_tokens=reserved, deadline_s=max_active_seconds)
+    if budget is None:
+        budget = RunBudget(max_active_seconds=max_active_seconds, max_tokens=max_tokens,
+            counters=BudgetCounters(tool_attempts=len(packet.tool_attempts), tokens_used=0))
+    if isinstance(client, BudgetedClient) and client.budget is not budget:
+        raise ValueError("recommendation client belongs to a different shared budget")
+    guarded = client if isinstance(client, BudgetedClient) and client.budget is budget else BudgetedClient(client, budget)
+    reserved = MAX_OUTPUT_TOKENS  # the shared controller alone caps remaining output allowance
+    try:
+        reply = guarded.complete(SYSTEM_PROMPT, user, max_output_tokens=reserved, deadline_s=max_active_seconds)
+    except BudgetExceeded:
+        return partial_result(packet, case_id=case_id, run_id=run_id, workflow_mode=workflow_mode, budget=budget)
 
     unresolved = list(packet.arithmetic.unresolved)
     unresolved += [f"{q.check_name}: {q.gap}" for q in questions if q.gap]
@@ -247,14 +268,17 @@ def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: 
         if rec.proposed_outcome != TriageOutcome.READY_FOR_REVIEW and not is_material(packet.arithmetic):
             unresolved.append(f"model proposed {rec.proposed_outcome}; not verified by an approved rule")
 
+    try:
+        budget.check_time()
+    except BudgetExceeded:
+        return partial_result(packet, case_id=case_id, run_id=run_id, workflow_mode=workflow_mode, budget=budget)
+    errors.extend(f"Budget accounting limitation: {note}" for note in budget.limitations)
     return InvestigationResult(
         case_id=case_id, run_id=run_id, case_version=1, workflow_mode=workflow_mode,
         packet_hash=packet.packet_hash, triage_outcome=decide_outcome(packet.arithmetic, unresolved),
         model_proposed_outcome=rec.proposed_outcome if rec else None, findings=findings,
         unresolved_issues=unresolved, arithmetic=packet.arithmetic, validation_errors=errors, stop_reason=stop,
-        counters=BudgetCounters(tool_attempts=len(packet.tool_attempts), model_calls=1,
-                                tokens_used=(reply.usage or {}).get("total_tokens"), tokens_reserved=reserved,
-                                active_ms=int((time.monotonic() - t0) * 1000)),
+        counters=budget.snapshot(),
         model_id=reply.model_id, prompt_version=PROMPT_VERSION,
     )
 

@@ -1,6 +1,7 @@
 """Confirmed intake to persisted recommendation and an explicit human review gate."""
 import hashlib
 import sqlite3
+import time
 from collections.abc import Callable
 
 from adjudicator.contracts.enums import ExecutionState, ProvenanceMode, ReviewDecision, WorkflowMode
@@ -16,7 +17,8 @@ from adjudicator.storage.db import transaction
 from adjudicator.storage.decisions import list_decisions
 from adjudicator.storage.ledger import _save_result, create_run, list_evidence, load_result
 from adjudicator.verification.service import validate_policy_result
-from adjudicator.workflows.baseline import build_packet, run_mode
+from adjudicator.workflows.baseline import build_packet, partial_result, run_mode
+from adjudicator.workflows.budget import BudgetExceeded, RunBudget
 from adjudicator.workflows.states import transition
 
 
@@ -74,7 +76,7 @@ def _fail_owned(conn, started):
 def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, expected_case_version: int,
                      client_factory: Callable[[], ModelClient], index: PolicyIndex | None = None,
                      chunks: list[PolicyChunk] | None = None, max_active_seconds: int = 120,
-                     max_tokens: int = 12000, workflow_mode: WorkflowMode = WorkflowMode.ONE_PASS_BASELINE,
+                     max_tokens: int = 12000, max_replans: int = 2, max_tool_attempts: int = 8, workflow_mode: WorkflowMode = WorkflowMode.ONE_PASS_BASELINE,
                      weather_mode: ProvenanceMode = ProvenanceMode.REPLAYED) -> InvestigationResult:
     """Run one explicit investigation mode; completed recommendations always wait for human review."""
     workflow_mode, weather_mode = WorkflowMode(workflow_mode), ProvenanceMode(weather_mode)
@@ -82,6 +84,20 @@ def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, exp
     if case.version != expected_case_version:
         raise Conflict('stale case version')
     claim, invoice, invoice_version = investigation_inputs(conn, case_id)
+    if max_tool_attempts < 2:
+        raise ValueError('initial preparation requires allowance for two tool attempts')
+    started = None
+    def checkpoint(counters):
+        if started is not None:
+            # Counters update the owned snapshot without changing the lifecycle version mid-run.
+            with transaction(conn):
+                current = _owned(conn, started)
+                _save_state(conn, current.model_copy(update={'counters': counters, 'updated_at': utcnow()}), current.version)
+    budget = RunBudget(max_replans=max_replans, max_tool_attempts=max_tool_attempts,
+        max_active_seconds=max_active_seconds, max_tokens=max_tokens, on_change=checkpoint, clock=time.monotonic)
+    # Shared preparation is a local two-operation batch: reserve its minimum before either operation starts.
+    budget.reserve_tool()
+    budget.reserve_tool()
     packet = _packet(claim, invoice, index, chunks)
     masker_for_packet(packet)  # unsupported privacy preparation must fail before client creation
     with transaction(conn):
@@ -92,18 +108,27 @@ def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, exp
             raise Conflict('run ID is already in use; investigation cannot replay completed calls')
         started = _save_state(conn, transition(case, ExecutionState.INVESTIGATING, version=case.version + 1,
             run_id=run_id, workflow_mode=workflow_mode, triage_outcome=None,
-            stop_reason=None, updated_at=utcnow()), case.version)
+            stop_reason=None, counters=budget.snapshot(), updated_at=utcnow()), case.version)
     try:
         create_run(conn, packet, case_id=case_id, run_id=run_id, workflow_mode=workflow_mode)
         initialize_checks(conn, case_id=case_id, run_id=run_id)
-        result = run_mode(workflow_mode, packet, client_factory(), case_id=case_id, run_id=run_id,
-                          conn=conn, claim=claim, index=index, weather_mode=weather_mode,
-                          max_active_seconds=max_active_seconds, max_tokens=max_tokens)
-        _owned(conn, started)
-        if (result.case_id, result.run_id) != (case_id, run_id):
-            raise Conflict('recommendation does not match the active case/run')
-        result = result.model_copy(update={'case_version': started.version})
-        result, _ = validate_policy_result(conn, result, index)
+        result = None
+        try:
+            budget.check_time()
+            result = run_mode(workflow_mode, packet, client_factory(), case_id=case_id, run_id=run_id,
+                conn=conn, claim=claim, index=index, weather_mode=weather_mode, budget=budget,
+                max_replans=max_replans, max_tool_attempts=max_tool_attempts,
+                max_active_seconds=max_active_seconds, max_tokens=max_tokens)
+            _owned(conn, started)
+            if (result.case_id, result.run_id) != (case_id, run_id):
+                raise Conflict('recommendation does not match the active case/run')
+            result = result.model_copy(update={'case_version': started.version})
+            result, _ = validate_policy_result(conn, result, index, budget=budget)
+            budget.check_time()
+        except BudgetExceeded:
+            result = partial_result(packet, case_id=case_id, run_id=run_id, workflow_mode=workflow_mode,
+                                    budget=budget, weather=result.weather if result is not None else None)
+        result = result.model_copy(update={'case_version': started.version, 'counters': budget.snapshot()})
         _review_gate(conn, started, result)
         return result
     except Exception:

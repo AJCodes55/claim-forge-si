@@ -7,10 +7,11 @@ from adjudicator.storage.assessments import save_assessment
 from adjudicator.storage.ledger import LedgerError, list_evidence, load_packet
 from adjudicator.verification.policy import assess_policy_finding, is_policy_finding
 from adjudicator.workflows.baseline import decide_outcome
+from adjudicator.workflows.budget import BudgetExceeded, RunBudget
 
 
 def validate_policy_result(conn, result: InvestigationResult, index, *, client=None,
-                           remaining_tokens: int = 0, deadline_s: float = 0):
+                           remaining_tokens: int = 0, deadline_s: float = 0, budget: RunBudget | None = None):
     """Assess policy assertions within caller allowance; baseline supplies no semantic client."""
     if (type(remaining_tokens) is not int or remaining_tokens < 0 or type(deadline_s) not in (int, float)
             or not math.isfinite(deadline_s) or deadline_s < 0):
@@ -29,7 +30,8 @@ def validate_policy_result(conn, result: InvestigationResult, index, *, client=N
             retained.append(finding)
             continue
         audit = assess_policy_finding(finding, packet=packet, entries=entries, index=index, **scope,
-            client=client, remaining_tokens=allowance, deadline_s=max(0, deadline_s - (time.monotonic() - started)))
+            client=client, remaining_tokens=allowance, deadline_s=max(0, deadline_s - (time.monotonic() - started)),
+            budget=budget)
         save_assessment(conn, audit)
         audits.append(audit)
         # Unknown consumption cannot safely fund another verification call in this batch.
@@ -47,6 +49,18 @@ def validate_policy_result(conn, result: InvestigationResult, index, *, client=N
         "model_calls": result.counters.model_calls + sum(a.counters.model_calls for a in audits), "tokens_used": tokens,
         "tokens_reserved": result.counters.tokens_reserved + sum(a.counters.tokens_reserved for a in audits),
         "active_ms": result.counters.active_ms + int((time.monotonic() - started) * 1000)})
+    stop_reason = result.stop_reason
+    if budget is not None:
+        try:
+            budget.check_time()
+        except BudgetExceeded as exc:
+            stop_reason = exc.reason  # preserve checked partial findings and route the exhausted run to review
+        # One controller already settled each call; adding individual audit counters would double charge it.
+        counters = budget.snapshot()
+        errors = list(dict.fromkeys([*errors, *[f"Budget accounting limitation: {item}" for item in budget.limitations]]))
+        if budget.reason is not None:
+            stop_reason = budget.reason
+            unresolved.append(f"Investigation stopped on shared budget: {budget.reason}")
     validated = result.model_copy(update={"findings": retained, "unresolved_issues": unresolved, "validation_errors": errors,
-        "counters": counters, "triage_outcome": decide_outcome(packet.arithmetic, unresolved)})
+        "counters": counters, "stop_reason": stop_reason, "triage_outcome": decide_outcome(packet.arithmetic, unresolved)})
     return InvestigationResult.model_validate(validated.model_dump()), audits

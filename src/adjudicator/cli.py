@@ -93,7 +93,8 @@ def main(argv: list[str] | None = None) -> int:
                             if args.fake_model else _live_client(s))
                 result = investigate_case(conn, case_id=case.case_id, run_id=run_id,
                     expected_case_version=case.version, client_factory=client_factory, index=index, chunks=chunks,
-                    max_active_seconds=s.max_active_seconds, max_tokens=s.max_tokens, workflow_mode=WorkflowMode(args.mode),
+                    max_active_seconds=s.max_active_seconds, max_tokens=s.max_tokens,
+                    max_replans=s.max_replans, max_tool_attempts=s.max_tool_attempts, workflow_mode=WorkflowMode(args.mode),
                     weather_mode=ProvenanceMode(args.weather_mode) if args.weather_mode else s.weather_mode)
             out = result.model_dump(mode="json")
             path = Path("var/runs") / f"{run_id}.json"

@@ -29,7 +29,8 @@ Local prototype that triages wind-related roof-damage claims into READY_FOR_REVI
 | `workflows/investigation.py` | Confirmed-input mode service, atomic persisted review gate and explicit human review | Done (2F/2G); human-review resumption remains later |
 | `workflows/engine.py` | Shared three modes, core weather and finite evidence-dependent retrieval/clarification rules | Done (2G); global budgets/stops remain later |
 | `storage/decisions.py` | Immutable scoped action/gap records, separate from factual evidence | Done (2G) |
-| workflow enforcement (planned) | Global budgets, complete outcome/check validation and active stops | Phase 2H–2J |
+| `workflows/budget.py` | One run allowance: tool/replan/model reservations, shrinking deadlines, unknown-usage stop | Phase 2H |
+| workflow enforcement (planned) | Complete outcome/check validation and active stops | Phase 2I–2J |
 | sanitizer, recovery, tracing (planned) | Full PII detection, resumable state, observability | Phase 3 |
 | UI + eval harness (planned) | Application boundary, review screens, comparative evaluation | Phase 4–5 |
 
