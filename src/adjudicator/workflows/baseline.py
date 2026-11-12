@@ -23,7 +23,7 @@ from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudg
 PROMPT_VERSION = "baseline-v5"
 # shortcut: no PII scanner yet (Phase 3); only synthetic, pre-sanitized fixtures may be run.
 SANITIZER_VERSION = MASKING_VERSION
-MAX_OUTPUT_TOKENS = 4000  # gpt-5-nano spends part of this on hidden reasoning tokens
+MAX_OUTPUT_TOKENS = 8000  # gpt-5-nano spent all of 4000 on hidden reasoning in 20/23 live calls (F-013)
 MATERIAL_USD = Decimal("1.00")  # docs/labeling_guidelines.md M1
 
 SYSTEM_PROMPT = """You help a claims adjuster triage a wind-related homeowner roof-damage claim. You recommend; a human decides.

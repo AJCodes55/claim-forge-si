@@ -46,6 +46,17 @@ Out of scope: amending declarations after submission; live accuracy of the check
 - Outcomes: 7 of 12 match labels, all through code rules (M1/M2, open checks). No READY case reached READY; DEV-011 (M3) was not flagged.
 - Next decision: the output cap and reasoning effort, not only MAX_TOKENS. Options: request lower reasoning effort (needs a one-call test that the gateway accepts it), raise the output cap, shrink the prompt, or raise MAX_TOKENS.
 
+## Live pass 2: output caps raised to 8,000 (2026-11-12)
+Recommendation and checker `MAX_OUTPUT_TOKENS` 4,000/2,000 → 8,000 (D-040). Same script, budget 100,000 / 600 s. A 15:14 attempt failed with HTTP 401 on every call (old key); rerun after the key was replaced. Output: `var/token-fit-20261112-162240/`.
+- 20 calls, 275,306 tokens. 9 of 20 calls still used the full 8,000 cap on hidden reasoning (was 20 of 23 at 4,000).
+- Schema-valid final replies: 6 of 12 (was 3 of 12). 6 cases needed the correction; 5 still ended MODEL_INVALID_OUTPUT. DEV-004 got HTTP 400 BAD_REQUEST after 47 s (cause unknown; status codes only are logged).
+- Tokens per case: 12,112–32,777. Cases that would fit: 12k 0, 24k 5, 36k 11, 48k 11, 64k 11 (DEV-004 has unknown usage, so it never fits). A run with one recommendation is ~12–21k; with a correction ~32k.
+- Time: every case under 120 s (19–101 s), but DEV-002/003 at ~100 s leave little room for checker calls.
+- Checker: ran twice (DEV-008, DEV-011), both UNKNOWN; prompts were only 935–2,177 tokens. Coverage/exclusions stayed open in all cases, so no READY.
+- **New main blocker: citation binding.** Valid replies' policy citations failed with "citation does not reference its policy evidence" (cited ID missing from the finding's `evidence_ids`) and "does not uniquely match its masked source" (quote not exact). Without bound citations the checker has nothing to verify.
+- Outcomes: 7 of 12 match labels, all from code rules again.
+- **Consequence:** at the default MAX_TOKENS 12,000, one recommendation call (~8,350 + up to 8,000) now always reports over the limit, so default live runs end BUDGET_TOKENS_EXHAUSTED with a partial result. Raising MAX_TOKENS (≥ 36,000 covers 11 of 12 here) is a team decision.
+
 ## Pick-up notes
 - Token budget risk: the 12,000 allowance counts input tokens. A live recommendation plus two checker calls with full sections may not fit, so READY may stay unreachable live at the default. Measure on dev cases before the freeze; changing MAX_TOKENS is a team decision.
 - Declarations cannot be amended after submission.

@@ -22,7 +22,7 @@ from adjudicator.workflows.baseline import _strip_fences, verify_seal
 VERIFIER_VERSION = "policy-support-v2"
 MAX_CONTEXT_CHARS = 18_000
 MAX_CONTEXT_ENTRIES = 12
-MAX_OUTPUT_TOKENS = 2000
+MAX_OUTPUT_TOKENS = 8000  # same hidden-reasoning headroom as the recommendation (F-013)
 LIMITATIONS = [
     "Model semantic assessment is fallible and requires independent human grading.",
     "Only the output allowance is capped; input tokens and endpoint accounting prevent a guaranteed total-token ceiling.",

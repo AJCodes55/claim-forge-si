@@ -5,7 +5,7 @@ then replays the budget arithmetic to say whether each case would have fit the c
 Development set only: never reads core/attack cases. Labels are compared after the run, never sent to the model.
 Needs the course key in local .env (never printed). Output stays in gitignored var/.
 
-    uv run python scripts/token_fit.py [--max-tokens 60000] [--max-seconds 600] [--cases DEV-001,DEV-003]
+    uv run python scripts/token_fit.py [--max-tokens 100000] [--max-seconds 600] [--cases DEV-001,DEV-003]
 """
 import argparse
 import io
@@ -27,6 +27,7 @@ from adjudicator.workflows.baseline import SYSTEM_PROMPT as RECOMMEND_PROMPT
 from adjudicator.workflows.investigation import investigate_case
 
 ROOT = Path(__file__).parents[1]
+CANDIDATE_LIMITS = (12000, 24000, 36000, 48000, 64000)  # possible MAX_TOKENS values for the team decision
 
 
 class RecordingClient:
@@ -92,7 +93,7 @@ def submit(conn, case, settings, uploads):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--max-tokens', type=int, default=60000)
+    p.add_argument('--max-tokens', type=int, default=100000)
     p.add_argument('--max-seconds', type=int, default=600)
     p.add_argument('--cases', default='')
     args = p.parse_args()
@@ -123,7 +124,8 @@ def main():
             result, error = None, f'{type(exc).__name__}: {exc}'[:300]
         row = dict(case_id=case['case_id'], label=case['expected_outcome'], rule_ids=case['rule_ids'],
                    wall_s=round(time.monotonic() - t0, 1), calls=client.calls, error=error,
-                   fit=fit(client.calls, target_tokens))
+                   fit=fit(client.calls, target_tokens),
+                   fits_at={n: fit(client.calls, n)['fits'] for n in CANDIDATE_LIMITS})
         if result is not None:
             run = dict(case_id=result.case_id, run_id=result.run_id)
             row.update(outcome=result.triage_outcome, stop_reason=result.stop_reason,
@@ -139,6 +141,7 @@ def main():
     summary = dict(target_tokens=target_tokens, target_seconds=target_seconds, measured_with_tokens=args.max_tokens,
                    measured_with_seconds=args.max_seconds, cases=len(rows),
                    fit_cases=sum(r['fit']['fits'] for r in rows),
+                   fit_cases_at={n: sum(r['fits_at'][n] for r in rows) for n in CANDIDATE_LIMITS},
                    fit_time_cases=sum(bool(r.get('fits_time')) for r in rows),
                    total_tokens=sum(c['total_tokens'] or 0 for r in rows for c in r['calls']),
                    calls=sum(len(r['calls']) for r in rows))
