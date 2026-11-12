@@ -207,6 +207,19 @@ class PolicyCitation(Contract):
     support_method: str | None = None
 
 
+class PolicyCitationProposal(Contract):
+    """The model proposes a quote; application code supplies source identity and verification."""
+
+    evidence_id: EvidenceId
+    excerpt: str = Field(min_length=10, max_length=1200)
+
+
+class SemanticSupportJudgment(Contract):
+    support_status: SupportStatus
+    rationale: str = Field(min_length=1, max_length=1000)
+    missing_conditions: list[str] = Field(default_factory=list, max_length=10)
+
+
 FindingCategory = Literal["COVERAGE", "EXCLUSION", "DEDUCTIBLE", "ARITHMETIC", "WEATHER", "INCONSISTENCY", "INFO_GAP"]
 
 
@@ -315,6 +328,37 @@ class BudgetReservation(Contract):
     tokens_reserved: int = Field(default=0, ge=0)
     status: Literal["RESERVED", "COMMITTED", "INTERRUPTED_UNKNOWN"]
     created_at: AwareDatetime
+
+
+class FindingSupportAssessment(Contract):
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    verification_id: Id
+    case_id: Id
+    run_id: Id
+    packet_hash: Sha256
+    finding_key: Sha256
+    finding: Finding
+    source_hash: Sha256 | None = None
+    support_status: SupportStatus
+    method: Literal["LOCATION_ONLY", "COURSE_MODEL"]
+    verifier_version: str = Field(min_length=1, max_length=64)
+    rationale: str = Field(min_length=1, max_length=1000)
+    validation_errors: list[str] = Field(default_factory=list, max_length=20)
+    context_evidence_ids: list[EvidenceId] = Field(default_factory=list, max_length=12)
+    limitations: list[str] = Field(default_factory=list)
+    counters: BudgetCounters = Field(default_factory=BudgetCounters)
+    model_id: str | None = None
+    assessed_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _supported(self):
+        if self.support_status == SupportStatus.SUPPORTED and (
+            self.method != "COURSE_MODEL" or not self.model_id or self.counters.model_calls != 1 or self.counters.tokens_used is None
+            or not self.source_hash or self.validation_errors or not self.finding.citations
+            or any(not c.location_verified or c.support_status != SupportStatus.SUPPORTED for c in self.finding.citations)
+        ):
+            raise ValueError("semantic support requires a recorded assessment and nonempty verified citations")
+        return self
 
 
 class InvestigationResult(Contract):

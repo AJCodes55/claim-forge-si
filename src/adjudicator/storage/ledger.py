@@ -154,6 +154,9 @@ def _validate_result(conn, result: InvestigationResult) -> None:
             if citation.evidence_id not in finding.evidence_ids:
                 raise LedgerError('citation is not among its finding evidence references')
             get_evidence(conn, case_id=result.case_id, run_id=result.run_id, evidence_id=citation.evidence_id)
+    # Assessment storage uses ledger reads; defer its import until the modules are initialized.
+    from adjudicator.storage.assessments import validate_result_assessments
+    validate_result_assessments(conn, result)
 
 
 def save_result(conn: sqlite3.Connection, result: InvestigationResult) -> InvestigationResult:

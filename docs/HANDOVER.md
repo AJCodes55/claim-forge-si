@@ -1,7 +1,11 @@
 # Handover: read this first, every session
 
 Living state of the project. Update it at the end of every session: overwrite stale lines, do not append a diary.
-Last updated: 2026-11-11 · branch `feature/phase2-required-checks` · base checkpoint `4dc2894` (Phase 2B, private repo AJCodes55/claim-forge-si).
+Last updated: 2026-11-12 · branch `feature/phase2-completion` · base checkpoint `c84e62f` (latest merged `origin/main`, private repo AJCodes55/claim-forge-si).
+
+## Current working agreement
+
+User instruction 2026-11-11: keep `feature/phase2-completion` active until Phase 2 finishes. Commit locally; **do not push** unless the user changes this instruction. This overrides the earlier routine-push authorization.
 
 ## Where things stand
 
@@ -15,21 +19,23 @@ Last updated: 2026-11-11 · branch `feature/phase2-required-checks` · base chec
 | Phase 2A policy index | DONE. Real-policy retrieval is the baseline default. 298 tests pass offline; live dev results/limitations in `docs/work/F-003-policy-index.md`. |
 | Phase 2B evidence ledger | DONE. Scoped immutable SQLite evidence + packet/result persistence; 322 tests pass offline. `docs/work/F-005-evidence-ledger.md`. |
 | Phase 2C questions / required checks | DONE. Trusted targeted retrieval + persistent revisioned checks; 363 tests pass offline. `docs/work/F-006-required-checks.md`. |
-| Phase 2D citation support | NEXT. Policy checks remain UNRESOLVED; no semantic verifier implemented yet. |
+| Phase 2D citation support | DONE. Actual-source locations, optional bounded semantic assessment and immutable audits; 424 tests pass offline. `docs/work/F-007-citation-verification.md`. |
+| Phase 2E evidence safety / 2F–2J engine | NEXT on this same branch; do not push. |
 
 ## In progress
 
-No unfinished code edits. Phase 2C checkpoint complete; next is Phase 2D citation location and semantic support. F-006 records verification/reproduction. No live model calls were made for Phase 2C.
+Phase 2D complete; next is 2E on `feature/phase2-completion`, followed by 2F–2J. Keep this branch active; commit locally and do not push. F-007 records verification, review fixes and limitations.
 
 ## Known broken or incomplete (by design, until a later phase)
 
-1. Default baseline now retrieves real policy excerpts. `--chunks` remains an explicit unverified-source fixture override. The evidence ledger now resolves references after restart; the required-check registry now persists status/revisions/questions; semantic citation support and full registry-to-outcome enforcement remain Phase 2D–2I work.
+1. Default baseline now retrieves real policy excerpts. `--chunks` remains an explicit unverified-source fixture override. The evidence ledger now resolves references after restart; the required-check registry now persists status/revisions/questions; citation location/support assessment is now available, but complete policy-check criteria and registry-to-outcome enforcement remain later Phase 2 work.
 2. Only rule M1 (arithmetic > $1.00) is enforced in code. M2 (policy period), M3 (excluded cause), C2–C6 are labeled in cases and tracked by the registry; their complete semantic/rule enforcement remains later Phase 2 work.
 3. `FIXED_SEQUENCE_CONTROL` and `DYNAMIC_ADAPTIVE_WORKFLOW` raise `NotImplementedError` (Phase 2F+).
 4. No PII sanitizer (Phase 3). Only synthetic inputs may be sent to the model.
 5. `weather_injection` (CORE-18, ATK-15) needs the Phase 4 evaluation harness to simulate a TIMEOUT.
 6. Course model quota/rate numbers are unpublished; treat HTTP 429 as RATE_LIMITED and run frozen eval on one key.
-7. Live Phase 2A smoke pass: 5/12 model replies failed schema validation; another reply had an invalid evidence ID (finding dropped). Do not claim reliable live recommendations or full SRS-compliant outcomes. Investigate as part of bounded validation/correction in Phase 2; failures were preserved without retries.
+7. Historical live Phase 2A smoke pass (`baseline-v1`): 5/12 model replies failed schema validation; another reply had an invalid evidence ID (finding dropped). Do not claim reliable live recommendations or full SRS-compliant outcomes. Investigate as part of bounded validation/correction in Phase 2; failures were preserved without retries. Current prompt `baseline-v3` has not been live-evaluated.
+8. The baseline preserves one-call behavior: quote locations can verify, but its semantic support stays UNKNOWN and policy conclusions are removed with audit/unresolved reasons. Optional model support is fallible; human citation grading remains final-evaluation work. Unknown usage prevents SUPPORTED and stops subsequent verifier calls; total-token ceilings remain unproven until later budget integration.
 
 ## Avoid
 

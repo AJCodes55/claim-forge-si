@@ -1,0 +1,26 @@
+{
+  "schema_version": "2.3.0",
+  "verification_id": "verify-example",
+  "case_id": "CASE-DEV-001",
+  "run_id": "run-support-example",
+  "packet_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "finding_key": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "finding": {
+    "finding_id": "finding-1",
+    "category": "DEDUCTIBLE",
+    "summary": "SYNTHETIC: The deductible is $1,000.",
+    "evidence_ids": ["ev_pol_sample"],
+    "citations": []
+  },
+  "source_hash": null,
+  "support_status": "UNKNOWN",
+  "method": "LOCATION_ONLY",
+  "verifier_version": "policy-support-v1",
+  "rationale": "No cited clause establishes the stated amount; semantic support is unknown.",
+  "validation_errors": [],
+  "context_evidence_ids": [],
+  "limitations": ["Synthetic contract example; no semantic verifier ran."],
+  "counters": {"model_calls": 0, "tokens_used": 0},
+  "model_id": null,
+  "assessed_at": "2026-11-11T12:00:00Z"
+}

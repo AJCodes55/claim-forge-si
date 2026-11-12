@@ -53,6 +53,16 @@ Run `uv run pytest tests/test_ledger.py tests/test_cli.py tests/test_intake.py -
 
 `retrieval.questions.retrieve_questions` selects trusted coverage, exclusion, deductible and policy-period questions. Synthetic sanitized claim facts prioritize fixed exclusion topics; requested check-name subsets support unresolved policy questions. It logs query-to-chunk selections and explicit missing/budget gaps, keeping whole excerpts within two per question and 12 unique chunks / 18K characters overall. The baseline performs this work before sealing the common packet and makes one model call.
 
-`storage.checks` provides `initialize_checks`, `get_check`, `list_checks`, `list_check_history` and `record_check`. All operations require case/run scope. Updates require `expected_revision`; identical historical replay preserves the latest state, changed replay/stale callbacks conflict, and successful recovery supersedes failed attempts. Arithmetic completion is separate from a material discrepancy. Policy passages remain UNRESOLVED until Phase 2D verifies support; full outcome gating remains Phase 2I.
+`storage.checks` provides `initialize_checks`, `get_check`, `list_checks`, `list_check_history` and `record_check`. All operations require case/run scope. Updates require `expected_revision`; identical historical replay preserves the latest state, changed replay/stale callbacks conflict, and successful recovery supersedes failed attempts. Arithmetic completion is separate from a material discrepancy. Policy checks remain UNRESOLVED until their complete criteria are implemented; a narrow support assessment does not complete them. Full outcome gating remains Phase 2I.
 
-Run `uv run pytest tests/test_checks.py tests/test_questions.py tests/test_cli.py tests/test_contracts.py -q` for the offline checks. Baseline now uses prompt `baseline-v2`, which keeps recorded retrieval gaps visible as unresolved issues.
+Run `uv run pytest tests/test_checks.py tests/test_questions.py tests/test_cli.py tests/test_contracts.py -q` for the offline checks. Recorded retrieval gaps remain visible as unresolved issues; current citation validation is described below.
+
+## Phase 2D citations and support
+
+The baseline now uses `baseline-v3`: model citation proposals contain only evidence ID and exact quote. Application code checks source identity, page/chunk/section and quote existence against both the actual policy index and the current run ledger. A location match does not establish semantic support.
+
+`verification.policy.assess_policy_finding` optionally uses the configured course-model interface with explicit remaining token/time allowances and complete in-run section/exception context. Missing context, unavailable/invalid/late replies, missing conditions and unknown/over-budget usage yield UNKNOWN. Model support judgments remain fallible; independent human grading is still required in final evaluation.
+
+`verification.service.validate_policy_result` persists immutable audits through `storage.assessments`, removes unsupported/unknown policy conclusions from final findings and records unresolved reasons. The baseline uses no extra semantic call, so it cannot claim semantic support. Saved assessments bind the assertion, source and corrected citation fields to the same run. Existing packet seals remain compatible; legacy unsupported policy READY results fail revalidation.
+
+Run `uv run pytest tests/test_verification.py tests/test_assessments.py tests/test_policy_validation.py -q` for the offline citation/support checks. No live semantic accuracy is implied by fake-client tests.

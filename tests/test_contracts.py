@@ -62,3 +62,18 @@ def test_policy_question_ids_must_match_selected_excerpts():
 
 def test_policy_period_is_a_required_check():
     assert schemas.RequiredCheck(name="POLICY_PERIOD").status == "PENDING"
+
+
+def test_location_only_assessment_cannot_claim_semantic_support():
+    with pytest.raises(ValidationError):
+        schemas.FindingSupportAssessment(
+            verification_id="verify-contract", case_id="case-contract", run_id="run-contract",
+            packet_hash="a" * 64, finding_key="b" * 64,
+            finding=schemas.Finding(finding_id="finding-1", category="COVERAGE", summary="Wind is covered", evidence_ids=["ev_policy"]),
+            support_status="SUPPORTED", method="LOCATION_ONLY", verifier_version="test-v1",
+            rationale="A quote exists", assessed_at="2026-11-11T12:00:00Z")
+
+
+def test_citation_proposals_do_not_accept_verification_booleans():
+    with pytest.raises(ValidationError):
+        schemas.PolicyCitationProposal(evidence_id="ev_policy", excerpt="Synthetic quoted policy text", location_verified=True)

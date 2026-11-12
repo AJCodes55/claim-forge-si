@@ -23,6 +23,7 @@ from adjudicator.storage.ledger import create_run, save_result
 from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.tools.weather import fetch_wind
 from adjudicator.workflows.baseline import build_packet, run_mode
+from adjudicator.verification.service import validate_policy_result
 
 FAKE_REPLY = '{"proposed_outcome": "READY_FOR_REVIEW", "findings": [], "unresolved_issues": []}'
 
@@ -64,6 +65,7 @@ def main(argv: list[str] | None = None) -> int:
                    "error_kind": r.error_kind, "error": r.error, "latency_ms": r.latency_ms}
         else:
             claim = ClaimInput.model_validate_json(args.claim.read_text())
+            index = None
             if args.chunks:
                 chunks = TypeAdapter(list[PolicyChunk]).validate_json(args.chunks.read_text())
                 provenance = {"method": "explicit supplied chunks; source not verified"}
@@ -85,6 +87,7 @@ def main(argv: list[str] | None = None) -> int:
                 result = run_mode(WorkflowMode.ONE_PASS_BASELINE, packet, client,
                                   case_id=claim.case_id, run_id=run_id,
                                   max_active_seconds=s.max_active_seconds, max_tokens=s.max_tokens)
+                result, _ = validate_policy_result(conn, result, index)
                 save_result(conn, result)
             out = result.model_dump(mode="json")
             path = Path("var/runs") / f"{run_id}.json"

@@ -13,12 +13,13 @@ from pydantic import Field, ValidationError
 from adjudicator.contracts.enums import StopReason, ToolStatus, TriageOutcome, WorkflowMode
 from adjudicator.contracts.schemas import (
     ArithmeticResult, BudgetCounters, ClaimInput, Contract, EvidenceEntry, EvidencePacket,
-    Finding, FindingCategory, InvestigationResult, InvoicePayload, PolicyChunk, PolicyQuestionResult, ToolResult,
+    Finding, FindingCategory, InvestigationResult, InvoicePayload, PolicyChunk, PolicyCitation,
+    PolicyCitationProposal, PolicyQuestionResult, ToolResult,
 )
 from adjudicator.llm.client import ModelClient
 from adjudicator.tools.arithmetic import check_invoice
 
-PROMPT_VERSION = "baseline-v2"
+PROMPT_VERSION = "baseline-v3"
 # shortcut: no PII scanner yet (Phase 3); only synthetic, pre-sanitized fixtures may be run.
 SANITIZER_VERSION = "phase1-none-synthetic-fixtures-only"
 MAX_OUTPUT_TOKENS = 4000  # gpt-5-nano spends part of this on hidden reasoning tokens
@@ -32,14 +33,16 @@ Outcomes:
 - FLAGGED_FOR_INVESTIGATION: a specific, evidence-supported inconsistency. Not a fraud finding.
 Missing weather evidence alone never implies fraud. Cite only evidence_id values that appear in the evidence.
 Keep recorded policy retrieval gaps unresolved; do not fill them from general insurance knowledge.
+For policy assertions, propose citations using only evidence_id and an exact source excerpt. Do not propose source identity or verification fields.
 Reply with one JSON object and nothing else:
-{"proposed_outcome": "<outcome>", "findings": [{"category": "COVERAGE|EXCLUSION|DEDUCTIBLE|ARITHMETIC|WEATHER|INCONSISTENCY|INFO_GAP", "summary": "<=600 chars", "evidence_ids": ["ev_..."]}], "unresolved_issues": ["..."]}"""
+{"proposed_outcome": "<outcome>", "findings": [{"category": "COVERAGE|EXCLUSION|DEDUCTIBLE|ARITHMETIC|WEATHER|INCONSISTENCY|INFO_GAP", "summary": "<=600 chars", "evidence_ids": ["ev_..."], "citations": [{"evidence_id": "ev_...", "excerpt": "exact policy quote"}]}], "unresolved_issues": ["..."]}"""
 
 
 class ModelFinding(Contract):
     category: FindingCategory
     summary: str = Field(max_length=600)
     evidence_ids: list[str] = Field(min_length=1)
+    citations: list[PolicyCitationProposal] = Field(default_factory=list, max_length=4)
 
 
 class ModelRecommendation(Contract):
@@ -129,8 +132,27 @@ def decide_outcome(arithmetic: ArithmeticResult, unresolved: list[str]) -> Triag
     return TriageOutcome.READY_FOR_REVIEW
 
 
+def _finding(proposal: ModelFinding, finding_id: str, packet: EvidencePacket, errors: list[str]) -> Finding:
+    entries = {e.evidence_id: e for e in packet.evidence}
+    citations = []
+    for citation in proposal.citations:
+        entry = entries.get(citation.evidence_id)
+        if entry is None or entry.kind != "POLICY_EXCERPT" or citation.evidence_id not in proposal.evidence_ids:
+            errors.append(f"finding {finding_id}: citation does not reference its policy evidence")
+            continue
+        citations.append(PolicyCitation(
+            evidence_id=entry.evidence_id, policy_id=packet.policy_id, policy_version=packet.policy_version,
+            page_number=entry.payload["page_number"], section=entry.payload.get("section"),
+            chunk_id=entry.payload["chunk_id"], excerpt=citation.excerpt))
+    return Finding(finding_id=finding_id, category=proposal.category, summary=proposal.summary,
+                   evidence_ids=proposal.evidence_ids, citations=citations)
+
+
 def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, run_id: str,
                  max_active_seconds: int = 120, max_tokens: int = 12000) -> InvestigationResult:
+    # The verifier depends on these seal helpers; import classification after module initialization.
+    from adjudicator.verification.policy import is_policy_finding
+
     verify_seal(packet)
     questions = [PolicyQuestionResult.model_validate(selection)
                  for attempt in packet.tool_attempts if attempt.tool_name == "policy_retrieval"
@@ -172,7 +194,10 @@ def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, r
             if unknown:
                 errors.append(f"finding {i} dropped: cites evidence not in this packet: {unknown}")
                 continue
-            findings.append(Finding(finding_id=f"f{i}", category=f.category, summary=f.summary, evidence_ids=f.evidence_ids))
+            finding = _finding(f, f"f{i}", packet, errors)
+            findings.append(finding)
+            if is_policy_finding(finding, packet.evidence):
+                unresolved.append(f"finding {finding.finding_id}: policy support requires verification")
         unresolved += rec.unresolved_issues
         if rec.proposed_outcome != TriageOutcome.READY_FOR_REVIEW and not is_material(packet.arithmetic):
             unresolved.append(f"model proposed {rec.proposed_outcome}; not verified by an approved rule")
