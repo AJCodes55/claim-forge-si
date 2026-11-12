@@ -37,6 +37,15 @@ Out of scope: amending declarations after submission; live accuracy of the check
 - CLI smoke: `--declarations` with an out-of-period declaration → FLAGGED with `rule-m2`, prompt `baseline-v5`.
 - Not run: live model. `baseline-v5` and the checker prompt are not live-evaluated.
 
+## Live token-fit pass (2026-11-12)
+`uv run python scripts/token_fit.py` on all 12 dev cases, DYNAMIC mode, replayed weather, temporary budget 60,000 tokens / 600 s, served model `gpt-5-nano-2025-08-07`. Output in gitignored `var/token-fit-20261112-145028/` (DEV-001) and `var/token-fit-20261112-145140/` (the other 11).
+- 23 calls, 282,519 reported tokens; every case finished within 120 s of active time (24–53 s).
+- **Fits 12,000: 0 of 12.** The recommendation prompt alone is 8,259–8,369 input tokens; with the 4,000 output cap one call totals about 12,350.
+- **The real problem is hidden reasoning:** 20 of 23 calls used the entire 4,000-token output cap on reasoning and returned no visible answer, so the schema check failed. 11 cases needed the correction call; 8 of those failed again. Only DEV-004, DEV-009 and DEV-012 produced valid JSON.
+- The checker never ran: the three valid replies made no policy findings with citations (each had a citation that failed binding), so coverage/exclusions stayed open everywhere.
+- Outcomes: 7 of 12 match labels, all through code rules (M1/M2, open checks). No READY case reached READY; DEV-011 (M3) was not flagged.
+- Next decision: the output cap and reasoning effort, not only MAX_TOKENS. Options: request lower reasoning effort (needs a one-call test that the gateway accepts it), raise the output cap, shrink the prompt, or raise MAX_TOKENS.
+
 ## Pick-up notes
 - Token budget risk: the 12,000 allowance counts input tokens. A live recommendation plus two checker calls with full sections may not fit, so READY may stay unreachable live at the default. Measure on dev cases before the freeze; changing MAX_TOKENS is a team decision.
 - Declarations cannot be amended after submission.
