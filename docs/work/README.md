@@ -17,6 +17,7 @@ Each file traces one piece of work start to finish so anyone (human or AI) can p
 | [F-009](F-009-execution-states.md) | Phase 2F explicit execution states and saved human review gate | DONE (local commit only) |
 | [F-010](F-010-adaptive-choices.md) | Phase 2G shared modes and evidence-dependent choices | DONE (local commit only) |
 | [F-011](F-011-budget-enforcement.md) | Phase 2H application-enforced investigation budgets | DONE (local commit only) |
+| [F-012](F-012-validation-and-stops.md) | Phase 2I outcome gate (partial) and 2J retries/cancellation | DONE scoped; rest BLOCKED |
 | [B-001](B-001-weather-cache-mislabel.md) | Weather cache miss labeled CACHED | DONE |
 
 ## Template

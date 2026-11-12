@@ -59,6 +59,14 @@ class RunBudget:
         if self._on_change is not None:
             self._on_change(self.snapshot())
 
+    def checkpoint(self) -> None:
+        """Publish counters without a time check; the service callback rejects a cancelled run."""
+        self._publish()
+
+    def can_reserve_tool(self) -> bool:
+        """Non-raising probe used for optional retries, so a denied retry does not stop the whole run."""
+        return self.reason is None and self._counters.tool_attempts < self.max_tool_attempts and self.remaining_seconds() > 0
+
     def _exhaust(self, reason: StopReason) -> None:
         self.reason = self.reason or reason
         self._publish()

@@ -24,17 +24,18 @@ User instruction 2026-11-11: keep `feature/phase2-completion` active until Phase
 | Phase 2F execution states | DONE. Explicit transitions, confirmed-input service, atomic saved review gate and local human actions; 501 tests pass offline. `docs/work/F-009-execution-states.md`. |
 | Phase 2G shared modes / choices | DONE. One engine, core weather for fixed/dynamic, scoped finite dynamic retrieval/clarification decisions; 537 tests pass offline. `docs/work/F-010-adaptive-choices.md`. |
 | Phase 2H budget enforcement | DONE. One shared RunBudget, reserve-before-dispatch, shrinking deadlines, unknown-usage stop, partial results at review; 592 tests pass offline. `docs/work/F-011-budget-enforcement.md`. |
-| Phase 2I–2J validation / stops | NEXT on this same branch; do not push. |
+| Phase 2I outcome validation | PARTIAL. Registry gate, M1 rule finding, bounded correction (fixed/dynamic). M2/M3 + POLICY_* criteria BLOCKED on a team decision; READY is unreachable until then. `docs/work/F-012-validation-and-stops.md`. |
+| Phase 2J stops | DONE. One weather retry within budget; `cancel_case` blocks late work. 609 tests pass offline. |
 
 ## In progress
 
-Phase 2H complete; next is 2I full finding/check/outcome validation on `feature/phase2-completion`, then 2J retries/cancellation/stops. Keep this branch active; commit locally and do not push. F-010 records mode/decision verification and limitations. CLI `investigate` (alias of `baseline`) accepts `--mode` and explicit `--weather-mode`; it persists intake/run/review state and rejects duplicate case IDs. `--fake-model` does not disable live weather; use REPLAYED for offline work. `case-state` inspects the private state; `review` applies an explicit human action. Private canonical packet/result output remains raw; use `export-evidence` for masked shared views. Legacy packets remain readable but must be freshly prepared before model dispatch or sharing.
+Phase 2J done, 2I partial. Next: get the team decision in F-012 pick-up notes (declarations input; verifier in fixed/dynamic), then finish M2/M3 and POLICY_* criteria on `feature/phase2-completion`. Keep this branch active; commit locally and do not push. F-010 records mode/decision verification and limitations. CLI `investigate` (alias of `baseline`) accepts `--mode` and explicit `--weather-mode`; it persists intake/run/review state and rejects duplicate case IDs. `--fake-model` does not disable live weather; use REPLAYED for offline work. `case-state` inspects the private state; `review` applies an explicit human action. Private canonical packet/result output remains raw; use `export-evidence` for masked shared views. Legacy packets remain readable but must be freshly prepared before model dispatch or sharing.
 
 ## Known broken or incomplete (by design, until a later phase)
 
 1. Default baseline now retrieves real policy excerpts. `--chunks` remains an explicit unverified-source fixture override. The evidence ledger now resolves references after restart; the required-check registry now persists status/revisions/questions; citation location/support assessment is now available, but complete policy-check criteria and registry-to-outcome enforcement remain later Phase 2 work.
-2. Only rule M1 (arithmetic > $1.00) is enforced in code. M2 (policy period), M3 (excluded cause), C2–C6 are labeled in cases and tracked by the registry; their complete semantic/rule enforcement remains later Phase 2 work.
-3. All three modes are implemented. Fixed/dynamic add the same core weather; dynamic uses one finite code-defined pass for explicit policy/invoice/weather gaps. Global call/token/time reservations are enforced in 2H (output caps only; no proven total-token ceiling). Retries and active cancellation remain 2J.
+2. Only rule M1 (arithmetic > $1.00) is enforced in code, now with a trusted `rule-m1` finding. Because the outcome reads the registry and POLICY_* checks cannot be SATISFIED yet, every run is NEEDS_INFORMATION unless M1 fires. M2 (policy period), M3 (excluded cause), C2–C6 are labeled in cases and tracked by the registry; their complete semantic/rule enforcement remains later Phase 2 work.
+3. All three modes are implemented. Fixed/dynamic add the same core weather; dynamic uses one finite code-defined pass for explicit policy/invoice/weather gaps. Global call/token/time reservations are enforced in 2H (output caps only; no proven total-token ceiling). Weather gets one retry and `cancel_case` exists (2J); CLI/HTTP cancel is Phase 4.
 4. Phase 2E masks trusted exact identifier configuration plus recognizable email/US-phone patterns at model/shared boundaries. Full PII detection remains Phase 3; unconfigured names and addresses are not detected. Only synthetic, pre-sanitized inputs may be sent to the model.
 5. `weather_injection` (CORE-18, ATK-15) needs the Phase 4 evaluation harness to simulate a TIMEOUT.
 6. Course model quota/rate numbers are unpublished; treat HTTP 429 as RATE_LIMITED and run frozen eval on one key.
@@ -43,7 +44,7 @@ Phase 2H complete; next is 2I full finding/check/outcome validation on `feature/
 
 9. Dependency vulnerability audit is unverified: `pip_audit` is not installed. Phase 2E–2G added no dependencies; no live model or semantic accuracy checks were run.
 
-10. Request-more-evidence records INVESTIGATING/question but does not dispatch follow-up calls; remaining 2H–2J/recovery work must use a fresh execution/result strategy without overwriting the old immutable run. A process crash may leave INVESTIGATING; no automatic recovery/lease/retry is implemented. Active cancellation remains 2J; budgets are not yet durable across a crash (Phase 3). Initial-run dynamic choices are implemented and saved separately from source evidence; old runs cannot be redispatched as recovery.
+10. Request-more-evidence records INVESTIGATING/question but does not dispatch follow-up calls; remaining 2H–2J/recovery work must use a fresh execution/result strategy without overwriting the old immutable run. A process crash may leave INVESTIGATING; no automatic recovery/lease is implemented. `cancel_case` stops a live run (2J); budgets are not yet durable across a crash (Phase 3). Initial-run dynamic choices are implemented and saved separately from source evidence; old runs cannot be redispatched as recovery.
 
 ## Avoid
 

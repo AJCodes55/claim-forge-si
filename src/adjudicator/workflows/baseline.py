@@ -243,15 +243,31 @@ def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: 
     rec: ModelRecommendation | None = None
     stop = StopReason.CHECKS_COMPLETED
 
-    if not reply.ok:
-        stop = StopReason.MODEL_INVALID_OUTPUT if reply.error_kind == "INVALID_RESPONSE" else StopReason.MODEL_UNAVAILABLE
-        errors.append(f"model call failed: {reply.error_kind}: {reply.error}")
-    else:
+    detail = None
+    for attempt in (1, 2):
+        if not reply.ok:
+            stop = StopReason.MODEL_INVALID_OUTPUT if reply.error_kind == "INVALID_RESPONSE" else StopReason.MODEL_UNAVAILABLE
+            errors.append(f"model call failed: {reply.error_kind}: {reply.error}")
+            break
         try:
             rec = ModelRecommendation.model_validate_json(_strip_fences(reply.content or ""))
+            stop = StopReason.CHECKS_COMPLETED
+            break
         except ValidationError as e:
             stop = StopReason.MODEL_INVALID_OUTPUT
-            errors.append(f"model output failed schema validation: {e.error_count()} error(s)")
+            errors.append(f"model output failed schema validation (attempt {attempt}): {e.error_count()} error(s)")
+            # Field paths and messages only; the rejected values are not echoed back.
+            detail = "\n".join(f"{'.'.join(map(str, err['loc']))}: {err['msg']}"[:200]
+                               for err in e.errors(include_input=False, include_url=False)[:10])
+        # PLAN 2I: one bounded correction inside the shared budget; the baseline keeps its single call (FR16).
+        if attempt == 2 or workflow_mode == WorkflowMode.ONE_PASS_BASELINE:
+            break
+        try:
+            reply = guarded.complete(SYSTEM_PROMPT, user + "\n<validation_errors>\n" + detail +
+                "\n</validation_errors>\nYour previous reply failed these checks. Reply again with one JSON object in the required shape.",
+                max_output_tokens=reserved, deadline_s=max_active_seconds)
+        except BudgetExceeded:
+            return partial_result(packet, case_id=case_id, run_id=run_id, workflow_mode=workflow_mode, budget=budget)
     if rec is None:
         unresolved.append("model recommendation unavailable; human review of raw evidence required")
     else:

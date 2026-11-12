@@ -2,12 +2,35 @@
 import math
 import time
 
-from adjudicator.contracts.schemas import InvestigationResult
+from adjudicator.contracts.schemas import Finding, InvestigationResult
 from adjudicator.storage.assessments import save_assessment
-from adjudicator.storage.ledger import LedgerError, list_evidence, load_packet
+from adjudicator.storage.checks import CHECK_NAMES, get_check
+from adjudicator.storage.ledger import LedgerError, LedgerNotFound, list_evidence, load_packet
 from adjudicator.verification.policy import assess_policy_finding, is_policy_finding
-from adjudicator.workflows.baseline import decide_outcome
+from adjudicator.workflows.baseline import MATERIAL_USD, decide_outcome, is_material
 from adjudicator.workflows.budget import BudgetExceeded, RunBudget
+
+
+def _check_gaps(conn, scope) -> list[str]:
+    """PLAN 2I: READY needs every registry check SATISFIED; a missing record is a gap, never a pass."""
+    gaps = []
+    for name in CHECK_NAMES:
+        try:
+            check = get_check(conn, name=name, **scope).check
+        except LedgerNotFound:
+            gaps.append(f"{name}: required check was not recorded in this run")
+            continue
+        if check.status != "SATISFIED":
+            gaps.append(f"{name}: {check.status}: {check.note or 'no usable evidence'}")
+    return gaps
+
+
+def _m1_finding(packet) -> Finding:
+    # The flag's explanation comes from deterministic arithmetic, never from model prose.
+    parts = [f"{c.check_id} stated {c.stated} vs expected {c.expected}" for c in packet.arithmetic.checks
+             if abs(c.difference) > MATERIAL_USD]
+    return Finding(finding_id="rule-m1", category="INCONSISTENCY", evidence_ids=["ev_arith"],
+                   summary=f"Rule M1 (difference above ${MATERIAL_USD}): " + "; ".join(parts)[:540])
 
 
 def validate_policy_result(conn, result: InvestigationResult, index, *, client=None,
@@ -61,6 +84,9 @@ def validate_policy_result(conn, result: InvestigationResult, index, *, client=N
         if budget.reason is not None:
             stop_reason = budget.reason
             unresolved.append(f"Investigation stopped on shared budget: {budget.reason}")
+    unresolved = list(dict.fromkeys([*unresolved, *_check_gaps(conn, scope)]))
+    if is_material(packet.arithmetic) and not any(f.finding_id == "rule-m1" for f in retained):
+        retained.insert(0, _m1_finding(packet))
     validated = result.model_copy(update={"findings": retained, "unresolved_issues": unresolved, "validation_errors": errors,
         "counters": counters, "stop_reason": stop_reason, "triage_outcome": decide_outcome(packet.arithmetic, unresolved)})
     return InvestigationResult.model_validate(validated.model_dump()), audits

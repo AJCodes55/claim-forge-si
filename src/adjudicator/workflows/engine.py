@@ -46,20 +46,26 @@ def _context(conn, packet, claim, mode, scope):
 
 def _weather(conn, claim, mode, scope, budget):
     # Tool arguments come only from validated structured fields, never source instructions or model output.
-    budget.reserve_tool()
-    timeout = min(5.0, budget.remaining_seconds())
-    if timeout <= 0:
-        budget.check_time()
-    tool = fetch_wind(claim.location.latitude, claim.location.longitude, claim.incident_time,
-                      claim.incident_timezone, mode=mode, timeout_s=timeout)
-    entry = record_tool_result(conn, tool, query_or_check='core incident wind context', **scope)
-    usable = tool.status == ToolStatus.OK and bool(tool.data)
-    status = 'SATISFIED' if usable else ('UNRESOLVED' if tool.status == ToolStatus.NO_DATA else 'FAILED')
-    current = get_check(conn, name='WEATHER', **scope)
-    record_check(conn, RequiredCheck(name='WEATHER', status=status, evidence_ids=[entry.evidence_id],
-        note='Regional wind context available; it does not establish property-level damage.' if usable else
-             'Weather context is unavailable; no inference of fraud or absence of damage is justified.'),
-        attempt_id=tool.attempt_id, expected_revision=current.revision, **scope)
+    for attempt in (1, 2):
+        budget.reserve_tool()
+        timeout = min(5.0, budget.remaining_seconds())
+        if timeout <= 0:
+            budget.check_time()
+        tool = fetch_wind(claim.location.latitude, claim.location.longitude, claim.incident_time,
+                          claim.incident_timezone, mode=mode, timeout_s=timeout)
+        budget.checkpoint()  # a cancelled run must not record a late response
+        entry = record_tool_result(conn, tool, query_or_check='core incident wind context', **scope)
+        usable = tool.status == ToolStatus.OK and bool(tool.data)
+        status = 'SATISFIED' if usable else ('UNRESOLVED' if tool.status == ToolStatus.NO_DATA else 'FAILED')
+        current = get_check(conn, name='WEATHER', **scope)
+        # A later successful attempt supersedes this revision without deleting the failed evidence.
+        record_check(conn, RequiredCheck(name='WEATHER', status=status, evidence_ids=[entry.evidence_id],
+            note='Regional wind context available; it does not establish property-level damage.' if usable else
+                 'Weather context is unavailable; no inference of fraud or absence of damage is justified.'),
+            attempt_id=tool.attempt_id, expected_revision=current.revision, **scope)
+        # FR12: at most one retry, only for transient failures and only if the shared budget still allows it.
+        if attempt == 2 or tool.status not in (ToolStatus.TIMEOUT, ToolStatus.ERROR) or not budget.can_reserve_tool():
+            break
     return tool, entry, usable
 
 

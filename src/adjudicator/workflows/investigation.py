@@ -4,7 +4,7 @@ import sqlite3
 import time
 from collections.abc import Callable
 
-from adjudicator.contracts.enums import ExecutionState, ProvenanceMode, ReviewDecision, WorkflowMode
+from adjudicator.contracts.enums import ExecutionState, ProvenanceMode, ReviewDecision, StopReason, WorkflowMode
 from adjudicator.contracts.schemas import CaseState, InvestigationResult, PolicyChunk, ReviewAction, utcnow
 from adjudicator.ingestion.errors import Conflict
 from adjudicator.ingestion.intake import _save_state, investigation_inputs, load_case
@@ -134,6 +134,19 @@ def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, exp
     except Exception:
         _fail_owned(conn, started)
         raise
+
+
+def cancel_case(conn: sqlite3.Connection, *, case_id: str, expected_case_version: int) -> CaseState:
+    """PLAN 2J: cancellation wins. A running worker's next budget checkpoint or review gate sees a case it
+    no longer owns, so it cannot dispatch another call or save a late result; recorded evidence is kept."""
+    with transaction(conn):
+        case = load_case(conn, case_id)
+        if case.execution_state == ExecutionState.CANCELLED:
+            return case  # repeat cancel is a no-op
+        if case.version != expected_case_version:
+            raise Conflict('stale case version')
+        return _save_state(conn, transition(case, ExecutionState.CANCELLED, version=case.version + 1,
+            stop_reason=StopReason.USER_CANCELLED, updated_at=utcnow()), case.version)
 
 
 def review_case(conn: sqlite3.Connection, action: ReviewAction) -> CaseState:

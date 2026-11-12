@@ -289,9 +289,13 @@ Proposed settings remain two replans, eight total tool attempts including retrie
 
 ### 2I Validate findings and choose an outcome
 
+Partly implemented 2026-11-12: outcome reads the required-check registry (any open or unrecorded check blocks READY), M1 flags carry a trusted rule finding, and fixed/dynamic get one bounded correction call; 609 offline tests pass. See `docs/work/F-012-validation-and-stops.md`. M2/M3 and POLICY_* satisfaction criteria await a team decision on declarations input and the semantic verifier.
+
 Validate the result schema, ledger-to-citation bindings, semantic support status, required-check completeness, deterministic arithmetic and outcome precedence. Recompute support fields in trusted application code; never accept a model-supplied is_material_inconsistency boolean as proof. Every material flag needs an evidence-backed explanation and an approved validation rule. Separate information gaps from contradictions. A failed validation permits only bounded correction; otherwise save unresolved results for human review. The application cannot approve a claim based on its own model output.
 
 ### 2J Stop and return honest partial work
+
+Implemented 2026-11-12: one weather retry for TIMEOUT/ERROR within the shared budget, and `cancel_case`, after which a running worker cannot dispatch or record late results. See `docs/work/F-012-validation-and-stops.md`. CLI/HTTP cancel is Phase 4; crash recovery is Phase 3.
 
 Check cancellation and remaining budget between steps. Stop on completed checks, exhausted limits, unrecoverable input, user cancellation or explicit escalation. An overdue call must time out; ignore late results after cancellation. Preserve completed evidence and the stop reason. Human waiting time is excluded from active execution timing.
 

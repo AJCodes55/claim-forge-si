@@ -105,9 +105,11 @@ def test_dynamic_arithmetic_gap_selects_clarification_but_fixed_does_not(monkeyp
 @pytest.mark.parametrize('mode',[WorkflowMode.FIXED_SEQUENCE_CONTROL,WorkflowMode.DYNAMIC_ADAPTIVE_WORKFLOW])
 def test_missing_weather_remains_information_gap_not_fraud(monkeypatch,mode):
     from adjudicator.workflows import engine
-    monkeypatch.setattr(engine,'fetch_wind',lambda *a,**k:weather('TIMEOUT'))
+    ids=iter(('att-wx-first','att-wx-retry'))  # the real adapter gives every attempt a fresh ID
+    monkeypatch.setattr(engine,'fetch_wind',lambda *a,**k:weather('TIMEOUT').model_copy(update={'attempt_id':next(ids)}))
     env=setup(mode);result=execute(mode,env,client())
-    assert result.triage_outcome=='NEEDS_INFORMATION' and result.counters.tool_attempts==3
+    # Two preparation attempts, the core weather call and its single FR12 retry.
+    assert result.triage_outcome=='NEEDS_INFORMATION' and result.counters.tool_attempts==4
     assert get_check(env[0],name='WEATHER',**SCOPE).check.status=='FAILED'
     assert result.weather['status']=='TIMEOUT'
     if mode==WorkflowMode.DYNAMIC_ADAPTIVE_WORKFLOW:
