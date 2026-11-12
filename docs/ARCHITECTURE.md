@@ -19,7 +19,7 @@ Local prototype that triages wind-related roof-damage claims into READY_FOR_REVI
 | `llm/client.py` | Course model client + fake client for tests | Done |
 | `workflows/baseline.py` | Evidence packet, ONE_PASS_BASELINE, outcome precedence, mode entry point | Done; other modes stubbed |
 | `retrieval/policy.py` | Hash-checked, page-aware fixed-policy extraction and bounded keyword search | Done (2A); semantic verification follows in 2D |
-| evidence ledger (planned) | Stable evidence IDs, citation verification | Phase 2B–2D |
+| `storage/ledger.py` | Immutable case/run-scoped source evidence, sealed packet lineage, separately saved results | Done (2B); semantic citation verification follows in 2D |
 | adaptive workflow (planned) | Execution states, budgets, follow-up choices | Phase 2F–2J |
 | sanitizer, recovery, tracing (planned) | PII masking, resumable state, observability | Phase 3 |
 | UI + eval harness (planned) | Application boundary, review screens, comparative evaluation | Phase 4–5 |
@@ -33,13 +33,14 @@ flowchart LR
     DB --> P[build_packet: sealed EvidencePacket]
     A[tools/arithmetic] --> P
     R[fixed-policy extraction and keyword retrieval] --> P
-    P --> M{run_mode}
+    P --> L[(SQLite: run-scoped evidence ledger)]
+    L --> M{run_mode}
     M --> B[ONE_PASS_BASELINE: 1 model call]
     M -.-> FS[FIXED_SEQUENCE_CONTROL: Phase 2]
     M -.-> DA[DYNAMIC_ADAPTIVE_WORKFLOW: Phase 2, uses weather tool]
     W[tools/weather] -.-> DA
     B --> O[decide_outcome in trusted code]
-    O --> RES[InvestigationResult -> var/runs/]
+    O --> RES[InvestigationResult: SQLite + var/runs/]
 ```
 
 ## Trust boundaries
@@ -48,6 +49,7 @@ flowchart LR
 2. The model only proposes; `decide_outcome` applies approved rules.
 3. A PDF invoice becomes authoritative only through human confirmation (`investigation_inputs`).
 4. Secrets live only in `.env` and `SecretStr`; never in prompts, traces or exports.
+5. Ledger reads require case and run IDs. Preparation evidence is copied into each run; its sealed packet stays unchanged. Saved model findings are separate from source/tool evidence. ID resolution proves scope/existence, not semantic support.
 
 ## Data assets
 

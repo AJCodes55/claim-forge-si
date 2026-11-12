@@ -2,8 +2,10 @@
 
 import argparse
 import json
+import sqlite3
 import sys
 import uuid
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
@@ -14,6 +16,8 @@ from adjudicator.contracts.schemas import ClaimInput, PolicyChunk
 from adjudicator.llm.client import FakeModelClient, ModelReply, OpenAICompatibleClient
 from adjudicator.retrieval.policy import INITIAL_QUERIES, load_policy
 from adjudicator.settings import ConfigError, Settings
+from adjudicator.storage.db import connect
+from adjudicator.storage.ledger import create_run, save_result
 from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.tools.weather import fetch_wind
 from adjudicator.workflows.baseline import build_packet, run_mode
@@ -66,11 +70,16 @@ def main(argv: list[str] | None = None) -> int:
                 chunks = index.initial_chunks(claim.policy_id, claim.policy_version)
                 provenance = {**index.provenance, "queries": list(INITIAL_QUERIES),
                               "chunk_ids": [c.chunk_id for c in chunks]}
-            client = FakeModelClient([ModelReply(ok=True, model_id="fake-model", content=FAKE_REPLY)]) if args.fake_model else _live_client(s)
             run_id = f"run-{uuid.uuid4().hex[:12]}"
-            result = run_mode(WorkflowMode.ONE_PASS_BASELINE, build_packet(claim, chunks, policy_provenance=provenance), client,
-                              case_id=claim.case_id, run_id=run_id,
-                              max_active_seconds=s.max_active_seconds, max_tokens=s.max_tokens)
+            packet = build_packet(claim, chunks, policy_provenance=provenance)
+            # Save source evidence before dispatch; a model failure must not erase completed preparation.
+            with closing(connect(s.sqlite_path)) as conn:
+                create_run(conn, packet, case_id=claim.case_id, run_id=run_id)
+                client = FakeModelClient([ModelReply(ok=True, model_id="fake-model", content=FAKE_REPLY)]) if args.fake_model else _live_client(s)
+                result = run_mode(WorkflowMode.ONE_PASS_BASELINE, packet, client,
+                                  case_id=claim.case_id, run_id=run_id,
+                                  max_active_seconds=s.max_active_seconds, max_tokens=s.max_tokens)
+                save_result(conn, result)
             out = result.model_dump(mode="json")
             path = Path("var/runs") / f"{run_id}.json"
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -78,6 +87,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"saved {path}", file=sys.stderr)
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)
+        return 2
+    except sqlite3.Error:
+        print("database could not save or load this run; check the configured SQLite path and permissions", file=sys.stderr)
         return 2
     except OSError:
         print("input or policy file could not be read or result could not be saved; check configured paths and permissions", file=sys.stderr)

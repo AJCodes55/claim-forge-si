@@ -1,4 +1,4 @@
-"""Minimal persistent path (SQLite). Phase 3 adds runs, evidence, leases, reservations and migrations."""
+"""Intake and Phase 2B evidence persistence. Phase 3 adds leases, reservations and migrations."""
 
 import sqlite3
 from contextlib import contextmanager
@@ -22,6 +22,14 @@ CREATE TABLE IF NOT EXISTS confirmed_invoices (
 CREATE TABLE IF NOT EXISTS actions (
   case_id TEXT NOT NULL, action_id TEXT NOT NULL, request_hash TEXT NOT NULL, response_json TEXT NOT NULL,
   PRIMARY KEY (case_id, action_id));
+CREATE TABLE IF NOT EXISTS evidence_runs (
+  run_id TEXT PRIMARY KEY, case_id TEXT NOT NULL, source_case_id TEXT NOT NULL,
+  packet_hash TEXT NOT NULL, workflow_mode TEXT NOT NULL, packet_json TEXT NOT NULL,
+  result_json TEXT, UNIQUE (case_id, run_id));
+CREATE TABLE IF NOT EXISTS evidence_ledger (
+  case_id TEXT NOT NULL, run_id TEXT NOT NULL, evidence_id TEXT NOT NULL, entry_json TEXT NOT NULL,
+  PRIMARY KEY (case_id, run_id, evidence_id),
+  FOREIGN KEY (case_id, run_id) REFERENCES evidence_runs(case_id, run_id));
 """
 
 

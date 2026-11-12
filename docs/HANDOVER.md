@@ -1,7 +1,7 @@
 # Handover: read this first, every session
 
 Living state of the project. Update it at the end of every session: overwrite stale lines, do not append a diary.
-Last updated: 2026-11-11 · branch `feature/phase2-policy-index` · base checkpoint `0ae5cef` (Phase 1 closeout on `origin/main`, private repo AJCodes55/claim-forge-si).
+Last updated: 2026-11-11 · branch `feature/phase2-evidence-ledger` · base checkpoint `2e4cfb9` (Phase 2A, private repo AJCodes55/claim-forge-si).
 
 ## Where things stand
 
@@ -13,15 +13,16 @@ Last updated: 2026-11-11 · branch `feature/phase2-policy-index` · base checkpo
 | Labeled cases | DONE. Frozen v1.0. |
 | Policy source | VALIDATED. Instructor-approved, private repo only. |
 | Phase 2A policy index | DONE. Real-policy retrieval is the baseline default. 298 tests pass offline; live dev results/limitations in `docs/work/F-003-policy-index.md`. |
-| Phase 2B evidence ledger | NEXT after F-003 closeout; no ledger or citation verifier implemented yet. |
+| Phase 2B evidence ledger | DONE. Scoped immutable SQLite evidence + packet/result persistence; 322 tests pass offline. `docs/work/F-005-evidence-ledger.md`. |
+| Phase 2C required checks / 2D citation support | NEXT. ID resolution exists; semantic support and required-check tracking are not implemented. |
 
 ## In progress
 
-No unfinished code edits. Phase 2A checkpoint complete; next is Phase 2B evidence ledger. F-003 records the 12-case development smoke pass and reproduction command.
+No unfinished code edits. Phase 2B checkpoint complete; next is Phase 2C required checks/targeted retrieval, followed by 2D citation support. F-005 records verification and reproduction commands. No live model calls were made for Phase 2B.
 
 ## Known broken or incomplete (by design, until a later phase)
 
-1. Default baseline now retrieves real policy excerpts. `--chunks` remains an explicit unverified-source fixture override. Semantic citation support and required-check enforcement are not implemented yet (Phase 2B–2I).
+1. Default baseline now retrieves real policy excerpts. `--chunks` remains an explicit unverified-source fixture override. The evidence ledger now resolves references after restart; semantic citation support and required-check enforcement remain Phase 2C–2I work.
 2. Only rule M1 (arithmetic > $1.00) is enforced in code. M2 (policy period), M3 (excluded cause), C2–C6 are labeled in cases but not checked by code until Phase 2.
 3. `FIXED_SEQUENCE_CONTROL` and `DYNAMIC_ADAPTIVE_WORKFLOW` raise `NotImplementedError` (Phase 2F+).
 4. No PII sanitizer (Phase 3). Only synthetic inputs may be sent to the model.
