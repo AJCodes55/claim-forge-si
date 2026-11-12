@@ -1,0 +1,10 @@
+{
+  "case_id": "case-synthetic",
+  "run_id": "run-synthetic",
+  "decision_id": "decision-001",
+  "action": "REQUEST_CLARIFICATION",
+  "gap": "Synthetic invoice discrepancy requires clarification.",
+  "check_name": "ARITHMETIC",
+  "evidence_ids": ["ev_arith"],
+  "selected_at": "2026-11-12T18:00:00Z"
+}

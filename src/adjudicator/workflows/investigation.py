@@ -3,7 +3,7 @@ import hashlib
 import sqlite3
 from collections.abc import Callable
 
-from adjudicator.contracts.enums import ExecutionState, ReviewDecision, WorkflowMode
+from adjudicator.contracts.enums import ExecutionState, ProvenanceMode, ReviewDecision, WorkflowMode
 from adjudicator.contracts.schemas import CaseState, InvestigationResult, PolicyChunk, ReviewAction, utcnow
 from adjudicator.ingestion.errors import Conflict
 from adjudicator.ingestion.intake import _save_state, investigation_inputs, load_case
@@ -13,6 +13,7 @@ from adjudicator.retrieval.questions import retrieve_questions
 from adjudicator.security.evidence import masker_for_packet
 from adjudicator.storage.checks import initialize_checks, list_checks
 from adjudicator.storage.db import transaction
+from adjudicator.storage.decisions import list_decisions
 from adjudicator.storage.ledger import _save_result, create_run, list_evidence, load_result
 from adjudicator.verification.service import validate_policy_result
 from adjudicator.workflows.baseline import build_packet, run_mode
@@ -55,7 +56,9 @@ def _review_gate(conn, started, result):
         evidence_ids = [e.evidence_id for e in list_evidence(conn, case_id=case.case_id, run_id=case.run_id)]
         _save_state(conn, transition(case, ExecutionState.AWAITING_REVIEW, version=case.version + 1,
             triage_outcome=result.triage_outcome, required_checks=checks, evidence_ids=evidence_ids,
-            counters=result.counters, stop_reason=result.stop_reason, updated_at=utcnow()), case.version)
+            counters=result.counters, stop_reason=result.stop_reason,
+            plan=[f"{d.action}: {d.gap}" for d in list_decisions(conn, case_id=case.case_id, run_id=case.run_id)],
+            updated_at=utcnow()), case.version)
 
 
 def _fail_owned(conn, started):
@@ -71,8 +74,10 @@ def _fail_owned(conn, started):
 def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, expected_case_version: int,
                      client_factory: Callable[[], ModelClient], index: PolicyIndex | None = None,
                      chunks: list[PolicyChunk] | None = None, max_active_seconds: int = 120,
-                     max_tokens: int = 12000) -> InvestigationResult:
-    """Run the shortest baseline path; completed recommendations always wait for human review."""
+                     max_tokens: int = 12000, workflow_mode: WorkflowMode = WorkflowMode.ONE_PASS_BASELINE,
+                     weather_mode: ProvenanceMode = ProvenanceMode.REPLAYED) -> InvestigationResult:
+    """Run one explicit investigation mode; completed recommendations always wait for human review."""
+    workflow_mode, weather_mode = WorkflowMode(workflow_mode), ProvenanceMode(weather_mode)
     case = load_case(conn, case_id)
     if case.version != expected_case_version:
         raise Conflict('stale case version')
@@ -86,12 +91,13 @@ def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, exp
         if conn.execute('SELECT 1 FROM evidence_runs WHERE run_id=?', (run_id,)).fetchone():
             raise Conflict('run ID is already in use; investigation cannot replay completed calls')
         started = _save_state(conn, transition(case, ExecutionState.INVESTIGATING, version=case.version + 1,
-            run_id=run_id, workflow_mode=WorkflowMode.ONE_PASS_BASELINE, triage_outcome=None,
+            run_id=run_id, workflow_mode=workflow_mode, triage_outcome=None,
             stop_reason=None, updated_at=utcnow()), case.version)
     try:
-        create_run(conn, packet, case_id=case_id, run_id=run_id)
+        create_run(conn, packet, case_id=case_id, run_id=run_id, workflow_mode=workflow_mode)
         initialize_checks(conn, case_id=case_id, run_id=run_id)
-        result = run_mode(WorkflowMode.ONE_PASS_BASELINE, packet, client_factory(), case_id=case_id, run_id=run_id,
+        result = run_mode(workflow_mode, packet, client_factory(), case_id=case_id, run_id=run_id,
+                          conn=conn, claim=claim, index=index, weather_mode=weather_mode,
                           max_active_seconds=max_active_seconds, max_tokens=max_tokens)
         _owned(conn, started)
         if (result.case_id, result.run_id) != (case_id, run_id):
@@ -129,7 +135,7 @@ def review_case(conn: sqlite3.Connection, action: ReviewAction) -> CaseState:
             raise Conflict('saved recommendation does not match the case review gate')
         followup = action.decision == ReviewDecision.REQUEST_MORE_EVIDENCE
         outcome = action.final_outcome if action.decision == ReviewDecision.OVERRIDE_OUTCOME else result.triage_outcome
-        # shortcut: follow-up execution waits for 2G–2J; the old run stays immutable and is never redispatched here.
+        # shortcut: human-review resumption awaits budget/recovery integration; never redispatch the immutable old run here.
         new = _save_state(conn, transition(case,
             ExecutionState.INVESTIGATING if followup else ExecutionState.COMPLETED,
             version=case.version + 1, triage_outcome=None if followup else outcome,

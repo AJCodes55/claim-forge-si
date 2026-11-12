@@ -137,8 +137,8 @@ def decide_outcome(arithmetic: ArithmeticResult, unresolved: list[str]) -> Triag
 
 
 def _finding(proposal: ModelFinding, finding_id: str, packet: EvidencePacket, errors: list[str],
-             masker: EvidenceMasker) -> Finding:
-    entries = {e.evidence_id: e for e in packet.evidence}
+             masker: EvidenceMasker, evidence: list[EvidenceEntry]) -> Finding:
+    entries = {e.evidence_id: e for e in evidence}
     citations = []
     for citation in proposal.citations:
         entry = entries.get(citation.evidence_id)
@@ -162,23 +162,51 @@ def _finding(proposal: ModelFinding, finding_id: str, packet: EvidencePacket, er
 
 def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, run_id: str,
                  max_active_seconds: int = 120, max_tokens: int = 12000) -> InvestigationResult:
+    """Baseline sees only the original sealed preparation, regardless of later ledger entries."""
+    return run_recommendation(packet, client, case_id=case_id, run_id=run_id,
+        workflow_mode=WorkflowMode.ONE_PASS_BASELINE, evidence=packet.evidence,
+        max_active_seconds=max_active_seconds, max_tokens=max_tokens)
+
+
+def _model_payload(entry: EvidenceEntry) -> dict:
+    # Weather locations remain private; only measured context, status and limitations enter the model view.
+    if entry.kind == "WEATHER_CONTEXT":
+        return {"data": entry.payload.get("data"), "error": entry.payload.get("error"),
+                "status": entry.status.value, "limitations": entry.limitations}
+    return entry.payload
+
+
+def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: str, run_id: str,
+                       workflow_mode: WorkflowMode, evidence: list[EvidenceEntry],
+                       questions: list[PolicyQuestionResult] | None = None,
+                       max_active_seconds: int = 120, max_tokens: int = 12000) -> InvestigationResult:
+    """Common masked recommendation over trusted scoped evidence; source packet remains the lineage seal."""
     # The verifier depends on these seal helpers; import classification after module initialization.
     from adjudicator.verification.policy import is_policy_finding
 
     verify_seal(packet)
     masker = masker_for_packet(packet, extra_identifiers={"CLAIM_ID": [case_id]})
-    questions = [PolicyQuestionResult.model_validate(selection)
-                 for attempt in packet.tool_attempts if attempt.tool_name == "policy_retrieval"
-                 for selection in attempt.provenance.get("selections", [])]
+    workflow_mode = WorkflowMode(workflow_mode)
+    if workflow_mode == WorkflowMode.ONE_PASS_BASELINE:
+        if evidence != packet.evidence or questions is not None:
+            raise ValueError("baseline must use its sealed initial evidence and questions")
+    elif any((entry.case_id, entry.run_id) != (case_id, run_id) for entry in evidence):
+        raise ValueError("recommendation evidence is outside the current run scope")
+    if len({e.evidence_id for e in evidence}) != len(evidence):
+        raise ValueError("recommendation evidence IDs are ambiguous")
+    questions = ([PolicyQuestionResult.model_validate(selection)
+                  for attempt in packet.tool_attempts if attempt.tool_name == "policy_retrieval"
+                  for selection in attempt.provenance.get("selections", [])]
+                 if questions is None else questions)
     t0 = time.monotonic()
-    ids = {e.evidence_id for e in packet.evidence}
+    ids = {e.evidence_id for e in evidence}
     # References must remain usable in the model proposal contract; ambiguous privacy collisions fail closed.
     if any(masker.mask_text(eid) != eid for eid in ids):
         raise ValueError("Evidence masking identifiers conflict with evidence references")
     user = "<evidence>\n" + json.dumps(masker.project({
         "masking_version": MASKING_VERSION,
         "claim": packet.claim_view,
-        "evidence": [{"evidence_id": e.evidence_id, "kind": e.kind, "payload": e.payload} for e in packet.evidence],
+        "evidence": [{"evidence_id": e.evidence_id, "kind": e.kind, "payload": _model_payload(e)} for e in evidence],
         "policy_retrieval_gaps": [{"check": q.check_name, "query": q.query, "gap": q.gap}
                                   for q in questions if q.gap],
     }), indent=1) + "\n</evidence>"
@@ -187,7 +215,7 @@ def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, r
 
     unresolved = list(packet.arithmetic.unresolved)
     unresolved += [f"{q.check_name}: {q.gap}" for q in questions if q.gap]
-    if not packet.policy_chunks:
+    if not any(e.kind == "POLICY_EXCERPT" for e in evidence):
         unresolved.append("no policy excerpts in the initial packet")
     errors: list[str] = []
     findings: list[Finding] = []
@@ -211,16 +239,16 @@ def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, r
             if unknown:
                 errors.append(f"finding {i} dropped: cites evidence not in this packet: {unknown}")
                 continue
-            finding = _finding(f, f"f{i}", packet, errors, masker)
+            finding = _finding(f, f"f{i}", packet, errors, masker, evidence)
             findings.append(finding)
-            if is_policy_finding(finding, packet.evidence):
+            if is_policy_finding(finding, evidence):
                 unresolved.append(f"finding {finding.finding_id}: policy support requires verification")
         unresolved += rec.unresolved_issues
         if rec.proposed_outcome != TriageOutcome.READY_FOR_REVIEW and not is_material(packet.arithmetic):
             unresolved.append(f"model proposed {rec.proposed_outcome}; not verified by an approved rule")
 
     return InvestigationResult(
-        case_id=case_id, run_id=run_id, case_version=1, workflow_mode=WorkflowMode.ONE_PASS_BASELINE,
+        case_id=case_id, run_id=run_id, case_version=1, workflow_mode=workflow_mode,
         packet_hash=packet.packet_hash, triage_outcome=decide_outcome(packet.arithmetic, unresolved),
         model_proposed_outcome=rec.proposed_outcome if rec else None, findings=findings,
         unresolved_issues=unresolved, arithmetic=packet.arithmetic, validation_errors=errors, stop_reason=stop,
@@ -233,9 +261,8 @@ def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, r
 
 def run_mode(mode: WorkflowMode, packet: EvidencePacket, client: ModelClient, **kw) -> InvestigationResult:
     """Single entry point for all three modes so evaluation cannot drift."""
-    if mode == WorkflowMode.ONE_PASS_BASELINE:
-        return run_baseline(packet, client, **kw)
-    raise NotImplementedError(f"{mode} is implemented in Phase 2")
+    from adjudicator.workflows.engine import run_engine
+    return run_engine(mode, packet, client, **kw)
 
 
 def _strip_fences(text: str) -> str:

@@ -11,7 +11,7 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from adjudicator.contracts.enums import ProvenanceMode
+from adjudicator.contracts.enums import ProvenanceMode, WorkflowMode
 from adjudicator.contracts.schemas import ClaimInput, PolicyChunk, ReviewAction
 from adjudicator.ingestion.errors import IntakeError
 from adjudicator.ingestion.intake import load_case, submit_claim
@@ -44,8 +44,10 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--tz", required=True, help="IANA timezone, e.g. America/Chicago")
     w.add_argument("--mode", choices=[m.value for m in ProvenanceMode], default=None)
     sub.add_parser("model-check", help="one minimal call to the course model")
-    b = sub.add_parser("baseline", help="run ONE_PASS_BASELINE on a claim")
+    b = sub.add_parser("baseline", aliases=["investigate"], help="investigate a claim; default ONE_PASS_BASELINE")
     b.add_argument("claim", type=Path)
+    b.add_argument("--mode", choices=[m.value for m in WorkflowMode], default=WorkflowMode.ONE_PASS_BASELINE.value)
+    b.add_argument("--weather-mode", choices=[m.value for m in ProvenanceMode], default=None)
     b.add_argument("--chunks", type=Path, help="explicit fixture override: JSON list of PolicyChunk; default retrieves the pinned policy")
     b.add_argument("--fake-model", action="store_true", help="offline canned reply; output is labeled fake-model")
     e = sub.add_parser("export-evidence", help="emit a masked shared view of one stored case/run")
@@ -91,7 +93,8 @@ def main(argv: list[str] | None = None) -> int:
                             if args.fake_model else _live_client(s))
                 result = investigate_case(conn, case_id=case.case_id, run_id=run_id,
                     expected_case_version=case.version, client_factory=client_factory, index=index, chunks=chunks,
-                    max_active_seconds=s.max_active_seconds, max_tokens=s.max_tokens)
+                    max_active_seconds=s.max_active_seconds, max_tokens=s.max_tokens, workflow_mode=WorkflowMode(args.mode),
+                    weather_mode=ProvenanceMode(args.weather_mode) if args.weather_mode else s.weather_mode)
             out = result.model_dump(mode="json")
             path = Path("var/runs") / f"{run_id}.json"
             path.parent.mkdir(parents=True, exist_ok=True)

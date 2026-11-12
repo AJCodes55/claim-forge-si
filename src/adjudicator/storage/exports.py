@@ -3,6 +3,7 @@ import sqlite3
 
 from adjudicator.contracts.schemas import SharedEvidenceExport
 from adjudicator.security.evidence import masker_for_packet
+from adjudicator.storage.decisions import list_decisions
 from adjudicator.storage.assessments import list_assessments
 from adjudicator.storage.ledger import list_evidence, load_packet, load_result
 
@@ -39,6 +40,7 @@ def export_evidence(conn: sqlite3.Connection, *, case_id: str, run_id: str) -> d
         'result': result.model_dump(mode='json'),
         'evidence': [entry.model_dump(mode='json') for entry in evidence],
         'assessments': [assessment.model_dump(mode='json') for assessment in assessments],
+        'decisions': [d.model_dump(mode='json') for d in list_decisions(conn, **scope)],
     }))
     # This hash identifies the private source packet; it does not authenticate the transformed view.
     envelope = SharedEvidenceExport(

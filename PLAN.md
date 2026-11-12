@@ -277,6 +277,8 @@ Use RECEIVED, AWAITING_INPUT_CONFIRMATION, VALIDATED, INVESTIGATING, AWAITING_RE
 
 ### 2G Make follow-up choices evidence dependent
 
+Implemented 2026-11-12: shared three-mode engine, same core weather for fixed/dynamic, finite evidence-dependent retrieval/clarification rules and scoped decision records; 537 offline tests pass. See `docs/work/F-010-adaptive-choices.md`. Global budgets and active-stop guarantees remain 2H–2J.
+
 Use one engine with three explicit modes. Baseline consumes the sealed initial packet only. Fixed control completes the predefined core weather check without adaptive follow-up. Dynamic performs those same core checks, then selects only allowed follow-up actions based on missing or contradictory evidence. Record the evidence gap and selected action as a short decision summary, not hidden chain-of-thought. Examples include retrieving the exclusion section after finding wind coverage, or requesting clarification after invoice fields disagree. A fixed sequence alone does not satisfy this feature.
 
 ### 2H Enforce budgets independently of the model

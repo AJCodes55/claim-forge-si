@@ -26,8 +26,10 @@ Local prototype that triages wind-related roof-damage claims into READY_FOR_REVI
 | `verification/service.py`, `storage/assessments.py` | Persist scoped assessment audits; remove unverified policy conclusions from final results | Done (2D) |
 | `security/evidence.py`, `storage/exports.py` | Versioned bounded model views and explicit scoped shared export; private sources preserved | Done (2E); synthetic only |
 | `workflows/states.py` | Explicit trusted transition allowlist reused by intake and investigation | Done (2F) |
-| `workflows/investigation.py` | Confirmed-input baseline service, atomic persisted review gate and explicit human review | Done (2F); follow-up execution remains later |
-| adaptive workflow (planned) | Shared modes, budgets, evidence-dependent choices | Phase 2G–2J |
+| `workflows/investigation.py` | Confirmed-input mode service, atomic persisted review gate and explicit human review | Done (2F/2G); human-review resumption remains later |
+| `workflows/engine.py` | Shared three modes, core weather and finite evidence-dependent retrieval/clarification rules | Done (2G); global budgets/stops remain later |
+| `storage/decisions.py` | Immutable scoped action/gap records, separate from factual evidence | Done (2G) |
+| workflow enforcement (planned) | Global budgets, complete outcome/check validation and active stops | Phase 2H–2J |
 | sanitizer, recovery, tracing (planned) | Full PII detection, resumable state, observability | Phase 3 |
 | UI + eval harness (planned) | Application boundary, review screens, comparative evaluation | Phase 4–5 |
 
@@ -75,3 +77,9 @@ Separate `EvidenceMaskingMetadata` and `SharedEvidenceExport` contracts preserve
 The existing `cases.state_json` is authoritative; no competing execution table or new contract fields were added. `workflows.states.transition` validates a fresh state against the eight-state allowlist. Intake creates RECEIVED inside its submission transaction, then VALIDATED or AWAITING_INPUT_CONFIRMATION. Amendments clear obsolete active run snapshots while retaining invoice/review history and immutable ledger records.
 
 The callable investigation service takes a case/run and expected case version, resolves confirmed input, prepares a packet, then claims INVESTIGATING with optimistic version checks. External calls never hold a database transaction. The trusted result is saved with AWAITING_REVIEW in one transaction only while the same run/version still owns the case. Human `review_case` actions alone complete/override or request follow-up, using the existing idempotent actions store. The old recommendation remains immutable. Request-more-evidence records the transition/question; adaptive execution and durable worker recovery remain later work.
+
+## Shared modes and decisions (Phase 2G)
+
+The original sealed preparation packet is common lineage for every mode, never expanded or resealed. The engine leaves baseline sealed-only. Fixed/dynamic append weather to their isolated ledger; dynamic inspects actual missing source questions and arithmetic/weather gaps, then makes one finite trusted rule pass. New policy context uses the same indexed policy/version/declared source hash and cumulative excerpt allowance. The recommender receives an independent scoped evidence/question view, restoring citations against those sources while retaining the original packet hash. Core weather arguments come only from trusted structured intake, not document/model prose.
+
+WorkflowDecision is a separate additive contract/table. Gap/action records are application interpretation, not factual evidence; scope/replay/evidence bindings validate on save and reload. Shared export adds masked decisions; CaseState.plan keeps readable action summaries. Model judgments never grant permissions, and retrieval never satisfies a semantic policy check. Direct engine callers must supply trusted ClaimInput since exact coordinates intentionally are not sealed into the model packet; the service supplies saved intake. Human-review resumption, budgets, full outcome enforcement and crash recovery remain later work.

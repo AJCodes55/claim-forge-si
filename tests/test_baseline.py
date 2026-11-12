@@ -119,9 +119,9 @@ def test_same_packet_shared_across_runs():
     assert a.packet_hash == b.packet_hash == p.packet_hash
 
 
-def test_other_modes_are_stubbed():
+def test_nonbaseline_modes_require_stored_context():
     p = build_packet(claim("structured_ready"), CHUNKS)
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(ValueError):
         run_mode(WorkflowMode.DYNAMIC_ADAPTIVE_WORKFLOW, p, FakeModelClient([]), case_id="CASE-DEV-001", run_id="run-x")
 
 

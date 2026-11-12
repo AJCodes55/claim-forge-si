@@ -15,6 +15,7 @@ Each file traces one piece of work start to finish so anyone (human or AI) can p
 | [F-007](F-007-citation-verification.md) | Phase 2D source citations and support assessments | DONE (local commit only) |
 | [F-008](F-008-evidence-safety.md) | Phase 2E versioned evidence views and scoped shared export | DONE (local commit only) |
 | [F-009](F-009-execution-states.md) | Phase 2F explicit execution states and saved human review gate | DONE (local commit only) |
+| [F-010](F-010-adaptive-choices.md) | Phase 2G shared modes and evidence-dependent choices | DONE (local commit only) |
 | [B-001](B-001-weather-cache-mislabel.md) | Weather cache miss labeled CACHED | DONE |
 
 ## Template

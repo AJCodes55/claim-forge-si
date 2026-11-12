@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS finding_assessments (
   finding_key TEXT NOT NULL, assessment_json TEXT NOT NULL,
   PRIMARY KEY (case_id, run_id, verification_id),
   FOREIGN KEY (case_id, run_id) REFERENCES evidence_runs(case_id, run_id));
+CREATE TABLE IF NOT EXISTS workflow_decisions (
+  case_id TEXT NOT NULL, run_id TEXT NOT NULL, decision_id TEXT NOT NULL, decision_json TEXT NOT NULL,
+  PRIMARY KEY (case_id, run_id, decision_id),
+  FOREIGN KEY (case_id, run_id) REFERENCES evidence_runs(case_id, run_id));
 CREATE INDEX IF NOT EXISTS finding_assessments_by_assertion
   ON finding_assessments(case_id, run_id, finding_key);
 """

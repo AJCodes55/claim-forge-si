@@ -83,7 +83,7 @@ This explicit `adjudicator-shared-evidence-v1` envelope masks result/evidence/as
 
 ## Phase 2F execution states and human review
 
-`workflows.investigation.investigate_case` is the callable baseline service for a saved, VALIDATED intake case. It loads the confirmed invoice, prepares masked-model evidence, claims the expected case version, saves the run/checks, executes the baseline and validates its citations. The result and `AWAITING_REVIEW` state commit atomically. `InvestigationResult.case_version` identifies the INVESTIGATING version; the saved review gate is the next version. State, triage outcome and final human decision remain separate.
+`workflows.investigation.investigate_case` is the callable investigation service for a saved, VALIDATED intake case (baseline by default). It loads the confirmed invoice, prepares masked-model evidence, claims the expected case version, saves the run/checks, executes the baseline and validates its citations. The result and `AWAITING_REVIEW` state commit atomically. `InvestigationResult.case_version` identifies the INVESTIGATING version; the saved review gate is the next version. State, triage outcome and final human decision remain separate.
 
 The baseline CLI now submits intake and delegates to this service. It refuses to overwrite an existing case ID. Use intake amendment APIs and a fresh run ID for a new investigation; already confirmed PDF cases enter through the callable service. Existing private result JSON and shared-export commands keep their formats.
 
@@ -94,4 +94,26 @@ uv run adjudicator review review-action.json
 
 `review-action.json` follows `contracts.schemas.ReviewAction`: case/run ID, current expected case version from `case-state`, unique action ID, reviewer ID, decision and timestamp. Only an explicit human accept or reasoned override enters COMPLETED. REQUEST_MORE_EVIDENCE requires a question and returns to INVESTIGATING without making calls or rewriting the saved result. Identical action replay returns the recorded response; changed payloads and stale new actions are rejected. These commands are a trusted local interface; authentication/UI comes later.
 
-Typed model failures preserve a partial result at review. Unexpected execution failures enter FAILED and propagate the error; completed ledger evidence remains. A newer case version/run prevents late results from changing the case. Full adaptive follow-up execution, budgets, active cancellation and crash recovery remain 2G–2J / Phase 3 work.
+Typed model failures preserve a partial result at review. Unexpected execution failures enter FAILED and propagate the error; completed ledger evidence remains. A newer case version/run prevents late results from changing the case. Global budgets, full outcome/check enforcement, active cancellation, human-review resumption and crash recovery remain 2H–2J / Phase 3 work.
+
+## Phase 2G investigation modes
+
+All modes use `workflows.engine.run_engine` through `run_mode` and the same recommendation, citation validation and persisted human review gate:
+
+| Mode | Access after the shared sealed packet |
+| --- | --- |
+| ONE_PASS_BASELINE | One recommendation call; no additional tools |
+| FIXED_SEQUENCE_CONTROL | One predefined structured incident-weather check, then recommendation |
+| DYNAMIC_ADAPTIVE_WORKFLOW | Same weather core, then finite policy-retrieval or clarification choices from explicit gaps/contradictions |
+
+Use the CLI alias with explicit offline weather for local checks:
+
+```bash
+uv run adjudicator investigate tests/fixtures/contracts/ClaimInput__structured_ready.json --mode DYNAMIC_ADAPTIVE_WORKFLOW --weather-mode REPLAYED --fake-model
+```
+
+`--fake-model` replaces only the model; weather follows `--weather-mode` or the existing WEATHER_MODE setting. The callable service defaults weather to REPLAYED. Each comparison run gets a separate run ID; `run_mode` accepts the same original packet for all three modes. Fixed/dynamic require a saved run, initialized checks and trusted validated ClaimInput for structured weather location/time.
+
+Dynamic rules inspect missing passage questions, inconsistent/incomplete invoice arithmetic and unavailable weather. Semantic-pending UNRESOLVED status alone never triggers another retrieval. Policy queries/check names remain code-defined, every source/version is checked, and cumulative policy context stays within 12 chunks / 18K characters. Retrieval does not establish semantic support. No extra model planning call, tool retry, arbitrary tool arguments or automatic review resumption is introduced.
+
+`storage.decisions.list_decisions` returns immutable case/run-scoped `WorkflowDecision` records with the evidence gap, selected allowlisted action and evidence references. The review-state plan summarizes these choices; masked shared exports add a `decisions` array. Original packets/seals/results remain canonical and private. Fixed/dynamic use a scoped ledger-backed recommendation view, with weather location provenance omitted. Phase 2H still owns global budget enforcement, and Phase 2I owns full required-check/outcome rules.

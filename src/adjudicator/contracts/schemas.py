@@ -65,6 +65,7 @@ class SharedEvidenceExport(Contract):
     result: dict[str, Any]
     evidence: list[dict[str, Any]]
     assessments: list[dict[str, Any]]
+    decisions: list[dict[str, Any]] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
 
 
@@ -282,6 +283,31 @@ class ArithmeticResult(Contract):
 
 CheckName = Literal["ARITHMETIC", "WEATHER", "POLICY_COVERAGE", "POLICY_EXCLUSIONS", "POLICY_DEDUCTIBLE", "POLICY_PERIOD"]
 PolicyCheckName = Literal["POLICY_COVERAGE", "POLICY_EXCLUSIONS", "POLICY_DEDUCTIBLE", "POLICY_PERIOD"]
+
+
+class WorkflowDecision(Contract):
+    """Trusted bounded follow-up selection; never model-authored tool arguments."""
+
+    case_id: Id
+    run_id: Id
+    decision_id: Id
+    action: Literal["RETRIEVE_POLICY", "REQUEST_CLARIFICATION", "NO_FOLLOWUP"]
+    gap: str = Field(min_length=1, max_length=500)
+    check_name: CheckName | None
+    evidence_ids: list[EvidenceId] = Field(default_factory=list)
+    selected_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _allowed_action(self):
+        if not self.gap.strip() or len(self.evidence_ids) != len(set(self.evidence_ids)):
+            raise ValueError("decision requires a nonblank summary and distinct evidence references")
+        if self.action == "RETRIEVE_POLICY" and (self.check_name is None or not self.check_name.startswith("POLICY_")):
+            raise ValueError("policy retrieval requires a trusted policy check")
+        if self.action == "REQUEST_CLARIFICATION" and self.check_name is None:
+            raise ValueError("clarification requires its affected check")
+        if self.action == "NO_FOLLOWUP" and self.check_name is not None:
+            raise ValueError("no-follow-up decision cannot select a check")
+        return self
 
 
 class RequiredCheck(Contract):
