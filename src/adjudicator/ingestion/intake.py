@@ -10,11 +10,12 @@ from pathlib import Path
 
 from adjudicator.contracts.enums import ExecutionState, InputMode
 from adjudicator.contracts.schemas import (
-    ArtifactReference, CaseState, ClaimInput, InvoiceDraft, InvoicePayload, PDFConfirmationRequest, utcnow,
+    ArtifactReference, BudgetCounters, CaseState, ClaimInput, InvoiceDraft, InvoicePayload, PDFConfirmationRequest, utcnow,
 )
 from adjudicator.ingestion.errors import Conflict, ConfirmationRequired, IntakeError, NotFound
 from adjudicator.ingestion.pdf import extract_draft
 from adjudicator.storage.db import transaction
+from adjudicator.workflows.states import transition
 
 AMENDABLE = {ExecutionState.AWAITING_INPUT_CONFIRMATION, ExecutionState.VALIDATED,
              ExecutionState.AWAITING_REVIEW, ExecutionState.COMPLETED, ExecutionState.FAILED}
@@ -66,15 +67,17 @@ def submit_claim(conn: sqlite3.Connection, upload_root: Path, claim: ClaimInput)
         if conn.execute("SELECT 1 FROM cases WHERE case_id = ?", (claim.case_id,)).fetchone():
             raise Conflict("case already exists")
         common = dict(case_id=claim.case_id, source_case_id=claim.case_id, version=1, input_mode=claim.input_mode, updated_at=utcnow())
-        conn.execute("INSERT INTO cases VALUES (?, 1, ?, '{}')", (claim.case_id, claim.model_dump_json()))
+        received = CaseState(**common, execution_state=ExecutionState.RECEIVED)
+        conn.execute("INSERT INTO cases VALUES (?, 1, ?, ?)",
+                     (claim.case_id, claim.model_dump_json(), received.model_dump_json()))
         if claim.input_mode == InputMode.STRUCTURED_ENTRY:
             v = _add_invoice(conn, claim.case_id, claim.invoice, InputMode.STRUCTURED_ENTRY)
-            state = CaseState(**common, execution_state=ExecutionState.VALIDATED, confirmed_invoice_version=v)
+            state = transition(received, ExecutionState.VALIDATED, confirmed_invoice_version=v)
         else:
             draft = extract_draft(upload_root, _artifact(conn, claim.artifact_id, claim.case_id), 1)
             conn.execute("INSERT INTO invoice_drafts VALUES (?,?,?,?)", (claim.case_id, 1, claim.artifact_id, draft.model_dump_json()))
-            state = CaseState(**common, execution_state=ExecutionState.AWAITING_INPUT_CONFIRMATION,
-                              artifact_id=claim.artifact_id, draft_version=1)
+            state = transition(received, ExecutionState.AWAITING_INPUT_CONFIRMATION,
+                               artifact_id=claim.artifact_id, draft_version=1)
         conn.execute("UPDATE cases SET state_json = ? WHERE case_id = ?", (state.model_dump_json(), claim.case_id))
     return state
 
@@ -92,9 +95,11 @@ def redraft(conn: sqlite3.Connection, upload_root: Path, case_id: str, artifact_
         draft_version = (case.draft_version or 0) + 1
         draft = extract_draft(upload_root, _artifact(conn, artifact_id, case_id), draft_version)
         conn.execute("INSERT INTO invoice_drafts VALUES (?,?,?,?)", (case_id, draft_version, artifact_id, draft.model_dump_json()))
-        return _save_state(conn, case.model_copy(update={
-            "version": case.version + 1, "execution_state": ExecutionState.AWAITING_INPUT_CONFIRMATION,
-            "artifact_id": artifact_id, "draft_version": draft_version, "updated_at": utcnow()}), case.version)
+        # A new invoice invalidates the active run snapshot; historical evidence/reviews remain stored.
+        return _save_state(conn, transition(case, ExecutionState.AWAITING_INPUT_CONFIRMATION,
+            version=case.version + 1, artifact_id=artifact_id, draft_version=draft_version, updated_at=utcnow(),
+            confirmed_invoice_version=None, run_id=None, workflow_mode=None, triage_outcome=None,
+            plan=[], required_checks=[], evidence_ids=[], counters=BudgetCounters(), stop_reason=None), case.version)
 
 
 def amend_structured_invoice(conn: sqlite3.Connection, case_id: str, invoice: InvoicePayload, expected_case_version: int) -> CaseState:
@@ -108,9 +113,10 @@ def amend_structured_invoice(conn: sqlite3.Connection, case_id: str, invoice: In
         if case.version != expected_case_version:
             raise Conflict("stale case version")
         v = _add_invoice(conn, case_id, invoice, InputMode.STRUCTURED_ENTRY)
-        return _save_state(conn, case.model_copy(update={
-            "version": case.version + 1, "execution_state": ExecutionState.VALIDATED,
-            "confirmed_invoice_version": v, "updated_at": utcnow()}), case.version)
+        return _save_state(conn, transition(case, ExecutionState.VALIDATED,
+            version=case.version + 1, confirmed_invoice_version=v, updated_at=utcnow(),
+            run_id=None, workflow_mode=None, triage_outcome=None, plan=[], required_checks=[],
+            evidence_ids=[], counters=BudgetCounters(), stop_reason=None), case.version)
 
 
 def confirm_invoice(conn: sqlite3.Connection, req: PDFConfirmationRequest) -> CaseState:
@@ -135,9 +141,8 @@ def confirm_invoice(conn: sqlite3.Connection, req: PDFConfirmationRequest) -> Ca
             raise IntakeError("discrepancy_note is required when the extraction had gaps or values were edited")
         v = _add_invoice(conn, req.case_id, req.confirmed_invoice, InputMode.PDF_UPLOAD, artifact_id=req.artifact_id,
                          draft_version=req.draft_version, note=req.discrepancy_note, action_id=req.action_id)
-        new = _save_state(conn, case.model_copy(update={
-            "version": case.version + 1, "execution_state": ExecutionState.VALIDATED,
-            "confirmed_invoice_version": v, "updated_at": utcnow()}), case.version)
+        new = _save_state(conn, transition(case, ExecutionState.VALIDATED,
+            version=case.version + 1, confirmed_invoice_version=v, updated_at=utcnow()), case.version)
         conn.execute("INSERT INTO actions VALUES (?,?,?,?)", (req.case_id, req.action_id, request_hash, new.model_dump_json()))
     return new
 

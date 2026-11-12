@@ -80,3 +80,18 @@ uv run adjudicator export-evidence --case-id <case-id> --run-id <run-id> > share
 ```
 
 This explicit `adjudicator-shared-evidence-v1` envelope masks result/evidence/assessment prose, omits private masking metadata and precise weather locations, and records masking/extraction versions. `source_packet_hash` identifies the private source; it does not seal the transformed contents. Fixed policy identity, chunk/page references and arithmetic remain usable. Policy excerpts are still private educational material; this command does not authorize publication.
+
+## Phase 2F execution states and human review
+
+`workflows.investigation.investigate_case` is the callable baseline service for a saved, VALIDATED intake case. It loads the confirmed invoice, prepares masked-model evidence, claims the expected case version, saves the run/checks, executes the baseline and validates its citations. The result and `AWAITING_REVIEW` state commit atomically. `InvestigationResult.case_version` identifies the INVESTIGATING version; the saved review gate is the next version. State, triage outcome and final human decision remain separate.
+
+The baseline CLI now submits intake and delegates to this service. It refuses to overwrite an existing case ID. Use intake amendment APIs and a fresh run ID for a new investigation; already confirmed PDF cases enter through the callable service. Existing private result JSON and shared-export commands keep their formats.
+
+```bash
+uv run adjudicator case-state --case-id <case-id>
+uv run adjudicator review review-action.json
+```
+
+`review-action.json` follows `contracts.schemas.ReviewAction`: case/run ID, current expected case version from `case-state`, unique action ID, reviewer ID, decision and timestamp. Only an explicit human accept or reasoned override enters COMPLETED. REQUEST_MORE_EVIDENCE requires a question and returns to INVESTIGATING without making calls or rewriting the saved result. Identical action replay returns the recorded response; changed payloads and stale new actions are rejected. These commands are a trusted local interface; authentication/UI comes later.
+
+Typed model failures preserve a partial result at review. Unexpected execution failures enter FAILED and propagate the error; completed ledger evidence remains. A newer case version/run prevents late results from changing the case. Full adaptive follow-up execution, budgets, active cancellation and crash recovery remain 2G–2J / Phase 3 work.

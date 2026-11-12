@@ -6,6 +6,7 @@ from contextlib import closing
 from pathlib import Path
 
 from adjudicator import cli
+from adjudicator.workflows import investigation
 from adjudicator.contracts.schemas import ClaimInput, EvidencePacket, InvestigationResult
 from adjudicator.settings import Settings
 from adjudicator.workflows.baseline import build_packet, verify_seal
@@ -24,13 +25,13 @@ def configure(monkeypatch, tmp_path, manifest=None):
 def test_baseline_default_retrieves_real_policy_and_saves_result(monkeypatch, tmp_path, capsys):
     configure(monkeypatch, tmp_path)
     packets = []
-    original = cli.run_mode
+    original = investigation.run_mode
 
     def run(mode, packet, client, **kwargs):
         packets.append(packet)
         return original(mode, packet, client, **kwargs)
 
-    monkeypatch.setattr(cli, "run_mode", run)
+    monkeypatch.setattr(investigation, "run_mode", run)
     assert cli.main(["baseline", str(CLAIM), "--fake-model"]) == 0
     result = InvestigationResult.model_validate_json(capsys.readouterr().out)
     packet = packets[0]
@@ -108,7 +109,7 @@ def test_cli_saved_evidence_and_findings_resolve_after_restart(monkeypatch, tmp_
     from adjudicator.storage.ledger import get_evidence, list_evidence, load_packet, load_result
 
     configure(monkeypatch, tmp_path)
-    original = cli.run_mode
+    original = investigation.run_mode
 
     def with_finding(*args, **kwargs):
         result = original(*args, **kwargs)
@@ -116,7 +117,7 @@ def test_cli_saved_evidence_and_findings_resolve_after_restart(monkeypatch, tmp_
             finding_id="arith-1", category="ARITHMETIC",
             summary="Synthetic invoice mismatch", evidence_ids=["ev_arith"]) ]})
 
-    monkeypatch.setattr(cli, "run_mode", with_finding)
+    monkeypatch.setattr(investigation, "run_mode", with_finding)
     assert cli.main(["baseline", str(CLAIM), "--fake-model"]) == 0
     exported = InvestigationResult.model_validate_json(capsys.readouterr().out)
     scope = {"case_id": exported.case_id, "run_id": exported.run_id}
@@ -185,7 +186,7 @@ def test_cli_initializes_question_records_and_required_checks_before_model(monke
     from adjudicator.storage.db import connect
 
     configure(monkeypatch, tmp_path)
-    original = cli.run_mode
+    original = investigation.run_mode
     seen = []
 
     def run(mode, packet, client, **kwargs):
@@ -198,7 +199,7 @@ def test_cli_initializes_question_records_and_required_checks_before_model(monke
         assert all("selections" not in e.payload.get("provenance", {}) for e in packet.evidence)
         return original(mode, packet, client, **kwargs)
 
-    monkeypatch.setattr(cli, "run_mode", run)
+    monkeypatch.setattr(investigation, "run_mode", run)
     assert cli.main(["baseline", str(CLAIM), "--fake-model"]) == 0
     result = InvestigationResult.model_validate_json(capsys.readouterr().out)
     checks = {r.check.name: r for r in seen}
@@ -227,3 +228,25 @@ def test_retrieval_gap_remains_visible_without_adding_model_calls():
     assert result.triage_outcome == "NEEDS_INFORMATION"
     assert any("policy-period passage" in issue for issue in result.unresolved_issues)
     assert len(client.calls) == 1
+
+
+def test_cli_baseline_waits_for_explicit_human_review(monkeypatch, tmp_path, capsys):
+    from adjudicator.contracts.schemas import ReviewAction, utcnow
+    configure(monkeypatch, tmp_path)
+    assert cli.main(['baseline', str(CLAIM), '--chunks', str(ROOT/'tests/fixtures/policy_chunks_synthetic.json'), '--fake-model']) == 0
+    result = InvestigationResult.model_validate_json(capsys.readouterr().out)
+    assert cli.main(['case-state', '--case-id', result.case_id]) == 0
+    case = json.loads(capsys.readouterr().out)
+    assert case['execution_state'] == 'AWAITING_REVIEW'
+    req = ReviewAction(action_id='cli-human-review', case_id=result.case_id, run_id=result.run_id,
+        expected_case_version=case['version'], reviewer_id='synthetic-reviewer',
+        decision='ACCEPT_RECOMMENDATION', submitted_at=utcnow())
+    path = tmp_path/'review.json'
+    path.write_text(req.model_dump_json())
+    assert cli.main(['review', str(path)]) == 0
+    assert json.loads(capsys.readouterr().out)['execution_state'] == 'COMPLETED'
+    assert cli.main(['review', str(path)]) == 0
+    assert json.loads(capsys.readouterr().out)['review_history'][-1]['action_id'] == req.action_id
+    # Existing cases cannot be silently overwritten by a second baseline invocation.
+    assert cli.main(['baseline', str(CLAIM), '--chunks', str(ROOT/'tests/fixtures/policy_chunks_synthetic.json'), '--fake-model']) == 2
+    assert 'case already exists' in capsys.readouterr().err

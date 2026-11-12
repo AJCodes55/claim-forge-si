@@ -162,13 +162,18 @@ def _validate_result(conn, result: InvestigationResult) -> None:
 def save_result(conn: sqlite3.Connection, result: InvestigationResult) -> InvestigationResult:
     result = InvestigationResult.model_validate(result.model_dump())
     with transaction(conn):
-        _validate_result(conn, result)
-        prior = _run(conn, result.case_id, result.run_id)[4]
-        if prior is not None and prior != _canonical(result):
-            raise LedgerConflict('a different result is already saved for this run')
-        conn.execute('UPDATE evidence_runs SET result_json=? WHERE case_id=? AND run_id=?',
-                     (_canonical(result), result.case_id, result.run_id))
+        _save_result(conn, result)
     return result
+
+
+def _save_result(conn, result: InvestigationResult) -> None:
+    """Caller owns the transaction, allowing the case review gate to commit with its result."""
+    _validate_result(conn, result)
+    prior = _run(conn, result.case_id, result.run_id)[4]
+    if prior is not None and prior != _canonical(result):
+        raise LedgerConflict('a different result is already saved for this run')
+    conn.execute('UPDATE evidence_runs SET result_json=? WHERE case_id=? AND run_id=?',
+                 (_canonical(result), result.case_id, result.run_id))
 
 
 def load_result(conn: sqlite3.Connection, *, case_id: str, run_id: str) -> InvestigationResult:

@@ -25,7 +25,9 @@ Local prototype that triages wind-related roof-damage claims into READY_FOR_REVI
 | `verification/policy.py` | Actual-source citation locations and optional bounded semantic assessment | Done (2D); model judgments remain fallible |
 | `verification/service.py`, `storage/assessments.py` | Persist scoped assessment audits; remove unverified policy conclusions from final results | Done (2D) |
 | `security/evidence.py`, `storage/exports.py` | Versioned bounded model views and explicit scoped shared export; private sources preserved | Done (2E); synthetic only |
-| adaptive workflow (planned) | Execution states, budgets, follow-up choices | Phase 2F–2J |
+| `workflows/states.py` | Explicit trusted transition allowlist reused by intake and investigation | Done (2F) |
+| `workflows/investigation.py` | Confirmed-input baseline service, atomic persisted review gate and explicit human review | Done (2F); follow-up execution remains later |
+| adaptive workflow (planned) | Shared modes, budgets, evidence-dependent choices | Phase 2G–2J |
 | sanitizer, recovery, tracing (planned) | Full PII detection, resumable state, observability | Phase 3 |
 | UI + eval harness (planned) | Application boundary, review screens, comparative evaluation | Phase 4–5 |
 
@@ -67,3 +69,9 @@ flowchart LR
 ## Evidence privacy boundary (Phase 2E)
 
 Separate `EvidenceMaskingMetadata` and `SharedEvidenceExport` contracts preserve existing packet/result serialization. Private reconstruction metadata lives only in the sealed preparation audit; model/export projections omit it. Canonical ledger records and quotes remain original. Outbound baseline and optional verifier evidence use stable per-packet placeholders. Unique masked quote spans resolve back to the cited original before location checks; ambiguous/fabricated tokens fail closed. Legacy packets still load and verify seals but need fresh preparation before dispatch/export. Bounded configured identifiers and contact patterns do not provide production privacy guarantees; full Phase 3 detection remains required.
+
+## Execution lifecycle (Phase 2F)
+
+The existing `cases.state_json` is authoritative; no competing execution table or new contract fields were added. `workflows.states.transition` validates a fresh state against the eight-state allowlist. Intake creates RECEIVED inside its submission transaction, then VALIDATED or AWAITING_INPUT_CONFIRMATION. Amendments clear obsolete active run snapshots while retaining invoice/review history and immutable ledger records.
+
+The callable investigation service takes a case/run and expected case version, resolves confirmed input, prepares a packet, then claims INVESTIGATING with optimistic version checks. External calls never hold a database transaction. The trusted result is saved with AWAITING_REVIEW in one transaction only while the same run/version still owns the case. Human `review_case` actions alone complete/override or request follow-up, using the existing idempotent actions store. The old recommendation remains immutable. Request-more-evidence records the transition/question; adaptive execution and durable worker recovery remain later work.

@@ -271,6 +271,8 @@ Provide a retrieval entry point, page/chunk mapping, evidence contract, test que
 
 ### 2F Implement explicit execution states
 
+Implemented 2026-11-12: confirmed-input baseline service, explicit transitions, atomic saved review gate and local human actions; 501 offline tests pass. See `docs/work/F-009-execution-states.md`. Follow-up execution and crash recovery remain later phases.
+
 Use RECEIVED, AWAITING_INPUT_CONFIRMATION, VALIDATED, INVESTIGATING, AWAITING_REVIEW, COMPLETED, FAILED and CANCELLED. Keep triage outcome separate from execution state. Write allowed transitions in application code. Initially deliver the shortest path: sanitized input, policy evidence, tools, validated recommendation and saved review gate; durable restart behavior is completed in Phase 3.
 
 ### 2G Make follow-up choices evidence dependent
