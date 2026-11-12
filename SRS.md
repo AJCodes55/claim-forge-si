@@ -62,7 +62,7 @@ A normal case returns a policy excerpt with a resolvable page reference, an inde
 
 FR07  Create a structured plan naming the required checks. The model may select permitted follow-up tools when evidence is missing or contradictory. Record the reason and resulting evidence for each follow-up. A fixed sequence with no evidence-dependent choice does not satisfy bounded investigation.
 
-FR08  Enforce limits in application code. Proposed defaults: at most 2 replans, 8 tool attempts including preparation/retries, 120 seconds of active work, and a configured 12,000-token allowance per claim. Enforce token reservations when supported; report accounting uncertainty when endpoint capabilities prevent a demonstrated hard ceiling. Respect course quotas and service limits. Human waiting time is excluded. Exhaustion saves partial findings and routes to human review.
+FR08  Enforce limits in application code. Proposed defaults: at most 2 replans, 8 tool attempts including preparation/retries, 120 seconds of active work, and a configured 36,000-token allowance per claim (raised from 12,000 after live measurement; DECISIONS D-041). Enforce token reservations when supported; report accounting uncertainty when endpoint capabilities prevent a demonstrated hard ceiling. Respect course quotas and service limits. Human waiting time is excluded. Exhaustion saves partial findings and routes to human review.
 
 FR09  Validate the final output against its schema and check arithmetic/citation references before displaying a recommendation. Missing or contradictory evidence must remain visible. Unsupported policy conclusions must be removed or marked unresolved; a model self-check alone is insufficient.
 

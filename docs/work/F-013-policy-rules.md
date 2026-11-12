@@ -57,6 +57,15 @@ Recommendation and checker `MAX_OUTPUT_TOKENS` 4,000/2,000 → 8,000 (D-040). Sa
 - Outcomes: 7 of 12 match labels, all from code rules again.
 - **Consequence:** at the default MAX_TOKENS 12,000, one recommendation call (~8,350 + up to 8,000) now always reports over the limit, so default live runs end BUDGET_TOKENS_EXHAUSTED with a partial result. Raising MAX_TOKENS (≥ 36,000 covers 11 of 12 here) is a team decision.
 
+## Live pass 3: MAX_TOKENS 36,000, citation binding, prompt baseline-v6 (2026-11-12)
+Changes (D-041): MAX_TOKENS default 36,000; a bound citation's passage is added to the finding's `evidence_ids` (a failed quote is not); prompt states the quote rules. Output: `var/token-fit-20261112-165248/`.
+- 26 calls, 342,184 tokens, no transport errors. 13 of 26 calls still used the full 8,000 cap on reasoning.
+- Valid final replies 7 of 12 (pass 2: 6). Fit: 36k 11 of 12 (DEV-005 needs 36,449), 48k 12 of 12. All cases under 120 s, but DEV-009/011 took 109–116 s.
+- Citation errors fell to 1 missing-reference + 2 inexact-quote. The checker ran 7 times (pass 2: 2): 1 SUPPORTED (DEV-006 coverage → POLICY_COVERAGE SATISFIED, the first live satisfied semantic check), 6 UNKNOWN.
+- Why UNKNOWN: (a) coverage judgments asked whether exclusions apply, which is a separate check (C4); (b) the checker does not see the declarations, so period/deductible findings stay UNKNOWN; (c) it was also called for ARITHMETIC/INFO_GAP/INCONSISTENCY findings that cited policy text, which spends calls on findings no check uses.
+- The model made no NO_EXCLUSION findings, so POLICY_EXCLUSIONS never completed and no case reached READY. Outcomes 7 of 12 match labels, again from code rules.
+
 ## Pick-up notes
+- Candidate next fixes (not done): tell the checker to judge only the cited assertion (coverage ≠ exclusions); run it only for COVERAGE/NO_EXCLUSION/EXCLUSION; prompt the recommender to always make one NO_EXCLUSION or EXCLUSION finding; consider `reasoning_effort` low.
 - Token budget risk: the 12,000 allowance counts input tokens. A live recommendation plus two checker calls with full sections may not fit, so READY may stay unreachable live at the default. Measure on dev cases before the freeze; changing MAX_TOKENS is a team decision.
 - Declarations cannot be amended after submission.

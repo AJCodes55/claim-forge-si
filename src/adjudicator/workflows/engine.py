@@ -171,7 +171,7 @@ def _dynamic(conn, packet, index, weather_entry, weather_usable, scope, budget):
 def run_engine(mode: WorkflowMode, packet: EvidencePacket, client: ModelClient, *, case_id: str, run_id: str,
                conn: sqlite3.Connection | None = None, claim: ClaimInput | None = None, index: PolicyIndex | None = None,
                weather_mode: ProvenanceMode = ProvenanceMode.REPLAYED, max_active_seconds: int = 120,
-               max_tokens: int = 12000, max_replans: int = 2, max_tool_attempts: int = 8,
+               max_tokens: int = 36000, max_replans: int = 2, max_tool_attempts: int = 8,
                budget: RunBudget | None = None) -> InvestigationResult:
     """Reserve the same shared limits before any mode-specific operation or recommendation."""
     mode = WorkflowMode(mode)

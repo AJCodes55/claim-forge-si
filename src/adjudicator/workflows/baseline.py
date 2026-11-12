@@ -20,7 +20,7 @@ from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.security.evidence import MASKING_VERSION, EvidenceMasker, make_masking_metadata, masker_for_packet
 from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 
-PROMPT_VERSION = "baseline-v5"
+PROMPT_VERSION = "baseline-v6"
 # shortcut: no PII scanner yet (Phase 3); only synthetic, pre-sanitized fixtures may be run.
 SANITIZER_VERSION = MASKING_VERSION
 MAX_OUTPUT_TOKENS = 8000  # gpt-5-nano spent all of 4000 on hidden reasoning in 20/23 live calls (F-013)
@@ -39,7 +39,14 @@ Policy finding categories:
 - EXCLUSION: the claim facts themselves state an excluded cause (for example long-term leaking, neglect or faulty workmanship); quote that fact in the summary.
 - NO_EXCLUSION: no exclusion is indicated by the claim facts; cite each exclusion clause you checked, including wear and tear, neglect and faulty workmanship.
 The application checks arithmetic, the policy period and the deductible amount from declarations; do not make policy findings for them.
-For policy assertions, propose citations using only evidence_id and an exact displayed excerpt, preserving masking placeholders. The application resolves source spans. Do not propose source identity or verification fields.
+For policy assertions, propose citations using only evidence_id and excerpt. The application resolves source spans. Do not propose source identity or verification fields.
+Citation rules (a citation that breaks any rule is discarded):
+- Every COVERAGE, EXCLUSION, NO_EXCLUSION or DEDUCTIBLE finding needs at least one citation.
+- The excerpt is copied character for character from payload.text of that same evidence_id: one continuous span of 20 to 300 characters.
+- Do not paraphrase, shorten with "...", fix spelling, change capitalization or quote marks, or join text from two places.
+- Choose a span that appears only once in that text; a whole clause or sentence usually does.
+- Keep masking placeholders exactly as displayed.
+- Also list each cited evidence_id in the finding's evidence_ids.
 Reply with one JSON object and nothing else:
 {"proposed_outcome": "<outcome>", "findings": [{"category": "COVERAGE|EXCLUSION|NO_EXCLUSION|DEDUCTIBLE|ARITHMETIC|WEATHER|INCONSISTENCY|INFO_GAP", "summary": "<=600 chars", "evidence_ids": ["ev_..."], "citations": [{"evidence_id": "ev_...", "excerpt": "exact policy quote"}]}], "unresolved_issues": ["..."]}"""
 
@@ -167,7 +174,8 @@ def _finding(proposal: ModelFinding, finding_id: str, packet: EvidencePacket, er
     citations = []
     for citation in proposal.citations:
         entry = entries.get(citation.evidence_id)
-        if entry is None or entry.kind != "POLICY_EXCERPT" or citation.evidence_id not in proposal.evidence_ids:
+        # A cited ID missing from evidence_ids is added below once its quote binds (F-013 live pass 2).
+        if entry is None or entry.kind != "POLICY_EXCERPT":
             errors.append(f"finding {finding_id}: citation does not reference its policy evidence")
             continue
         # Restore only a uniquely matched span of this cited source, never model-authored prose.
@@ -181,12 +189,13 @@ def _finding(proposal: ModelFinding, finding_id: str, packet: EvidencePacket, er
             errors.append(f"finding {finding_id}: citation does not uniquely match its masked source")
             continue
         citations.append(bound)
+    evidence_ids = list(dict.fromkeys([*proposal.evidence_ids, *(c.evidence_id for c in citations)]))
     return Finding(finding_id=finding_id, category=proposal.category, summary=proposal.summary,
-                   evidence_ids=proposal.evidence_ids, citations=citations)
+                   evidence_ids=evidence_ids, citations=citations)
 
 
 def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, run_id: str,
-                 max_active_seconds: int = 120, max_tokens: int = 12000,
+                 max_active_seconds: int = 120, max_tokens: int = 36000,
                  budget: RunBudget | None = None) -> InvestigationResult:
     """Baseline sees only the original sealed preparation, regardless of later ledger entries."""
     return run_recommendation(packet, client, case_id=case_id, run_id=run_id,
@@ -217,7 +226,7 @@ def _model_payload(entry: EvidenceEntry) -> dict:
 def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: str, run_id: str,
                        workflow_mode: WorkflowMode, evidence: list[EvidenceEntry],
                        questions: list[PolicyQuestionResult] | None = None,
-                       max_active_seconds: int = 120, max_tokens: int = 12000,
+                       max_active_seconds: int = 120, max_tokens: int = 36000,
                        budget: RunBudget | None = None) -> InvestigationResult:
     """Common masked recommendation over trusted scoped evidence; source packet remains the lineage seal."""
     # The verifier depends on these seal helpers; import classification after module initialization.

@@ -43,7 +43,7 @@ def test_live_settings_name_missing_vars_without_values(monkeypatch):
 def test_settings_defaults():
     s = Settings(_env_file=None)
     assert s.upload_max_bytes == 10 * 1024 * 1024
-    assert (s.max_replans, s.max_tool_attempts, s.max_active_seconds, s.max_tokens) == (2, 8, 120, 12000)
+    assert (s.max_replans, s.max_tool_attempts, s.max_active_seconds, s.max_tokens) == (2, 8, 120, 36000)
     Settings(_env_file=None, app_profile="test").require_live_model()  # test profile needs no credentials
     with pytest.raises(ValidationError):
         Settings(_env_file=None, weather_mode="SOMETIMES")

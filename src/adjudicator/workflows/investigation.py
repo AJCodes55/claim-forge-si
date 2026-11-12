@@ -76,7 +76,7 @@ def _fail_owned(conn, started):
 def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, expected_case_version: int,
                      client_factory: Callable[[], ModelClient], index: PolicyIndex | None = None,
                      chunks: list[PolicyChunk] | None = None, max_active_seconds: int = 120,
-                     max_tokens: int = 12000, max_replans: int = 2, max_tool_attempts: int = 8, workflow_mode: WorkflowMode = WorkflowMode.ONE_PASS_BASELINE,
+                     max_tokens: int = 36000, max_replans: int = 2, max_tool_attempts: int = 8, workflow_mode: WorkflowMode = WorkflowMode.ONE_PASS_BASELINE,
                      weather_mode: ProvenanceMode = ProvenanceMode.REPLAYED) -> InvestigationResult:
     """Run one explicit investigation mode; completed recommendations always wait for human review."""
     workflow_mode, weather_mode = WorkflowMode(workflow_mode), ProvenanceMode(weather_mode)

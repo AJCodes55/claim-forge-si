@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     max_replans: int = Field(2, ge=0)
     max_tool_attempts: int = Field(8, ge=1)
     max_active_seconds: int = Field(120, ge=1)
-    max_tokens: int = Field(12000, ge=1)
+    max_tokens: int = Field(36000, ge=1)  # D-041: measured live runs use 12-33k (F-013)
     upload_max_mb: int = Field(10, ge=1)
 
     @property

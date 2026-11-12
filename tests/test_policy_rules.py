@@ -122,3 +122,21 @@ def test_declarations_are_validated_and_bound_to_their_case(tmp_path):
     with pytest.raises(IntakeError):
         submit_claim(connect(tmp_path / 'x.sqlite3'), tmp_path / 'up', CLAIM,
                      declarations().model_copy(update={'case_id': 'OTHER-CASE'}))
+def test_cited_passage_is_added_to_evidence_ids_only_when_its_quote_binds(tmp_path, monkeypatch, index):
+    coverage, exclusions = full_findings(index)
+    coverage = {**coverage, 'evidence_ids': ['ev_arith']}  # model forgot the cited passage
+    bad_quote = {**exclusions, 'evidence_ids': ['ev_arith'],
+                 'citations': [{**exclusions['citations'][0], 'excerpt': 'paraphrased text that is not in the policy'}]}
+    result, _, checks, _ = run(tmp_path, monkeypatch, index, [recommendation(coverage, bad_quote), judgment(), judgment()])
+    bound = coverage['citations'][0]['evidence_id']
+    assert checks['POLICY_COVERAGE'].status == 'SATISFIED'
+    kept = next(f for f in result.findings if f.category == 'COVERAGE')
+    assert kept.evidence_ids == ['ev_arith', bound]
+    assert not any(f.category == 'NO_EXCLUSION' for f in result.findings)
+    assert any('does not uniquely match' in e for e in result.validation_errors)
+def test_citation_to_non_policy_evidence_is_still_rejected(tmp_path, monkeypatch, index):
+    coverage, _ = full_findings(index)
+    forged = {**coverage, 'citations': [{'evidence_id': 'ev_decl', 'excerpt': 'policy_period_start declared'}]}
+    result, client, checks, _ = run(tmp_path, monkeypatch, index, [recommendation(forged), judgment()])
+    assert checks['POLICY_COVERAGE'].status == 'UNRESOLVED'
+    assert any('does not reference its policy evidence' in e for e in result.validation_errors)

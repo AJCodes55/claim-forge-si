@@ -23,7 +23,7 @@ class BudgetExceeded(Exception):
 class RunBudget:
     """Reserve before dispatch; publish fresh counters without changing lifecycle versions."""
     def __init__(self, *, max_replans: int = 2, max_tool_attempts: int = 8,
-                 max_active_seconds: float = 120, max_tokens: int = 12000,
+                 max_active_seconds: float = 120, max_tokens: int = 36000,
                  counters: BudgetCounters | None = None,
                  on_change: Callable[[BudgetCounters], None] | None = None,
                  clock: Callable[[], float] = time.monotonic):
