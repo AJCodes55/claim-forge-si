@@ -1,0 +1,16 @@
+{
+  "format": "adjudicator-shared-evidence-v1",
+  "masking_version": "evidence-view-v1-synthetic-only",
+  "extraction_version": "fixture-v1",
+  "source_packet_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "policy_id": "policy-synthetic",
+  "policy_version": "v1",
+  "result": {
+    "case_id": "[CLAIM_ID_123456789abc]"
+  },
+  "evidence": [],
+  "assessments": [],
+  "limitations": [
+    "Synthetic example only."
+  ]
+}

@@ -18,10 +18,11 @@ from adjudicator.contracts.schemas import (
 )
 from adjudicator.llm.client import ModelClient
 from adjudicator.tools.arithmetic import check_invoice
+from adjudicator.security.evidence import MASKING_VERSION, EvidenceMasker, make_masking_metadata, masker_for_packet
 
-PROMPT_VERSION = "baseline-v3"
+PROMPT_VERSION = "baseline-v4"
 # shortcut: no PII scanner yet (Phase 3); only synthetic, pre-sanitized fixtures may be run.
-SANITIZER_VERSION = "phase1-none-synthetic-fixtures-only"
+SANITIZER_VERSION = MASKING_VERSION
 MAX_OUTPUT_TOKENS = 4000  # gpt-5-nano spends part of this on hidden reasoning tokens
 MATERIAL_USD = Decimal("1.00")  # docs/labeling_guidelines.md M1
 
@@ -33,7 +34,7 @@ Outcomes:
 - FLAGGED_FOR_INVESTIGATION: a specific, evidence-supported inconsistency. Not a fraud finding.
 Missing weather evidence alone never implies fraud. Cite only evidence_id values that appear in the evidence.
 Keep recorded policy retrieval gaps unresolved; do not fill them from general insurance knowledge.
-For policy assertions, propose citations using only evidence_id and an exact source excerpt. Do not propose source identity or verification fields.
+For policy assertions, propose citations using only evidence_id and an exact displayed excerpt, preserving masking placeholders. The application resolves source spans. Do not propose source identity or verification fields.
 Reply with one JSON object and nothing else:
 {"proposed_outcome": "<outcome>", "findings": [{"category": "COVERAGE|EXCLUSION|DEDUCTIBLE|ARITHMETIC|WEATHER|INCONSISTENCY|INFO_GAP", "summary": "<=600 chars", "evidence_ids": ["ev_..."], "citations": [{"evidence_id": "ev_...", "excerpt": "exact policy quote"}]}], "unresolved_issues": ["..."]}"""
 
@@ -61,7 +62,8 @@ def verify_seal(packet: EvidencePacket) -> None:
 
 
 def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: InvoicePayload | None = None,
-                 *, policy_provenance: dict | None = None) -> EvidencePacket:
+                 *, policy_provenance: dict | None = None,
+                 masking_identifiers: dict[str, list[str]] | None = None) -> EvidencePacket:
     """Shared preparation: confirmed invoice arithmetic + fixed initial policy excerpts. No weather.
 
     PDF cases pass the confirmed invoice from ingestion.intake.investigation_inputs.
@@ -86,9 +88,11 @@ def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: I
         return ToolResult(tool_name=name, attempt_id=f"att_prep_{name}", status=status, evidence_id=eid, data=data,
                           provenance=provenance or {}, error=error, started_at=now, completed_at=now, latency_ms=0)
 
-    provenance = policy_provenance if policy_provenance is not None else {"method": "explicit supplied chunks; source not verified"}
+    provenance = {**(policy_provenance if policy_provenance is not None else
+                     {"method": "explicit supplied chunks; source not verified"}),
+                  "masking": make_masking_metadata(masking_identifiers)}
     # The full query audit belongs in the sealed attempt, not duplicated in every model-visible excerpt.
-    excerpt_provenance = {key: value for key, value in provenance.items() if key != "selections"}
+    excerpt_provenance = {key: value for key, value in provenance.items() if key not in {"selections", "masking"}}
     evidence = [entry("ev_arith", "DERIVED_ARITHMETIC", "tools.arithmetic", "invoice reconciliation",
                       arithmetic.model_dump(mode="json"), arithmetic.limitations)]
     for c in policy_chunks:
@@ -132,7 +136,8 @@ def decide_outcome(arithmetic: ArithmeticResult, unresolved: list[str]) -> Triag
     return TriageOutcome.READY_FOR_REVIEW
 
 
-def _finding(proposal: ModelFinding, finding_id: str, packet: EvidencePacket, errors: list[str]) -> Finding:
+def _finding(proposal: ModelFinding, finding_id: str, packet: EvidencePacket, errors: list[str],
+             masker: EvidenceMasker) -> Finding:
     entries = {e.evidence_id: e for e in packet.evidence}
     citations = []
     for citation in proposal.citations:
@@ -140,10 +145,17 @@ def _finding(proposal: ModelFinding, finding_id: str, packet: EvidencePacket, er
         if entry is None or entry.kind != "POLICY_EXCERPT" or citation.evidence_id not in proposal.evidence_ids:
             errors.append(f"finding {finding_id}: citation does not reference its policy evidence")
             continue
-        citations.append(PolicyCitation(
-            evidence_id=entry.evidence_id, policy_id=packet.policy_id, policy_version=packet.policy_version,
-            page_number=entry.payload["page_number"], section=entry.payload.get("section"),
-            chunk_id=entry.payload["chunk_id"], excerpt=citation.excerpt))
+        # Restore only a uniquely matched span of this cited source, never model-authored prose.
+        try:
+            excerpt = masker.resolve_quote(citation.excerpt, entry.payload["text"])
+            bound = PolicyCitation(
+                evidence_id=entry.evidence_id, policy_id=packet.policy_id, policy_version=packet.policy_version,
+                page_number=entry.payload["page_number"], section=entry.payload.get("section"),
+                chunk_id=entry.payload["chunk_id"], excerpt=excerpt)
+        except ValueError:
+            errors.append(f"finding {finding_id}: citation does not uniquely match its masked source")
+            continue
+        citations.append(bound)
     return Finding(finding_id=finding_id, category=proposal.category, summary=proposal.summary,
                    evidence_ids=proposal.evidence_ids, citations=citations)
 
@@ -154,17 +166,22 @@ def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, r
     from adjudicator.verification.policy import is_policy_finding
 
     verify_seal(packet)
+    masker = masker_for_packet(packet, extra_identifiers={"CLAIM_ID": [case_id]})
     questions = [PolicyQuestionResult.model_validate(selection)
                  for attempt in packet.tool_attempts if attempt.tool_name == "policy_retrieval"
                  for selection in attempt.provenance.get("selections", [])]
     t0 = time.monotonic()
     ids = {e.evidence_id for e in packet.evidence}
-    user = "<evidence>\n" + json.dumps({
+    # References must remain usable in the model proposal contract; ambiguous privacy collisions fail closed.
+    if any(masker.mask_text(eid) != eid for eid in ids):
+        raise ValueError("Evidence masking identifiers conflict with evidence references")
+    user = "<evidence>\n" + json.dumps(masker.project({
+        "masking_version": MASKING_VERSION,
         "claim": packet.claim_view,
         "evidence": [{"evidence_id": e.evidence_id, "kind": e.kind, "payload": e.payload} for e in packet.evidence],
         "policy_retrieval_gaps": [{"check": q.check_name, "query": q.query, "gap": q.gap}
                                   for q in questions if q.gap],
-    }, indent=1) + "\n</evidence>"
+    }), indent=1) + "\n</evidence>"
     reserved = min(MAX_OUTPUT_TOKENS, max_tokens)
     reply = client.complete(SYSTEM_PROMPT, user, max_output_tokens=reserved, deadline_s=max_active_seconds)
 
@@ -194,7 +211,7 @@ def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, r
             if unknown:
                 errors.append(f"finding {i} dropped: cites evidence not in this packet: {unknown}")
                 continue
-            finding = _finding(f, f"f{i}", packet, errors)
+            finding = _finding(f, f"f{i}", packet, errors, masker)
             findings.append(finding)
             if is_policy_finding(finding, packet.evidence):
                 unresolved.append(f"finding {finding.finding_id}: policy support requires verification")

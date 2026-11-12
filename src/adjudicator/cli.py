@@ -19,6 +19,7 @@ from adjudicator.retrieval.questions import retrieve_questions
 from adjudicator.settings import ConfigError, Settings
 from adjudicator.storage.db import connect
 from adjudicator.storage.checks import initialize_checks
+from adjudicator.storage.exports import export_evidence
 from adjudicator.storage.ledger import create_run, save_result
 from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.tools.weather import fetch_wind
@@ -49,6 +50,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("claim", type=Path)
     b.add_argument("--chunks", type=Path, help="explicit fixture override: JSON list of PolicyChunk; default retrieves the pinned policy")
     b.add_argument("--fake-model", action="store_true", help="offline canned reply; output is labeled fake-model")
+    e = sub.add_parser("export-evidence", help="emit a masked shared view of one stored case/run")
+    e.add_argument("--case-id", required=True)
+    e.add_argument("--run-id", required=True)
     args = p.parse_args(argv)
     s = Settings()
 
@@ -59,6 +63,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "weather-check":
             out = fetch_wind(args.lat, args.lon, datetime.fromisoformat(args.time), args.tz,
                              mode=ProvenanceMode(args.mode) if args.mode else s.weather_mode).model_dump(mode="json")
+        elif args.cmd == "export-evidence":
+            with closing(connect(s.sqlite_path)) as conn:
+                out = export_evidence(conn, case_id=args.case_id, run_id=args.run_id)
         elif args.cmd == "model-check":
             r = _live_client(s).complete('Reply with exactly {"ok": true}', "ping", max_output_tokens=1000, deadline_s=60)
             out = {"ok": r.ok, "model_id": r.model_id, "content": r.content, "usage": r.usage,

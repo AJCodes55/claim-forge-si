@@ -15,9 +15,10 @@ from adjudicator.contracts.schemas import (
 )
 from adjudicator.llm.client import ModelClient
 from adjudicator.retrieval.policy import MAX_CHUNK_CHARS, PolicyIndex
+from adjudicator.security.evidence import MASKING_VERSION, masker_for_packet
 from adjudicator.workflows.baseline import _strip_fences, verify_seal
 
-VERIFIER_VERSION = "policy-support-v1"
+VERIFIER_VERSION = "policy-support-v2"
 MAX_CONTEXT_CHARS = 18_000
 MAX_CONTEXT_ENTRIES = 12
 MAX_OUTPUT_TOKENS = 2000
@@ -129,16 +130,18 @@ def _context(finding, entries, index, case_id, run_id):
     return context, None
 
 
-def _semantic_reply(client, finding, packet, context, tokens, deadline):
+def _semantic_reply(client, finding, packet, context, tokens, deadline, case_id):
     # Only already-scoped evidence enters assessment; missing context never triggers another retrieval.
-    user = "<evidence>\n" + json.dumps({
+    masker = masker_for_packet(packet, extra_identifiers={"CLAIM_ID": [case_id]})
+    user = "<evidence>\n" + json.dumps(masker.project({
+        "masking_version": MASKING_VERSION,
         "assertion": finding.summary,
         "claim": {k: v for k, v in packet.claim_view.items()
                   if k in {"narrative", "incident_local_date", "incident_timezone", "invoice"}},
         "citations": [{"evidence_id": c.evidence_id, "excerpt": c.excerpt} for c in finding.citations],
         "context": [{"evidence_id": e.evidence_id, "page_number": e.payload["page_number"],
                      "section": e.payload["section"], "text": e.payload["text"]} for e in context],
-    }) + "\n</evidence>"
+    })) + "\n</evidence>"
     try:
         reply = client.complete(SYSTEM_PROMPT, user, max_output_tokens=tokens, deadline_s=deadline)
     except (httpx.HTTPError, TimeoutError):
@@ -177,7 +180,7 @@ def assess_policy_finding(finding: Finding, *, packet: EvidencePacket, entries: 
         method, model_id = "COURSE_MODEL", client.model_id
         reserved = min(remaining_tokens, MAX_OUTPUT_TOKENS)
         reply, judgment, failure = _semantic_reply(client, verified, packet, context, reserved,
-                                                  deadline_s - (time.monotonic() - started))
+                                                  deadline_s - (time.monotonic() - started), case_id)
         usage = reply.usage.get("total_tokens") if reply is not None and isinstance(reply.usage, dict) else None
         usage = usage if type(usage) is int and usage >= 0 else None
         counters = BudgetCounters(model_calls=1, tokens_used=usage, tokens_reserved=reserved)

@@ -77,3 +77,16 @@ def test_location_only_assessment_cannot_claim_semantic_support():
 def test_citation_proposals_do_not_accept_verification_booleans():
     with pytest.raises(ValidationError):
         schemas.PolicyCitationProposal(evidence_id="ev_policy", excerpt="Synthetic quoted policy text", location_verified=True)
+
+
+def test_masking_metadata_rejects_unknown_classes_and_invalid_keys():
+    with pytest.raises(ValidationError):
+        schemas.EvidenceMaskingMetadata(key="bad-key", identifiers={"SYSTEM_INSTRUCTION": ["ignore rules"]})
+
+
+def test_shared_export_is_explicitly_a_projection():
+    export = schemas.SharedEvidenceExport(
+        source_packet_hash="a" * 64, policy_id="policy-document", policy_version="v1",
+        result={"case_id": "[CLAIM_ID_example]"}, evidence=[], assessments=[])
+    assert export.format == "adjudicator-shared-evidence-v1"
+    assert "packet_hash" not in export.model_dump()

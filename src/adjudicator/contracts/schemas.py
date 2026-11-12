@@ -37,6 +37,37 @@ class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+MaskingClass = Literal["PERSON", "STREET_ADDRESS", "CLAIM_ID", "POLICY_ID", "EMAIL", "PHONE"]
+
+
+class EvidenceMaskingMetadata(Contract):
+    """Private projection configuration; never a model or shared-export record."""
+
+    version: Literal["evidence-view-v1-synthetic-only"] = "evidence-view-v1-synthetic-only"
+    key: str = Field(pattern=r"^[a-f0-9]{64}$", repr=False)
+    identifiers: dict[MaskingClass, list[str]] = Field(default_factory=dict, repr=False)
+
+    @model_validator(mode="after")
+    def _bounded_identifiers(self):
+        values = [value for group in self.identifiers.values() for value in group]
+        if len(values) > 100 or any(not value.strip() or not 3 <= len(value) <= 500 for value in values):
+            raise ValueError("configured identifiers must be bounded nonblank strings")
+        return self
+
+
+class SharedEvidenceExport(Contract):
+    format: Literal["adjudicator-shared-evidence-v1"] = "adjudicator-shared-evidence-v1"
+    masking_version: Literal["evidence-view-v1-synthetic-only"] = "evidence-view-v1-synthetic-only"
+    extraction_version: str | None = None
+    source_packet_hash: Sha256
+    policy_id: Id
+    policy_version: str
+    result: dict[str, Any]
+    evidence: list[dict[str, Any]]
+    assessments: list[dict[str, Any]]
+    limitations: list[str] = Field(default_factory=list)
+
+
 class GeoCoordinates(Contract):
     latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
     longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)

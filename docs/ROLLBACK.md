@@ -6,6 +6,7 @@ How to undo a change that broke something. Prefer `git revert` (adds a new commi
 
 | Commit | What it is | Verified by |
 | --- | --- | --- |
+| `c1df1f3` | Phase 2D citation verification before 2E evidence projection | 424 tests pass |
 | `c84e62f` | Merged Phase 2A–2C checkpoint (base of phase2-completion) | 363 tests pass |
 | `4dc2894` | Phase 2B scoped SQLite evidence/result persistence | 322 tests pass |
 | `2e4cfb9` | Phase 2A fixed policy extraction/retrieval and CLI default | 298 tests pass |

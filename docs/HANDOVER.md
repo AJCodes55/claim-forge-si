@@ -20,22 +20,25 @@ User instruction 2026-11-11: keep `feature/phase2-completion` active until Phase
 | Phase 2B evidence ledger | DONE. Scoped immutable SQLite evidence + packet/result persistence; 322 tests pass offline. `docs/work/F-005-evidence-ledger.md`. |
 | Phase 2C questions / required checks | DONE. Trusted targeted retrieval + persistent revisioned checks; 363 tests pass offline. `docs/work/F-006-required-checks.md`. |
 | Phase 2D citation support | DONE. Actual-source locations, optional bounded semantic assessment and immutable audits; 424 tests pass offline. `docs/work/F-007-citation-verification.md`. |
-| Phase 2E evidence safety / 2F–2J engine | NEXT on this same branch; do not push. |
+| Phase 2E evidence safety | DONE. Versioned bounded model views, source-bound quote restoration and explicit scoped shared exports; 461 tests pass offline. `docs/work/F-008-evidence-safety.md`. |
+| Phase 2F–2J engine | NEXT on this same branch; do not push. |
 
 ## In progress
 
-Phase 2D complete; next is 2E on `feature/phase2-completion`, followed by 2F–2J. Keep this branch active; commit locally and do not push. F-007 records verification, review fixes and limitations.
+Phase 2E complete; next is 2F explicit execution states on `feature/phase2-completion`, followed by 2G–2J. Keep this branch active; commit locally and do not push. F-008 records verification, review fixes and limitations. Private canonical packet/result output remains raw; use explicit `export-evidence` for masked shared views. Legacy packets remain readable but must be freshly prepared before model dispatch or sharing.
 
 ## Known broken or incomplete (by design, until a later phase)
 
 1. Default baseline now retrieves real policy excerpts. `--chunks` remains an explicit unverified-source fixture override. The evidence ledger now resolves references after restart; the required-check registry now persists status/revisions/questions; citation location/support assessment is now available, but complete policy-check criteria and registry-to-outcome enforcement remain later Phase 2 work.
 2. Only rule M1 (arithmetic > $1.00) is enforced in code. M2 (policy period), M3 (excluded cause), C2–C6 are labeled in cases and tracked by the registry; their complete semantic/rule enforcement remains later Phase 2 work.
 3. `FIXED_SEQUENCE_CONTROL` and `DYNAMIC_ADAPTIVE_WORKFLOW` raise `NotImplementedError` (Phase 2F+).
-4. No PII sanitizer (Phase 3). Only synthetic inputs may be sent to the model.
+4. Phase 2E masks trusted exact identifier configuration plus recognizable email/US-phone patterns at model/shared boundaries. Full PII detection remains Phase 3; unconfigured names and addresses are not detected. Only synthetic, pre-sanitized inputs may be sent to the model.
 5. `weather_injection` (CORE-18, ATK-15) needs the Phase 4 evaluation harness to simulate a TIMEOUT.
 6. Course model quota/rate numbers are unpublished; treat HTTP 429 as RATE_LIMITED and run frozen eval on one key.
-7. Historical live Phase 2A smoke pass (`baseline-v1`): 5/12 model replies failed schema validation; another reply had an invalid evidence ID (finding dropped). Do not claim reliable live recommendations or full SRS-compliant outcomes. Investigate as part of bounded validation/correction in Phase 2; failures were preserved without retries. Current prompt `baseline-v3` has not been live-evaluated.
+7. Historical live Phase 2A smoke pass (`baseline-v1`): 5/12 model replies failed schema validation; another reply had an invalid evidence ID (finding dropped). Do not claim reliable live recommendations or full SRS-compliant outcomes. Investigate as part of bounded validation/correction in Phase 2; failures were preserved without retries. Current prompt `baseline-v4` has not been live-evaluated.
 8. The baseline preserves one-call behavior: quote locations can verify, but its semantic support stays UNKNOWN and policy conclusions are removed with audit/unresolved reasons. Optional model support is fallible; human citation grading remains final-evaluation work. Unknown usage prevents SUPPORTED and stops subsequent verifier calls; total-token ceilings remain unproven until later budget integration.
+
+9. Dependency vulnerability audit is unverified: `pip_audit` is not installed. Phase 2E added no dependencies; no live model or semantic accuracy checks were run.
 
 ## Avoid
 

@@ -257,6 +257,8 @@ First check document/version, page range, chunk identity and that the cited exce
 
 ### 2E Keep evidence safe and consistent
 
+Implemented 2026-11-12: bounded versioned evidence projections and explicit scoped shared export; 461 offline tests pass. See `docs/work/F-008-evidence-safety.md`. Synthetic-only restriction remains until Phase 3.
+
 Preserve source location while masking personal identifiers in evidence sent to the model or shared exports. Never transform untrusted policy or invoice text into tool permissions. Record extraction and masking versions so a later run can be interpreted. Policy version mismatch is a validation error, not an invitation to retrieve from a different document.
 
 **Completion evidence:** A small retrieval set specifies expected policy sections and tests coverage, exclusions, deductible, irrelevant queries, missing passages, invalid page citations and misleading excerpts. Returned citations resolve to the fixed policy; unresolved questions remain visible. An evidence packet survives serialization and reload without broken references.

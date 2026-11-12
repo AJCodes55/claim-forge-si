@@ -96,7 +96,9 @@ def test_build_packet_preserves_supplied_retrieval_provenance():
     claim = ClaimInput.model_validate_json(CLAIM.read_text())
     provenance = {"method": "local-keyword-v1", "source_sha256": "a" * 64}
     packet = build_packet(claim, [], policy_provenance=provenance)
-    assert packet.tool_attempts[1].provenance == provenance
+    assert {k: v for k, v in packet.tool_attempts[1].provenance.items() if k != "masking"} == provenance
+    assert "masking" not in provenance  # preparation must not mutate caller metadata
+    assert packet.tool_attempts[1].provenance["masking"]["version"] == packet.sanitizer_version
     verify_seal(packet)
 
 

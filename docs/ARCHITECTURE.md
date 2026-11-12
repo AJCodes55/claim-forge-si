@@ -24,8 +24,9 @@ Local prototype that triages wind-related roof-damage claims into READY_FOR_REVI
 | `storage/ledger.py` | Immutable case/run-scoped source evidence, sealed packet lineage, separately saved results | Done (2B), with assessment guards (2D) |
 | `verification/policy.py` | Actual-source citation locations and optional bounded semantic assessment | Done (2D); model judgments remain fallible |
 | `verification/service.py`, `storage/assessments.py` | Persist scoped assessment audits; remove unverified policy conclusions from final results | Done (2D) |
+| `security/evidence.py`, `storage/exports.py` | Versioned bounded model views and explicit scoped shared export; private sources preserved | Done (2E); synthetic only |
 | adaptive workflow (planned) | Execution states, budgets, follow-up choices | Phase 2F–2J |
-| sanitizer, recovery, tracing (planned) | PII masking, resumable state, observability | Phase 3 |
+| sanitizer, recovery, tracing (planned) | Full PII detection, resumable state, observability | Phase 3 |
 | UI + eval harness (planned) | Application boundary, review screens, comparative evaluation | Phase 4–5 |
 
 ## Data movement
@@ -62,3 +63,7 @@ flowchart LR
 ## Data assets
 
 `data/policies/` (fixed policy), `configs/policy_manifest.json` (its hash and key pages), `data/weather_fixtures/` (recorded responses for replay), `data/cases/` (labeled sets + `FREEZE.json`), `var/` (private runtime: db, uploads, runs, cache; gitignored).
+
+## Evidence privacy boundary (Phase 2E)
+
+Separate `EvidenceMaskingMetadata` and `SharedEvidenceExport` contracts preserve existing packet/result serialization. Private reconstruction metadata lives only in the sealed preparation audit; model/export projections omit it. Canonical ledger records and quotes remain original. Outbound baseline and optional verifier evidence use stable per-packet placeholders. Unique masked quote spans resolve back to the cited original before location checks; ambiguous/fabricated tokens fail closed. Legacy packets still load and verify seals but need fresh preparation before dispatch/export. Bounded configured identifiers and contact patterns do not provide production privacy guarantees; full Phase 3 detection remains required.

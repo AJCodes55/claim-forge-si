@@ -43,7 +43,7 @@ The baseline now retrieves from the approved policy in `configs/policy_manifest.
 
 ## Phase 2B evidence ledger
 
-Baseline runs now save their sealed packet and immutable source evidence to SQLite before calling the model, then save the validated result separately. `SQLITE_PATH` selects the database (default `var/adjudicator.sqlite3`); the existing `var/runs/<run_id>.json` export remains available. Typed model failures preserve the evidence and their saved result.
+Baseline runs now save their sealed packet and immutable source evidence to SQLite before calling the model, then save the validated result separately. `SQLITE_PATH` selects the database (default `var/adjudicator.sqlite3`); the private canonical `var/runs/<run_id>.json` output remains available. Typed model failures preserve the evidence and their saved result.
 
 `storage.ledger` provides `create_run`, `append_evidence`, `record_tool_result`, `get_evidence`, `list_evidence`, `load_packet`, `save_result` and `load_result`. Every lookup requires case/run scope. Existing IDs are preserved across copied initial packets; identical writes replay and changed writes conflict. Weather recording preserves failed statuses and replay provenance but does not fetch weather.
 
@@ -59,10 +59,24 @@ Run `uv run pytest tests/test_checks.py tests/test_questions.py tests/test_cli.p
 
 ## Phase 2D citations and support
 
-The baseline now uses `baseline-v3`: model citation proposals contain only evidence ID and exact quote. Application code checks source identity, page/chunk/section and quote existence against both the actual policy index and the current run ledger. A location match does not establish semantic support.
+The baseline now uses `baseline-v4`: model citation proposals contain only evidence ID and exact quote. Application code checks source identity, page/chunk/section and quote existence against both the actual policy index and the current run ledger. A location match does not establish semantic support.
 
 `verification.policy.assess_policy_finding` optionally uses the configured course-model interface with explicit remaining token/time allowances and complete in-run section/exception context. Missing context, unavailable/invalid/late replies, missing conditions and unknown/over-budget usage yield UNKNOWN. Model support judgments remain fallible; independent human grading is still required in final evaluation.
 
 `verification.service.validate_policy_result` persists immutable audits through `storage.assessments`, removes unsupported/unknown policy conclusions from final findings and records unresolved reasons. The baseline uses no extra semantic call, so it cannot claim semantic support. Saved assessments bind the assertion, source and corrected citation fields to the same run. Existing packet seals remain compatible; legacy unsupported policy READY results fail revalidation.
 
 Run `uv run pytest tests/test_verification.py tests/test_assessments.py tests/test_policy_validation.py -q` for the offline citation/support checks. No live semantic accuracy is implied by fake-client tests.
+
+## Phase 2E evidence views
+
+Baseline and optional semantic-verifier requests use `evidence-view-v1-synthetic-only`. Trusted callers can pass exact PERSON, STREET_ADDRESS, CLAIM_ID, POLICY_ID, EMAIL and PHONE values to `build_packet(..., masking_identifiers=...)`; recognizable emails and US phone formats are also masked. Source case IDs are masked automatically. Names and addresses without trusted configuration are not detected: **only synthetic, pre-sanitized inputs are permitted until Phase 3**.
+
+Canonical packets, SQLite evidence, citation quotes and result JSON remain private originals. Private per-packet reconstruction metadata stays in the sealed preparation audit. Masked model quotes resolve only to unique projected spans of the cited source. Old packet seals remain readable; unversioned/unsupported masking metadata cannot dispatch to a model or shared export and requires fresh preparation.
+
+Create a separate transformed view for one stored run:
+
+```bash
+uv run adjudicator export-evidence --case-id <case-id> --run-id <run-id> > shared-evidence.json
+```
+
+This explicit `adjudicator-shared-evidence-v1` envelope masks result/evidence/assessment prose, omits private masking metadata and precise weather locations, and records masking/extraction versions. `source_packet_hash` identifies the private source; it does not seal the transformed contents. Fixed policy identity, chunk/page references and arithmetic remain usable. Policy excerpts are still private educational material; this command does not authorize publication.
