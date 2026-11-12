@@ -6,18 +6,18 @@ How calls actually travel between files. Update the affected path whenever a cha
 
 1. `cli.main` parses args, builds `Settings()` from `.env`.
 2. `ClaimInput.model_validate_json` (contracts/schemas.py): timezone/offset agreement, structured-vs-PDF exclusivity.
-3. Policy chunks: `retrieval.policy.load_policy(Settings.policy_manifest_path)` validates the pinned PDF hash and page count, extracts page-local chunks, and retrieves trusted required-check topics via `initial_chunks(claim.policy_id, claim.policy_version)`. The packet records source hash, extraction version, queries and selected chunk IDs. An explicit `--chunks` JSON remains a fixture override with unverified-source provenance. Missing/corrupt sources and policy-version mismatches fail before model access.
+3. Policy chunks: `retrieval.policy.load_policy(Settings.policy_manifest_path)` validates the pinned PDF hash and page count, extracts page-local chunks, then `retrieval.questions.retrieve_questions` selects trusted coverage/exclusion/deductible/period queries. Synthetic sanitized claim facts only prioritize known exclusion topics; callers can request a trusted unresolved-check subset. Section scope is filtered before top-k. Questions retain at most two whole excerpts each, with 12 unique chunks / 18,000 characters across preparation; missing passages and budget omissions are explicit gaps. The packet records source hash, extraction version, query-to-chunk selections and original excerpts. An explicit `--chunks` JSON remains a fixture override with unverified-source provenance. Missing/corrupt sources and policy-version mismatches fail before model access.
 4. `workflows/baseline.build_packet(claim, chunks, invoice=None)`
    - rejects unconfirmed PDF invoices and policy-version mismatches;
    - calls `tools/arithmetic.check_invoice` → `ArithmeticResult`;
-   - builds `ev_arith` and `ev_pol_<chunk>` evidence, preserving arithmetic limitations and policy provenance in payloads; `claim_view` strips IDs and coordinates;
-   - seals with SHA-256 (`_hash`). Existing contracts/old packet seals are unchanged.
-5. `storage.db.connect(Settings.sqlite_path)` → `ledger.create_run` verifies the seal and preparation bindings, atomically saves `evidence_runs` lineage and immutable copies in `evidence_ledger`. Copied entries retain IDs but get the current case/run scope. Failure stops before model creation.
+   - builds `ev_arith` and `ev_pol_<chunk>` evidence, preserving arithmetic limitations and policy provenance in payloads; the full question audit stays in the policy attempt and is not duplicated into each model-visible excerpt; `claim_view` strips IDs and coordinates;
+   - seals with SHA-256 (`_hash`). Existing packet serialization and old packet seals are unchanged.
+5. `storage.db.connect(Settings.sqlite_path)` → `ledger.create_run` verifies the seal and preparation bindings, atomically saves `evidence_runs` lineage and immutable copies in `evidence_ledger`. Copied entries retain IDs but get the current case/run scope. `checks.initialize_checks` then seeds six scoped checks before model creation: completed arithmetic is SATISFIED unless unresolved, weather is PENDING, and policy checks are UNRESOLVED with their questions/evidence/gaps. Failure stops before model creation.
 6. Client: `FakeModelClient` (`--fake-model`) or `_live_client` → `Settings.require_live_model` → `OpenAICompatibleClient`.
 7. `run_mode(ONE_PASS_BASELINE, packet, client, ...)` → `run_baseline`
-   - `verify_seal`; one `client.complete(SYSTEM_PROMPT, <evidence>…</evidence>)`;
+   - `verify_seal`; parse recorded question selections; one `client.complete(SYSTEM_PROMPT, <evidence>…</evidence>)` using prompt `baseline-v2`;
    - parses `ModelRecommendation` (`_strip_fences`), drops findings citing unknown evidence IDs;
-   - `decide_outcome(packet.arithmetic, unresolved)` → uses `is_material` (M1 > $1.00).
+   - recorded retrieval gaps stay in unresolved issues and model context; `decide_outcome(packet.arithmetic, unresolved)` uses `is_material` (M1 > $1.00). Full registry-to-outcome enforcement remains Phase 2I.
 8. `ledger.save_result` validates case/run/mode/packet hash/arithmetic and resolves every finding/citation evidence ID within that run. It saves model interpretation separately as `result_json`; changed replay conflicts. Typed model failures are saved too. The connection closes, then the CLI writes its existing `InvestigationResult` JSON to `var/runs/<run_id>.json`. SQLite errors use a generic message without database internals.
 9. After restart, `ledger.load_packet` verifies the original seal; `load_result`, `list_evidence` and `get_evidence` require case/run scope and validate saved records. Weather callers can use `record_tool_result` to append OK/NO_DATA/TIMEOUT/ERROR responses with provenance, limitations, errors and attempt timing; the baseline does not call weather.
 
@@ -36,3 +36,7 @@ How calls actually travel between files. Update the affected path whenever a cha
 ## 4. Dataset build and checks
 
 `scripts/build_cases.py` (manual run) → `build_invoice` (independent Decimal arithmetic) → writes `data/cases/{core,attack}_cases.json`, PDFs via `tests/pdf_factory.make_pdf`, blinded copies. `tests/test_cases.py` loads all three sets and runs each case through `check_invoice`, the PDF intake path, weather replay, and the `FREEZE.json` hash check.
+
+## 5. Required-check recovery (`storage/checks.py`)
+
+`get_check` / `list_checks` return the latest revision; `list_check_history` returns prior revisions. `record_check` validates evidence and question-to-source bindings within the current case/run, then uses `BEGIN IMMEDIATE` and `expected_revision` to append a replacement. The registry computes superseded attempt IDs. An identical earlier attempt returns its recorded historical response without changing the latest revision; changed-payload reuse or stale new attempts conflict. Saved records are validated again on reload. Policy SATISFIED writes are rejected until semantic verification exists in 2D.

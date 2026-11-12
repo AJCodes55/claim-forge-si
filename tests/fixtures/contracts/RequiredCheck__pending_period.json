@@ -1,0 +1,7 @@
+{
+  "name": "POLICY_PERIOD",
+  "status": "PENDING",
+  "evidence_ids": [],
+  "superseded_attempt_ids": [],
+  "note": "Policy period requires both a supported clause and the declarations."
+}

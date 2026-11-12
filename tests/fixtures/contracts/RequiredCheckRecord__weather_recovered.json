@@ -1,0 +1,16 @@
+{
+  "schema_version": "2.3.0",
+  "case_id": "CASE-DEV-001",
+  "run_id": "run-check-example",
+  "revision": 3,
+  "attempt_id": "att-weather-success",
+  "check": {
+    "name": "WEATHER",
+    "status": "SATISFIED",
+    "evidence_ids": ["ev_wind_replayed"],
+    "superseded_attempt_ids": ["att-weather-timeout"],
+    "note": "Usable synthetic replay supersedes the earlier timeout."
+  },
+  "questions": [],
+  "recorded_at": "2026-11-11T12:00:00Z"
+}

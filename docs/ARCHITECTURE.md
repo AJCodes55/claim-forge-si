@@ -19,6 +19,8 @@ Local prototype that triages wind-related roof-damage claims into READY_FOR_REVI
 | `llm/client.py` | Course model client + fake client for tests | Done |
 | `workflows/baseline.py` | Evidence packet, ONE_PASS_BASELINE, outcome precedence, mode entry point | Done; other modes stubbed |
 | `retrieval/policy.py` | Hash-checked, page-aware fixed-policy extraction and bounded keyword search | Done (2A); semantic verification follows in 2D |
+| `retrieval/questions.py` | Fixed-topic questions prioritized from synthetic sanitized claim facts, bounded excerpts and explicit gaps | Done (2C) |
+| `storage/checks.py` | Persistent required checks, immutable revisions, attempt replay and supersession | Done (2C); policy support remains unresolved until 2D |
 | `storage/ledger.py` | Immutable case/run-scoped source evidence, sealed packet lineage, separately saved results | Done (2B); semantic citation verification follows in 2D |
 | adaptive workflow (planned) | Execution states, budgets, follow-up choices | Phase 2F–2J |
 | sanitizer, recovery, tracing (planned) | PII masking, resumable state, observability | Phase 3 |
@@ -34,7 +36,8 @@ flowchart LR
     A[tools/arithmetic] --> P
     R[fixed-policy extraction and keyword retrieval] --> P
     P --> L[(SQLite: run-scoped evidence ledger)]
-    L --> M{run_mode}
+    L --> C[Initialize required-check registry]
+    C --> M{run_mode}
     M --> B[ONE_PASS_BASELINE: 1 model call]
     M -.-> FS[FIXED_SEQUENCE_CONTROL: Phase 2]
     M -.-> DA[DYNAMIC_ADAPTIVE_WORKFLOW: Phase 2, uses weather tool]
@@ -49,7 +52,8 @@ flowchart LR
 2. The model only proposes; `decide_outcome` applies approved rules.
 3. A PDF invoice becomes authoritative only through human confirmation (`investigation_inputs`).
 4. Secrets live only in `.env` and `SecretStr`; never in prompts, traces or exports.
-5. Ledger reads require case and run IDs. Preparation evidence is copied into each run; its sealed packet stays unchanged. Saved model findings are separate from source/tool evidence. ID resolution proves scope/existence, not semantic support.
+5. Ledger and required-check reads require case and run IDs. Preparation evidence is copied into each run; its sealed packet stays unchanged. Saved model findings are separate from source/tool evidence. ID resolution proves scope/existence, not semantic support.
+6. Required-check history is append-only. Updates require the expected current revision; historical replay never changes the latest state. Retrieval text cannot mark a policy check SATISFIED.
 
 ## Data assets
 

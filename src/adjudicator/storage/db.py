@@ -30,6 +30,12 @@ CREATE TABLE IF NOT EXISTS evidence_ledger (
   case_id TEXT NOT NULL, run_id TEXT NOT NULL, evidence_id TEXT NOT NULL, entry_json TEXT NOT NULL,
   PRIMARY KEY (case_id, run_id, evidence_id),
   FOREIGN KEY (case_id, run_id) REFERENCES evidence_runs(case_id, run_id));
+CREATE TABLE IF NOT EXISTS required_checks (
+  case_id TEXT NOT NULL, run_id TEXT NOT NULL, name TEXT NOT NULL,
+  revision INTEGER NOT NULL CHECK (revision >= 1), attempt_id TEXT, record_json TEXT NOT NULL,
+  PRIMARY KEY (case_id, run_id, name, revision),
+  UNIQUE (case_id, run_id, name, attempt_id),
+  FOREIGN KEY (case_id, run_id) REFERENCES evidence_runs(case_id, run_id));
 """
 
 

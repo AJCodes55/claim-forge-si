@@ -48,3 +48,11 @@ Baseline runs now save their sealed packet and immutable source evidence to SQLi
 `storage.ledger` provides `create_run`, `append_evidence`, `record_tool_result`, `get_evidence`, `list_evidence`, `load_packet`, `save_result` and `load_result`. Every lookup requires case/run scope. Existing IDs are preserved across copied initial packets; identical writes replay and changed writes conflict. Weather recording preserves failed statuses and replay provenance but does not fetch weather.
 
 Run `uv run pytest tests/test_ledger.py tests/test_cli.py tests/test_intake.py -q` for the offline persistence/restart checks. Resolved references prove existence within the run; semantic support, required-check completion and durable execution/review recovery remain later work.
+
+## Phase 2C questions and required checks
+
+`retrieval.questions.retrieve_questions` selects trusted coverage, exclusion, deductible and policy-period questions. Synthetic sanitized claim facts prioritize fixed exclusion topics; requested check-name subsets support unresolved policy questions. It logs query-to-chunk selections and explicit missing/budget gaps, keeping whole excerpts within two per question and 12 unique chunks / 18K characters overall. The baseline performs this work before sealing the common packet and makes one model call.
+
+`storage.checks` provides `initialize_checks`, `get_check`, `list_checks`, `list_check_history` and `record_check`. All operations require case/run scope. Updates require `expected_revision`; identical historical replay preserves the latest state, changed replay/stale callbacks conflict, and successful recovery supersedes failed attempts. Arithmetic completion is separate from a material discrepancy. Policy passages remain UNRESOLVED until Phase 2D verifies support; full outcome gating remains Phase 2I.
+
+Run `uv run pytest tests/test_checks.py tests/test_questions.py tests/test_cli.py tests/test_contracts.py -q` for the offline checks. Baseline now uses prompt `baseline-v2`, which keeps recorded retrieval gaps visible as unresolved issues.

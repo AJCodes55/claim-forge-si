@@ -13,12 +13,12 @@ from pydantic import Field, ValidationError
 from adjudicator.contracts.enums import StopReason, ToolStatus, TriageOutcome, WorkflowMode
 from adjudicator.contracts.schemas import (
     ArithmeticResult, BudgetCounters, ClaimInput, Contract, EvidenceEntry, EvidencePacket,
-    Finding, FindingCategory, InvestigationResult, InvoicePayload, PolicyChunk, ToolResult,
+    Finding, FindingCategory, InvestigationResult, InvoicePayload, PolicyChunk, PolicyQuestionResult, ToolResult,
 )
 from adjudicator.llm.client import ModelClient
 from adjudicator.tools.arithmetic import check_invoice
 
-PROMPT_VERSION = "baseline-v1"
+PROMPT_VERSION = "baseline-v2"
 # shortcut: no PII scanner yet (Phase 3); only synthetic, pre-sanitized fixtures may be run.
 SANITIZER_VERSION = "phase1-none-synthetic-fixtures-only"
 MAX_OUTPUT_TOKENS = 4000  # gpt-5-nano spends part of this on hidden reasoning tokens
@@ -31,6 +31,7 @@ Outcomes:
 - NEEDS_INFORMATION: required evidence is missing, ambiguous or unverifiable.
 - FLAGGED_FOR_INVESTIGATION: a specific, evidence-supported inconsistency. Not a fraud finding.
 Missing weather evidence alone never implies fraud. Cite only evidence_id values that appear in the evidence.
+Keep recorded policy retrieval gaps unresolved; do not fill them from general insurance knowledge.
 Reply with one JSON object and nothing else:
 {"proposed_outcome": "<outcome>", "findings": [{"category": "COVERAGE|EXCLUSION|DEDUCTIBLE|ARITHMETIC|WEATHER|INCONSISTENCY|INFO_GAP", "summary": "<=600 chars", "evidence_ids": ["ev_..."]}], "unresolved_issues": ["..."]}"""
 
@@ -83,6 +84,8 @@ def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: I
                           provenance=provenance or {}, error=error, started_at=now, completed_at=now, latency_ms=0)
 
     provenance = policy_provenance if policy_provenance is not None else {"method": "explicit supplied chunks; source not verified"}
+    # The full query audit belongs in the sealed attempt, not duplicated in every model-visible excerpt.
+    excerpt_provenance = {key: value for key, value in provenance.items() if key != "selections"}
     evidence = [entry("ev_arith", "DERIVED_ARITHMETIC", "tools.arithmetic", "invoice reconciliation",
                       arithmetic.model_dump(mode="json"), arithmetic.limitations)]
     for c in policy_chunks:
@@ -90,7 +93,7 @@ def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: I
             "ev_pol_" + re.sub(r"[^a-z0-9_]", "_", c.chunk_id.lower()), "POLICY_EXCERPT",
             f"{c.policy_id}@{c.policy_version}#p{c.page_number}", "initial policy packet",
             {"chunk_id": c.chunk_id, "page_number": c.page_number, "section": c.section, "text": c.text,
-             "provenance": provenance},
+             "provenance": excerpt_provenance},
             ["Excerpt selection does not establish semantic support; citation verification is pending."],
         ))
     attempts = [
@@ -129,16 +132,22 @@ def decide_outcome(arithmetic: ArithmeticResult, unresolved: list[str]) -> Triag
 def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, run_id: str,
                  max_active_seconds: int = 120, max_tokens: int = 12000) -> InvestigationResult:
     verify_seal(packet)
+    questions = [PolicyQuestionResult.model_validate(selection)
+                 for attempt in packet.tool_attempts if attempt.tool_name == "policy_retrieval"
+                 for selection in attempt.provenance.get("selections", [])]
     t0 = time.monotonic()
     ids = {e.evidence_id for e in packet.evidence}
     user = "<evidence>\n" + json.dumps({
         "claim": packet.claim_view,
         "evidence": [{"evidence_id": e.evidence_id, "kind": e.kind, "payload": e.payload} for e in packet.evidence],
+        "policy_retrieval_gaps": [{"check": q.check_name, "query": q.query, "gap": q.gap}
+                                  for q in questions if q.gap],
     }, indent=1) + "\n</evidence>"
     reserved = min(MAX_OUTPUT_TOKENS, max_tokens)
     reply = client.complete(SYSTEM_PROMPT, user, max_output_tokens=reserved, deadline_s=max_active_seconds)
 
     unresolved = list(packet.arithmetic.unresolved)
+    unresolved += [f"{q.check_name}: {q.gap}" for q in questions if q.gap]
     if not packet.policy_chunks:
         unresolved.append("no policy excerpts in the initial packet")
     errors: list[str] = []

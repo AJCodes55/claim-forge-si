@@ -14,9 +14,11 @@ from pydantic import TypeAdapter
 from adjudicator.contracts.enums import ProvenanceMode, WorkflowMode
 from adjudicator.contracts.schemas import ClaimInput, PolicyChunk
 from adjudicator.llm.client import FakeModelClient, ModelReply, OpenAICompatibleClient
-from adjudicator.retrieval.policy import INITIAL_QUERIES, load_policy
+from adjudicator.retrieval.policy import load_policy
+from adjudicator.retrieval.questions import retrieve_questions
 from adjudicator.settings import ConfigError, Settings
 from adjudicator.storage.db import connect
+from adjudicator.storage.checks import initialize_checks
 from adjudicator.storage.ledger import create_run, save_result
 from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.tools.weather import fetch_wind
@@ -67,14 +69,18 @@ def main(argv: list[str] | None = None) -> int:
                 provenance = {"method": "explicit supplied chunks; source not verified"}
             else:
                 index = load_policy(s.policy_manifest_path)
-                chunks = index.initial_chunks(claim.policy_id, claim.policy_version)
-                provenance = {**index.provenance, "queries": list(INITIAL_QUERIES),
-                              "chunk_ids": [c.chunk_id for c in chunks]}
+                retrieval = retrieve_questions(index, policy_id=claim.policy_id, policy_version=claim.policy_version,
+                                               sanitized_claim={"narrative": claim.narrative})
+                chunks = retrieval.chunks
+                provenance = {**index.provenance, "queries": [q.query for q in retrieval.questions],
+                              "chunk_ids": [c.chunk_id for c in chunks],
+                              "selections": [q.model_dump(mode="json") for q in retrieval.questions]}
             run_id = f"run-{uuid.uuid4().hex[:12]}"
             packet = build_packet(claim, chunks, policy_provenance=provenance)
             # Save source evidence before dispatch; a model failure must not erase completed preparation.
             with closing(connect(s.sqlite_path)) as conn:
                 create_run(conn, packet, case_id=claim.case_id, run_id=run_id)
+                initialize_checks(conn, case_id=claim.case_id, run_id=run_id)
                 client = FakeModelClient([ModelReply(ok=True, model_id="fake-model", content=FAKE_REPLY)]) if args.fake_model else _live_client(s)
                 result = run_mode(WorkflowMode.ONE_PASS_BASELINE, packet, client,
                                   case_id=claim.case_id, run_id=run_id,

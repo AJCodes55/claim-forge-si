@@ -176,3 +176,52 @@ def test_initial_entries_keep_policy_provenance_and_arithmetic_limits():
     assert packet.evidence[0].limitations == packet.arithmetic.limitations
     assert packet.evidence[1].payload["provenance"] == provenance
     verify_seal(EvidencePacket.model_validate_json(packet.model_dump_json()))
+
+
+def test_cli_initializes_question_records_and_required_checks_before_model(monkeypatch, tmp_path, capsys):
+    from adjudicator.storage.checks import list_checks
+    from adjudicator.storage.db import connect
+
+    configure(monkeypatch, tmp_path)
+    original = cli.run_mode
+    seen = []
+
+    def run(mode, packet, client, **kwargs):
+        with closing(connect(tmp_path / "var/adjudicator.sqlite3")) as conn:
+            records = list_checks(conn, case_id=kwargs["case_id"], run_id=kwargs["run_id"])
+        seen.extend(records)
+        assert len(records) == 6
+        selections = packet.tool_attempts[1].provenance["selections"]
+        assert selections and all("query" in s and "chunk_ids" in s and "excerpts" in s for s in selections)
+        assert all("selections" not in e.payload.get("provenance", {}) for e in packet.evidence)
+        return original(mode, packet, client, **kwargs)
+
+    monkeypatch.setattr(cli, "run_mode", run)
+    assert cli.main(["baseline", str(CLAIM), "--fake-model"]) == 0
+    result = InvestigationResult.model_validate_json(capsys.readouterr().out)
+    checks = {r.check.name: r for r in seen}
+    assert checks["ARITHMETIC"].check.status == "SATISFIED"  # A completed mismatch is a finding, not an unavailable check.
+    assert checks["WEATHER"].check.status == "PENDING"
+    for name in ("POLICY_COVERAGE", "POLICY_EXCLUSIONS", "POLICY_DEDUCTIBLE", "POLICY_PERIOD"):
+        assert checks[name].check.status == "UNRESOLVED" and checks[name].questions
+    assert result.counters.model_calls == 1 and result.counters.tool_attempts == 2 and result.weather is None
+
+
+def test_retrieval_gap_remains_visible_without_adding_model_calls():
+    from pydantic import TypeAdapter
+    from adjudicator.contracts.schemas import PolicyChunk, PolicyQuestionResult
+    from adjudicator.contracts.enums import WorkflowMode
+    from adjudicator.llm.client import FakeModelClient, ModelReply
+    from adjudicator.workflows.baseline import run_mode
+
+    ready = ROOT / "tests/fixtures/contracts/ClaimInput__structured_ready.json"
+    claim = ClaimInput.model_validate_json(ready.read_text())
+    chunks = TypeAdapter(list[PolicyChunk]).validate_json((ROOT / "tests/fixtures/policy_chunks_synthetic.json").read_text())
+    gap = PolicyQuestionResult(check_name="POLICY_PERIOD", query="section i policy period",
+                               chunk_ids=[], excerpts=[], gap="No matching policy-period passage")
+    packet = build_packet(claim, chunks, policy_provenance={"selections": [gap.model_dump(mode="json")]})
+    client = FakeModelClient([ModelReply(ok=True, model_id="fake-model", content=cli.FAKE_REPLY)])
+    result = run_mode(WorkflowMode.ONE_PASS_BASELINE, packet, client, case_id=claim.case_id, run_id="gap-run")
+    assert result.triage_outcome == "NEEDS_INFORMATION"
+    assert any("policy-period passage" in issue for issue in result.unresolved_issues)
+    assert len(client.calls) == 1

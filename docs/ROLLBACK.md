@@ -6,6 +6,7 @@ How to undo a change that broke something. Prefer `git revert` (adds a new commi
 
 | Commit | What it is | Verified by |
 | --- | --- | --- |
+| `4dc2894` | Phase 2B scoped SQLite evidence/result persistence | 322 tests pass |
 | `2e4cfb9` | Phase 2A fixed policy extraction/retrieval and CLI default | 298 tests pass |
 | `0ae5cef` | Phase 1 closeout (weather terms, model capabilities, missing tax semantics) | 274 tests pass |
 | `08c23f5` | Phase 1 complete + frozen dataset v1.0, merged with GitHub initial commit | 274 tests pass |
