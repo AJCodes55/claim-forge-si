@@ -47,3 +47,18 @@ def test_settings_defaults():
     Settings(_env_file=None, app_profile="test").require_live_model()  # test profile needs no credentials
     with pytest.raises(ValidationError):
         Settings(_env_file=None, weather_mode="SOMETIMES")
+
+
+def test_policy_question_must_record_an_explicit_gap_without_excerpts():
+    with pytest.raises(ValidationError):
+        schemas.PolicyQuestionResult(check_name="POLICY_DEDUCTIBLE", query="deductible", chunk_ids=[], excerpts=[])
+
+
+def test_policy_question_ids_must_match_selected_excerpts():
+    with pytest.raises(ValidationError):
+        schemas.PolicyQuestionResult(check_name="POLICY_DEDUCTIBLE", query="deductible",
+                                     chunk_ids=["missing-chunk"], excerpts=[], gap="No supporting passage")
+
+
+def test_policy_period_is_a_required_check():
+    assert schemas.RequiredCheck(name="POLICY_PERIOD").status == "PENDING"

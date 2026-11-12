@@ -236,12 +236,50 @@ class ArithmeticResult(Contract):
     limitations: list[str]
 
 
+CheckName = Literal["ARITHMETIC", "WEATHER", "POLICY_COVERAGE", "POLICY_EXCLUSIONS", "POLICY_DEDUCTIBLE", "POLICY_PERIOD"]
+PolicyCheckName = Literal["POLICY_COVERAGE", "POLICY_EXCLUSIONS", "POLICY_DEDUCTIBLE", "POLICY_PERIOD"]
+
+
 class RequiredCheck(Contract):
-    name: Literal["ARITHMETIC", "WEATHER", "POLICY_COVERAGE", "POLICY_EXCLUSIONS", "POLICY_DEDUCTIBLE"]
+    name: CheckName
     status: CheckStatus = CheckStatus.PENDING
     evidence_ids: list[EvidenceId] = Field(default_factory=list)
     superseded_attempt_ids: list[str] = Field(default_factory=list)
     note: str | None = None
+
+
+class PolicyQuestionResult(Contract):
+    check_name: PolicyCheckName
+    query: str = Field(min_length=1, max_length=500)
+    chunk_ids: list[Id] = Field(max_length=2)
+    excerpts: list[PolicyChunk] = Field(max_length=2)
+    gap: str | None = Field(default=None, min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def _selection(self):
+        if self.chunk_ids != [c.chunk_id for c in self.excerpts] or len(set(self.chunk_ids)) != len(self.chunk_ids):
+            raise ValueError("question chunk IDs must match distinct selected excerpts")
+        if not self.excerpts and not (self.gap or "").strip():
+            raise ValueError("a question with no excerpts must record a retrieval gap")
+        return self
+
+
+class PolicyRetrieval(Contract):
+    chunks: list[PolicyChunk] = Field(max_length=12)
+    questions: list[PolicyQuestionResult] = Field(max_length=6)
+
+
+class RequiredCheckRecord(Contract):
+    """One immutable check revision; current state is the latest revision in its run."""
+
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    case_id: Id
+    run_id: Id
+    revision: int = Field(ge=1)
+    attempt_id: Id | None = None
+    check: RequiredCheck
+    questions: list[PolicyQuestionResult] = Field(default_factory=list, max_length=3)
+    recorded_at: AwareDatetime
 
 
 class EvidencePacket(Contract):
