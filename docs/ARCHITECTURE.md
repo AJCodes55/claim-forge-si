@@ -32,7 +32,8 @@ Local prototype that triages wind-related roof-damage claims into READY_FOR_REVI
 | `workflows/budget.py` | One run allowance: tool/replan/model reservations, shrinking deadlines, unknown-usage stop | Phase 2H |
 | `verification/service.py` | Registry-driven outcome gate, M1 rule finding | Phase 2I |
 | `investigation.cancel_case` | User cancellation that late work cannot overrule | Phase 2J |
-| policy rules (planned) | M2/M3 and POLICY_* satisfaction criteria | Phase 2I, pending decision |
+| `intake.load_declarations` + `ev_decl` | Declarations saved at submission; code checks for period/deductible and M2 | Phase 2I |
+| `verification/service._complete_semantic_checks` | Citation checker completes coverage/exclusions; M3 | Phase 2I |
 | sanitizer, recovery, tracing (planned) | Full PII detection, resumable state, observability | Phase 3 |
 | UI + eval harness (planned) | Application boundary, review screens, comparative evaluation | Phase 4–5 |
 

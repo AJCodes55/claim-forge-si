@@ -73,8 +73,11 @@ def _seed_entries(packet: EvidencePacket, case_id: str, run_id: str) -> list[Evi
                     any(entry.payload.get(key) != value for key, value in expected.items())):
                 raise LedgerError('initial policy evidence does not match its source chunk')
             seen_chunks.add(chunk.chunk_id)
+        elif entry.kind == 'DECLARATIONS':
+            if entry.evidence_id != 'ev_decl' or entry.source_ref != 'intake.declarations':
+                raise LedgerError('initial declarations evidence is malformed')
         else:
-            raise LedgerError('initial packet may contain only arithmetic and policy evidence')
+            raise LedgerError('initial packet may contain only arithmetic, declarations and policy evidence')
     if arithmetic != 1 or seen_chunks != chunks.keys():
         raise LedgerError('initial packet evidence is incomplete')
     return [entry.model_copy(update={'case_id': case_id, 'run_id': run_id}) for entry in packet.evidence]

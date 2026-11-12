@@ -289,7 +289,7 @@ Proposed settings remain two replans, eight total tool attempts including retrie
 
 ### 2I Validate findings and choose an outcome
 
-Partly implemented 2026-11-12: outcome reads the required-check registry (any open or unrecorded check blocks READY), M1 flags carry a trusted rule finding, and fixed/dynamic get one bounded correction call; 609 offline tests pass. See `docs/work/F-012-validation-and-stops.md`. M2/M3 and POLICY_* satisfaction criteria await a team decision on declarations input and the semantic verifier.
+Implemented 2026-11-12: outcome reads the required-check registry (any open or unrecorded check blocks READY); M1/M2 run in code with trusted rule findings; declarations saved at submission complete the period/deductible checks; fixed/dynamic run the citation checker, which completes coverage/exclusions and enables M3; one bounded correction call outside the baseline; 621 offline tests pass. See `docs/work/F-012-validation-and-stops.md` and `docs/work/F-013-policy-rules.md`. Checker accuracy and live token fit are unmeasured.
 
 Validate the result schema, ledger-to-citation bindings, semantic support status, required-check completeness, deterministic arithmetic and outcome precedence. Recompute support fields in trusted application code; never accept a model-supplied is_material_inconsistency boolean as proof. Every material flag needs an evidence-backed explanation and an approved validation rule. Separate information gaps from contradictions. A failed validation permits only bounded correction; otherwise save unresolved results for human review. The application cannot approve a claim based on its own model output.
 

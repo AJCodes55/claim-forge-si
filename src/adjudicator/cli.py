@@ -12,7 +12,7 @@ from pathlib import Path
 from pydantic import TypeAdapter
 
 from adjudicator.contracts.enums import ProvenanceMode, WorkflowMode
-from adjudicator.contracts.schemas import ClaimInput, PolicyChunk, ReviewAction
+from adjudicator.contracts.schemas import ClaimInput, PolicyChunk, ReviewAction, PolicyDeclarations
 from adjudicator.ingestion.errors import IntakeError
 from adjudicator.ingestion.intake import load_case, submit_claim
 from adjudicator.llm.client import FakeModelClient, ModelReply, OpenAICompatibleClient
@@ -50,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--weather-mode", choices=[m.value for m in ProvenanceMode], default=None)
     b.add_argument("--chunks", type=Path, help="explicit fixture override: JSON list of PolicyChunk; default retrieves the pinned policy")
     b.add_argument("--fake-model", action="store_true", help="offline canned reply; output is labeled fake-model")
+    b.add_argument("--declarations", type=Path, help="PolicyDeclarations JSON saved with the claim (policy period, deductible)")
     e = sub.add_parser("export-evidence", help="emit a masked shared view of one stored case/run")
     e.add_argument("--case-id", required=True)
     e.add_argument("--run-id", required=True)
@@ -87,7 +88,8 @@ def main(argv: list[str] | None = None) -> int:
             index = None if args.chunks else load_policy(s.policy_manifest_path)
             run_id = f"run-{uuid.uuid4().hex[:12]}"
             with closing(connect(s.sqlite_path)) as conn:
-                case = submit_claim(conn, s.upload_root, claim)
+                decl = PolicyDeclarations.model_validate_json(args.declarations.read_text()) if args.declarations else None
+                case = submit_claim(conn, s.upload_root, claim, decl)
                 def client_factory():
                     return (FakeModelClient([ModelReply(ok=True, model_id="fake-model", content=FAKE_REPLY)])
                             if args.fake_model else _live_client(s))

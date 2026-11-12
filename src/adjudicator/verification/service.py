@@ -2,12 +2,12 @@
 import math
 import time
 
-from adjudicator.contracts.schemas import Finding, InvestigationResult
+from adjudicator.contracts.schemas import Finding, InvestigationResult, RequiredCheck
 from adjudicator.storage.assessments import save_assessment
-from adjudicator.storage.checks import CHECK_NAMES, get_check
+from adjudicator.storage.checks import CHECK_NAMES, SEMANTIC_CHECKS, get_check, record_check
 from adjudicator.storage.ledger import LedgerError, LedgerNotFound, list_evidence, load_packet
 from adjudicator.verification.policy import assess_policy_finding, is_policy_finding
-from adjudicator.workflows.baseline import MATERIAL_USD, decide_outcome, is_material
+from adjudicator.workflows.baseline import MATERIAL_USD, decide_outcome, is_material, rule_m2
 from adjudicator.workflows.budget import BudgetExceeded, RunBudget
 
 
@@ -23,6 +23,25 @@ def _check_gaps(conn, scope) -> list[str]:
         if check.status != "SATISFIED":
             gaps.append(f"{name}: {check.status}: {check.note or 'no usable evidence'}")
     return gaps
+
+
+def _complete_semantic_checks(conn, scope, audits) -> None:
+    """Mark coverage/exclusions SATISFIED only when supported findings cite every section the check retrieved."""
+    for name, categories in SEMANTIC_CHECKS.items():
+        hits = [a for a in audits if a.support_status == "SUPPORTED" and a.finding.category in categories]
+        try:
+            current = get_check(conn, name=name, **scope)
+        except LedgerNotFound:
+            continue  # reported by _check_gaps as unrecorded
+        required = {c.section for q in current.questions for c in q.excerpts}
+        cited = {c.section for a in hits for c in a.finding.citations}
+        # An M3 EXCLUSION finding usually cites one clause; it flags the case but does not complete C4.
+        if not hits or not required or not required <= cited or current.check.status == "SATISFIED":
+            continue
+        evidence = list(dict.fromkeys([*current.check.evidence_ids, *(c.evidence_id for a in hits for c in a.finding.citations)]))
+        record_check(conn, RequiredCheck(name=name, status="SATISFIED", evidence_ids=evidence,
+            note="Supported by the citation checker: " + ", ".join(a.verification_id for a in hits)),
+            attempt_id="att-verify-" + name.lower().replace("_", "-"), expected_revision=current.revision, **scope)
 
 
 def _m1_finding(packet) -> Finding:
@@ -84,9 +103,18 @@ def validate_policy_result(conn, result: InvestigationResult, index, *, client=N
         if budget.reason is not None:
             stop_reason = budget.reason
             unresolved.append(f"Investigation stopped on shared budget: {budget.reason}")
+    _complete_semantic_checks(conn, scope, audits)
     unresolved = list(dict.fromkeys([*unresolved, *_check_gaps(conn, scope)]))
     if is_material(packet.arithmetic) and not any(f.finding_id == "rule-m1" for f in retained):
         retained.insert(0, _m1_finding(packet))
+    material = [f"Rule M3: the citation checker supported excluded cause in finding {a.finding.finding_id}"
+                for a in audits if a.support_status == "SUPPORTED" and a.finding.category == "EXCLUSION"]
+    m2 = rule_m2(packet)
+    if m2:
+        material.insert(0, m2)
+        if not any(f.finding_id == "rule-m2" for f in retained):
+            retained.insert(0, Finding(finding_id="rule-m2", category="INCONSISTENCY", summary=m2[:600],
+                                       evidence_ids=["ev_decl"]))
     validated = result.model_copy(update={"findings": retained, "unresolved_issues": unresolved, "validation_errors": errors,
-        "counters": counters, "stop_reason": stop_reason, "triage_outcome": decide_outcome(packet.arithmetic, unresolved)})
+        "counters": counters, "stop_reason": stop_reason, "triage_outcome": decide_outcome(packet.arithmetic, unresolved, material)})
     return InvestigationResult.model_validate(validated.model_dump()), audits

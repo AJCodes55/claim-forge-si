@@ -7,7 +7,7 @@ from collections.abc import Callable
 from adjudicator.contracts.enums import ExecutionState, ProvenanceMode, ReviewDecision, StopReason, WorkflowMode
 from adjudicator.contracts.schemas import CaseState, InvestigationResult, PolicyChunk, ReviewAction, utcnow
 from adjudicator.ingestion.errors import Conflict
-from adjudicator.ingestion.intake import _save_state, investigation_inputs, load_case
+from adjudicator.ingestion.intake import _save_state, investigation_inputs, load_case, load_declarations
 from adjudicator.llm.client import ModelClient
 from adjudicator.retrieval.policy import PolicyIndex
 from adjudicator.retrieval.questions import retrieve_questions
@@ -30,7 +30,7 @@ def _owned(conn, started: CaseState) -> CaseState:
     return current
 
 
-def _packet(claim, invoice, index, chunks):
+def _packet(claim, invoice, index, chunks, declarations=None):
     if index is not None and chunks is not None:
         raise ValueError('choose indexed policy or explicit fixture chunks, not both')
     if index is None:
@@ -44,7 +44,7 @@ def _packet(claim, invoice, index, chunks):
         provenance = {**index.provenance, 'queries': [q.query for q in retrieval.questions],
                       'chunk_ids': [c.chunk_id for c in chunks],
                       'selections': [q.model_dump(mode='json') for q in retrieval.questions]}
-    return build_packet(claim, chunks, invoice, policy_provenance=provenance)
+    return build_packet(claim, chunks, invoice, policy_provenance=provenance, declarations=declarations)
 
 
 def _review_gate(conn, started, result):
@@ -98,7 +98,7 @@ def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, exp
     # Shared preparation is a local two-operation batch: reserve its minimum before either operation starts.
     budget.reserve_tool()
     budget.reserve_tool()
-    packet = _packet(claim, invoice, index, chunks)
+    packet = _packet(claim, invoice, index, chunks, load_declarations(conn, case_id))
     masker_for_packet(packet)  # unsupported privacy preparation must fail before client creation
     with transaction(conn):
         case = load_case(conn, case_id)
@@ -115,7 +115,8 @@ def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, exp
         result = None
         try:
             budget.check_time()
-            result = run_mode(workflow_mode, packet, client_factory(), case_id=case_id, run_id=run_id,
+            client = client_factory()
+            result = run_mode(workflow_mode, packet, client, case_id=case_id, run_id=run_id,
                 conn=conn, claim=claim, index=index, weather_mode=weather_mode, budget=budget,
                 max_replans=max_replans, max_tool_attempts=max_tool_attempts,
                 max_active_seconds=max_active_seconds, max_tokens=max_tokens)
@@ -123,7 +124,10 @@ def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, exp
             if (result.case_id, result.run_id) != (case_id, run_id):
                 raise Conflict('recommendation does not match the active case/run')
             result = result.model_copy(update={'case_version': started.version})
-            result, _ = validate_policy_result(conn, result, index, budget=budget)
+            # Option A (D-038): fixed/dynamic run the citation checker on the shared budget; baseline stays one call.
+            semantic = client if workflow_mode != WorkflowMode.ONE_PASS_BASELINE else None
+            result, _ = validate_policy_result(conn, result, index, client=semantic, budget=budget,
+                remaining_tokens=max_tokens, deadline_s=max_active_seconds)
             budget.check_time()
         except BudgetExceeded:
             result = partial_result(packet, case_id=case_id, run_id=run_id, workflow_mode=workflow_mode,

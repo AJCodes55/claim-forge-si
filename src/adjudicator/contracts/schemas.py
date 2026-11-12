@@ -1,6 +1,6 @@
 """Versioned shared contracts (PLAN 1D). None = omitted/unknown; Decimal("0") = explicit zero."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -129,6 +129,22 @@ class ClaimInput(Contract):
         return self
 
 
+class PolicyDeclarations(Contract):
+    """Synthetic declarations saved at submission; the pinned HO-3 form has no declarations page."""
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    case_id: Id
+    policy_period_start: date
+    policy_period_end: date
+    coverage_a_limit: Money | None = None
+    deductible_all_perils: Money | None = None  # None = not declared (C5 unresolved)
+
+    @model_validator(mode="after")
+    def _period(self):
+        if self.policy_period_end <= self.policy_period_start:
+            raise ValueError("policy_period_end must be after policy_period_start")
+        return self
+
+
 class ArtifactReference(Contract):
     schema_version: SchemaVersion = SCHEMA_VERSION
     artifact_id: ArtifactId
@@ -207,7 +223,7 @@ class EvidenceEntry(Contract):
     evidence_id: EvidenceId
     case_id: Id
     run_id: Id
-    kind: Literal["POLICY_EXCERPT", "DERIVED_ARITHMETIC", "WEATHER_CONTEXT", "SECURITY_SIGNAL"]
+    kind: Literal["POLICY_EXCERPT", "DERIVED_ARITHMETIC", "WEATHER_CONTEXT", "SECURITY_SIGNAL", "DECLARATIONS"]
     source_ref: str
     query_or_check: str
     status: ToolStatus
@@ -252,7 +268,8 @@ class SemanticSupportJudgment(Contract):
     missing_conditions: list[str] = Field(default_factory=list, max_length=10)
 
 
-FindingCategory = Literal["COVERAGE", "EXCLUSION", "DEDUCTIBLE", "ARITHMETIC", "WEATHER", "INCONSISTENCY", "INFO_GAP"]
+# EXCLUSION: the facts state an excluded cause (M3 candidate). NO_EXCLUSION: no exclusion is indicated (C4).
+FindingCategory = Literal["COVERAGE", "EXCLUSION", "NO_EXCLUSION", "DEDUCTIBLE", "ARITHMETIC", "WEATHER", "INCONSISTENCY", "INFO_GAP"]
 
 
 class Finding(Contract):

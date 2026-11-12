@@ -1,6 +1,6 @@
 # F-012: Phase 2I outcome validation and 2J stops/retries/cancellation
 
-Status: DONE for the scoped part (local commit only); M2/M3 + policy criteria BLOCKED on a team decision · Owner: Kiro · Started: 2026-11-12 · Rollback point: `8f8ecc2`
+Status: DONE (local commit only); the blocked M2/M3 + policy criteria were finished in F-013 · Owner: Kiro · Started: 2026-11-12 · Rollback point: `8f8ecc2`
 Plan reference: PLAN 2I, 2J, "Phase 2 Finding and outcome validation gate"; SRS FR09, FR12, FR17
 
 ## Working agreement

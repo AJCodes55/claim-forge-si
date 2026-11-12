@@ -43,7 +43,7 @@ def finding_key(finding: Finding) -> str:
 
 def is_policy_finding(finding: Finding, entries: list[EvidenceEntry]) -> bool:
     policy_ids = {e.evidence_id for e in entries if e.kind == "POLICY_EXCERPT"}
-    return bool(finding.category in {"COVERAGE", "EXCLUSION", "DEDUCTIBLE"}
+    return bool(finding.category in {"COVERAGE", "EXCLUSION", "NO_EXCLUSION", "DEDUCTIBLE"}
                 or finding.citations or policy_ids.intersection(finding.evidence_ids))
 
 

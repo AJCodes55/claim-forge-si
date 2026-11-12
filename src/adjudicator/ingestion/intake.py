@@ -10,6 +10,7 @@ from pathlib import Path
 
 from adjudicator.contracts.enums import ExecutionState, InputMode
 from adjudicator.contracts.schemas import (
+    PolicyDeclarations,
     ArtifactReference, BudgetCounters, CaseState, ClaimInput, InvoiceDraft, InvoicePayload, PDFConfirmationRequest, utcnow,
 )
 from adjudicator.ingestion.errors import Conflict, ConfirmationRequired, IntakeError, NotFound
@@ -62,7 +63,13 @@ def _add_invoice(conn, case_id: str, invoice: InvoicePayload, source: InputMode,
     return version
 
 
-def submit_claim(conn: sqlite3.Connection, upload_root: Path, claim: ClaimInput) -> CaseState:
+def submit_claim(conn: sqlite3.Connection, upload_root: Path, claim: ClaimInput,
+                 declarations: PolicyDeclarations | None = None) -> CaseState:
+    """Declarations are optional; without them the period/deductible checks stay unresolved."""
+    if declarations is not None:
+        declarations = PolicyDeclarations.model_validate(declarations.model_dump())
+        if declarations.case_id != claim.case_id:
+            raise IntakeError("declarations belong to a different case")
     with transaction(conn):
         if conn.execute("SELECT 1 FROM cases WHERE case_id = ?", (claim.case_id,)).fetchone():
             raise Conflict("case already exists")
@@ -79,7 +86,14 @@ def submit_claim(conn: sqlite3.Connection, upload_root: Path, claim: ClaimInput)
             state = transition(received, ExecutionState.AWAITING_INPUT_CONFIRMATION,
                                artifact_id=claim.artifact_id, draft_version=1)
         conn.execute("UPDATE cases SET state_json = ? WHERE case_id = ?", (state.model_dump_json(), claim.case_id))
+        if declarations is not None:
+            conn.execute("INSERT INTO declarations VALUES (?, ?)", (claim.case_id, declarations.model_dump_json()))
     return state
+
+
+def load_declarations(conn: sqlite3.Connection, case_id: str) -> PolicyDeclarations | None:
+    row = conn.execute("SELECT declarations_json FROM declarations WHERE case_id = ?", (case_id,)).fetchone()
+    return PolicyDeclarations.model_validate_json(row[0]) if row else None
 
 
 def redraft(conn: sqlite3.Connection, upload_root: Path, case_id: str, artifact_id: str, expected_case_version: int) -> CaseState:

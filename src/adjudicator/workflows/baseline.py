@@ -13,14 +13,14 @@ from adjudicator.contracts.enums import StopReason, ToolStatus, TriageOutcome, W
 from adjudicator.contracts.schemas import (
     ArithmeticResult, BudgetCounters, ClaimInput, Contract, EvidenceEntry, EvidencePacket,
     Finding, FindingCategory, InvestigationResult, InvoicePayload, PolicyChunk, PolicyCitation,
-    PolicyCitationProposal, PolicyQuestionResult, ToolResult,
+    PolicyCitationProposal, PolicyDeclarations, PolicyQuestionResult, ToolResult,
 )
 from adjudicator.llm.client import ModelClient
 from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.security.evidence import MASKING_VERSION, EvidenceMasker, make_masking_metadata, masker_for_packet
 from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 
-PROMPT_VERSION = "baseline-v4"
+PROMPT_VERSION = "baseline-v5"
 # shortcut: no PII scanner yet (Phase 3); only synthetic, pre-sanitized fixtures may be run.
 SANITIZER_VERSION = MASKING_VERSION
 MAX_OUTPUT_TOKENS = 4000  # gpt-5-nano spends part of this on hidden reasoning tokens
@@ -34,9 +34,14 @@ Outcomes:
 - FLAGGED_FOR_INVESTIGATION: a specific, evidence-supported inconsistency. Not a fraud finding.
 Missing weather evidence alone never implies fraud. Cite only evidence_id values that appear in the evidence.
 Keep recorded policy retrieval gaps unresolved; do not fill them from general insurance knowledge.
+Policy finding categories:
+- COVERAGE: the claim facts describe direct physical loss to the dwelling from a peril the cited insuring clause covers.
+- EXCLUSION: the claim facts themselves state an excluded cause (for example long-term leaking, neglect or faulty workmanship); quote that fact in the summary.
+- NO_EXCLUSION: no exclusion is indicated by the claim facts; cite each exclusion clause you checked, including wear and tear, neglect and faulty workmanship.
+The application checks arithmetic, the policy period and the deductible amount from declarations; do not make policy findings for them.
 For policy assertions, propose citations using only evidence_id and an exact displayed excerpt, preserving masking placeholders. The application resolves source spans. Do not propose source identity or verification fields.
 Reply with one JSON object and nothing else:
-{"proposed_outcome": "<outcome>", "findings": [{"category": "COVERAGE|EXCLUSION|DEDUCTIBLE|ARITHMETIC|WEATHER|INCONSISTENCY|INFO_GAP", "summary": "<=600 chars", "evidence_ids": ["ev_..."], "citations": [{"evidence_id": "ev_...", "excerpt": "exact policy quote"}]}], "unresolved_issues": ["..."]}"""
+{"proposed_outcome": "<outcome>", "findings": [{"category": "COVERAGE|EXCLUSION|NO_EXCLUSION|DEDUCTIBLE|ARITHMETIC|WEATHER|INCONSISTENCY|INFO_GAP", "summary": "<=600 chars", "evidence_ids": ["ev_..."], "citations": [{"evidence_id": "ev_...", "excerpt": "exact policy quote"}]}], "unresolved_issues": ["..."]}"""
 
 
 class ModelFinding(Contract):
@@ -63,7 +68,8 @@ def verify_seal(packet: EvidencePacket) -> None:
 
 def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: InvoicePayload | None = None,
                  *, policy_provenance: dict | None = None,
-                 masking_identifiers: dict[str, list[str]] | None = None) -> EvidencePacket:
+                 masking_identifiers: dict[str, list[str]] | None = None,
+                 declarations: PolicyDeclarations | None = None) -> EvidencePacket:
     """Shared preparation: confirmed invoice arithmetic + fixed initial policy excerpts. No weather.
 
     PDF cases pass the confirmed invoice from ingestion.intake.investigation_inputs.
@@ -95,6 +101,13 @@ def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: I
     excerpt_provenance = {key: value for key, value in provenance.items() if key not in {"selections", "masking"}}
     evidence = [entry("ev_arith", "DERIVED_ARITHMETIC", "tools.arithmetic", "invoice reconciliation",
                       arithmetic.model_dump(mode="json"), arithmetic.limitations)]
+    if declarations is not None:
+        if declarations.case_id != claim.case_id:
+            raise ValueError("declarations belong to a different case")
+        # Synthetic submitted facts, shared by every mode; the period/deductible checks and M2 read only this entry.
+        evidence.append(entry("ev_decl", "DECLARATIONS", "intake.declarations", "submitted policy declarations",
+                              declarations.model_dump(mode="json", exclude={"schema_version", "case_id"}),
+                              ["Synthetic declarations supplied at submission; the policy form has no declarations page."]))
     for c in policy_chunks:
         evidence.append(entry(
             "ev_pol_" + re.sub(r"[^a-z0-9_]", "_", c.chunk_id.lower()), "POLICY_EXCERPT",
@@ -105,7 +118,7 @@ def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: I
         ))
     attempts = [
         attempt("arithmetic", "ev_arith", {"status": arithmetic.status}),
-        attempt("policy_retrieval", evidence[1].evidence_id, {"chunk_ids": [c.chunk_id for c in policy_chunks]},
+        attempt("policy_retrieval", next(e.evidence_id for e in evidence if e.kind == "POLICY_EXCERPT"), {"chunk_ids": [c.chunk_id for c in policy_chunks]},
                 provenance=provenance)
         if policy_chunks else attempt("policy_retrieval", None, None, ToolStatus.NO_DATA, "no policy chunks supplied", provenance),
     ]
@@ -127,9 +140,21 @@ def is_material(arithmetic: ArithmeticResult) -> bool:
     return any(abs(c.difference) > MATERIAL_USD for c in arithmetic.checks)
 
 
-def decide_outcome(arithmetic: ArithmeticResult, unresolved: list[str]) -> TriageOutcome:
-    """SRS precedence. Phase 1's only approved material rule is M1 (arithmetic)."""
-    if is_material(arithmetic):
+def rule_m2(packet: EvidencePacket) -> str | None:
+    """Guideline M2: the incident local date is outside the declared policy period (both ends inclusive)."""
+    decl = next((e.payload for e in packet.evidence if e.kind == "DECLARATIONS"), None)
+    if decl is None:
+        return None
+    incident = packet.claim_view["incident_local_date"]
+    if decl["policy_period_start"] <= incident <= decl["policy_period_end"]:
+        return None
+    return (f"Rule M2: incident date {incident} is outside the declared policy period "
+            f"{decl['policy_period_start']} to {decl['policy_period_end']}")
+
+
+def decide_outcome(arithmetic: ArithmeticResult, unresolved: list[str], material: list[str] = ()) -> TriageOutcome:
+    """SRS precedence. `material` holds reasons from other approved rules (M2, M3), built by trusted code."""
+    if is_material(arithmetic) or material:
         return TriageOutcome.FLAGGED_FOR_INVESTIGATION
     if unresolved:
         return TriageOutcome.NEEDS_INFORMATION
@@ -174,7 +199,8 @@ def partial_result(packet: EvidencePacket, *, case_id: str, run_id: str, workflo
     """A budget stop preserves source facts and explicitly requests review, never inventing findings."""
     unresolved = [*packet.arithmetic.unresolved, f"Investigation stopped: {budget.reason}; remaining checks need human review"]
     return InvestigationResult(case_id=case_id, run_id=run_id, case_version=1, workflow_mode=workflow_mode,
-        packet_hash=packet.packet_hash, triage_outcome=decide_outcome(packet.arithmetic, unresolved), findings=[],
+        packet_hash=packet.packet_hash, findings=[],
+        triage_outcome=decide_outcome(packet.arithmetic, unresolved, [m for m in [rule_m2(packet)] if m]),
         unresolved_issues=unresolved, arithmetic=packet.arithmetic, weather=weather,
         validation_errors=[f"Budget accounting limitation: {note}" for note in budget.limitations],
         stop_reason=budget.reason, counters=budget.snapshot(), prompt_version=PROMPT_VERSION)
