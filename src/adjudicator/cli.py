@@ -12,6 +12,7 @@ from pydantic import TypeAdapter
 from adjudicator.contracts.enums import ProvenanceMode, WorkflowMode
 from adjudicator.contracts.schemas import ClaimInput, PolicyChunk
 from adjudicator.llm.client import FakeModelClient, ModelReply, OpenAICompatibleClient
+from adjudicator.retrieval.policy import INITIAL_QUERIES, load_policy
 from adjudicator.settings import ConfigError, Settings
 from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.tools.weather import fetch_wind
@@ -39,7 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("model-check", help="one minimal call to the course model")
     b = sub.add_parser("baseline", help="run ONE_PASS_BASELINE on a claim")
     b.add_argument("claim", type=Path)
-    b.add_argument("--chunks", type=Path, help="JSON list of PolicyChunk")
+    b.add_argument("--chunks", type=Path, help="explicit fixture override: JSON list of PolicyChunk; default retrieves the pinned policy")
     b.add_argument("--fake-model", action="store_true", help="offline canned reply; output is labeled fake-model")
     args = p.parse_args(argv)
     s = Settings()
@@ -57,10 +58,17 @@ def main(argv: list[str] | None = None) -> int:
                    "error_kind": r.error_kind, "error": r.error, "latency_ms": r.latency_ms}
         else:
             claim = ClaimInput.model_validate_json(args.claim.read_text())
-            chunks = TypeAdapter(list[PolicyChunk]).validate_json(args.chunks.read_text()) if args.chunks else []
+            if args.chunks:
+                chunks = TypeAdapter(list[PolicyChunk]).validate_json(args.chunks.read_text())
+                provenance = {"method": "explicit supplied chunks; source not verified"}
+            else:
+                index = load_policy(s.policy_manifest_path)
+                chunks = index.initial_chunks(claim.policy_id, claim.policy_version)
+                provenance = {**index.provenance, "queries": list(INITIAL_QUERIES),
+                              "chunk_ids": [c.chunk_id for c in chunks]}
             client = FakeModelClient([ModelReply(ok=True, model_id="fake-model", content=FAKE_REPLY)]) if args.fake_model else _live_client(s)
             run_id = f"run-{uuid.uuid4().hex[:12]}"
-            result = run_mode(WorkflowMode.ONE_PASS_BASELINE, build_packet(claim, chunks), client,
+            result = run_mode(WorkflowMode.ONE_PASS_BASELINE, build_packet(claim, chunks, policy_provenance=provenance), client,
                               case_id=claim.case_id, run_id=run_id,
                               max_active_seconds=s.max_active_seconds, max_tokens=s.max_tokens)
             out = result.model_dump(mode="json")
@@ -70,6 +78,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"saved {path}", file=sys.stderr)
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)
+        return 2
+    except OSError:
+        print("input or policy file could not be read or result could not be saved; check configured paths and permissions", file=sys.stderr)
         return 2
     except ValueError as e:  # includes pydantic ValidationError
         print(f"invalid input: {e}", file=sys.stderr)

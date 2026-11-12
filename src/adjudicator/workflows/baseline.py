@@ -56,7 +56,8 @@ def verify_seal(packet: EvidencePacket) -> None:
         raise ValueError("evidence packet seal is missing or does not match its contents")
 
 
-def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: InvoicePayload | None = None) -> EvidencePacket:
+def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: InvoicePayload | None = None,
+                 *, policy_provenance: dict | None = None) -> EvidencePacket:
     """Shared preparation: confirmed invoice arithmetic + fixed initial policy excerpts. No weather.
 
     PDF cases pass the confirmed invoice from ingestion.intake.investigation_inputs.
@@ -87,11 +88,12 @@ def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: I
             f"{c.policy_id}@{c.policy_version}#p{c.page_number}", "initial policy packet",
             {"chunk_id": c.chunk_id, "page_number": c.page_number, "section": c.section, "text": c.text},
         ))
+    provenance = policy_provenance if policy_provenance is not None else {"method": "explicit supplied chunks; source not verified"}
     attempts = [
         attempt("arithmetic", "ev_arith", {"status": arithmetic.status}),
         attempt("policy_retrieval", evidence[1].evidence_id, {"chunk_ids": [c.chunk_id for c in policy_chunks]},
-                provenance={"method": "supplied fixture chunks; Phase 2 retriever pending"})
-        if policy_chunks else attempt("policy_retrieval", None, None, ToolStatus.NO_DATA, "no policy chunks supplied"),
+                provenance=provenance)
+        if policy_chunks else attempt("policy_retrieval", None, None, ToolStatus.NO_DATA, "no policy chunks supplied", provenance),
     ]
     local = claim.incident_time.astimezone(ZoneInfo(claim.incident_timezone))
     packet = EvidencePacket(

@@ -18,7 +18,7 @@ Local prototype that triages wind-related roof-damage claims into READY_FOR_REVI
 | `tools/weather.py` | Open-Meteo adapter with LIVE/CACHED/REPLAYED provenance | Done |
 | `llm/client.py` | Course model client + fake client for tests | Done |
 | `workflows/baseline.py` | Evidence packet, ONE_PASS_BASELINE, outcome precedence, mode entry point | Done; other modes stubbed |
-| `retrieval/` (planned) | Policy extraction, chunk index, search | Phase 2A |
+| `retrieval/policy.py` | Hash-checked, page-aware fixed-policy extraction and bounded keyword search | Done (2A); semantic verification follows in 2D |
 | evidence ledger (planned) | Stable evidence IDs, citation verification | Phase 2B–2D |
 | adaptive workflow (planned) | Execution states, budgets, follow-up choices | Phase 2F–2J |
 | sanitizer, recovery, tracing (planned) | PII masking, resumable state, observability | Phase 3 |
@@ -32,7 +32,7 @@ flowchart LR
     I --> DB[(SQLite: cases, artifacts, confirmed invoices, actions)]
     DB --> P[build_packet: sealed EvidencePacket]
     A[tools/arithmetic] --> P
-    R[policy chunks: synthetic now, retrieval in 2A] --> P
+    R[fixed-policy extraction and keyword retrieval] --> P
     P --> M{run_mode}
     M --> B[ONE_PASS_BASELINE: 1 model call]
     M -.-> FS[FIXED_SEQUENCE_CONTROL: Phase 2]
