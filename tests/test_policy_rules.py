@@ -148,3 +148,23 @@ def test_checker_only_runs_for_coverage_and_exclusion_findings(tmp_path, monkeyp
     assert len(client.calls) == 3 and result.triage_outcome == 'READY_FOR_REVIEW', result.unresolved_issues
     assert not any(f.category == 'DEDUCTIBLE' for f in result.findings)
     assert any('(DEDUCTIBLE) removed' in e for e in result.validation_errors)
+def split_exclusions(index, categories=('NO_EXCLUSION',) * 3):
+    return [finding(cat, [chunk], f'The facts do not state the cause excluded by the clause on page {chunk.page_number}.')
+            for cat, chunk in zip(categories, excerpts(index, 'POLICY_EXCLUSIONS'))]
+def test_three_per_clause_no_exclusion_findings_complete_the_check(tmp_path, monkeypatch, index):
+    coverage, _ = full_findings(index)
+    result, client, checks, _ = run(tmp_path, monkeypatch, index,
+                                    [recommendation(coverage, *split_exclusions(index)), *[judgment()] * 4])
+    assert len(client.calls) == 5 and checks['POLICY_EXCLUSIONS'].status == 'SATISFIED'
+    assert result.triage_outcome == 'READY_FOR_REVIEW', result.unresolved_issues
+def test_supported_exclusion_does_not_count_toward_no_exclusion(tmp_path, monkeypatch, index):
+    coverage, _ = full_findings(index)
+    mixed = split_exclusions(index, ('EXCLUSION', 'NO_EXCLUSION', 'NO_EXCLUSION'))
+    result, _, checks, _ = run(tmp_path, monkeypatch, index, [recommendation(coverage, *mixed), *[judgment()] * 4])
+    assert checks['POLICY_EXCLUSIONS'].status == 'UNRESOLVED'
+    assert result.triage_outcome == 'FLAGGED_FOR_INVESTIGATION'
+def test_one_missing_clause_leaves_exclusions_open(tmp_path, monkeypatch, index):
+    coverage, _ = full_findings(index)
+    result, _, checks, _ = run(tmp_path, monkeypatch, index,
+                               [recommendation(coverage, *split_exclusions(index)[:2]), *[judgment()] * 3])
+    assert checks['POLICY_EXCLUSIONS'].status == 'UNRESOLVED' and result.triage_outcome == 'NEEDS_INFORMATION'

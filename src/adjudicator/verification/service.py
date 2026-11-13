@@ -28,14 +28,14 @@ def _check_gaps(conn, scope) -> list[str]:
 def _complete_semantic_checks(conn, scope, audits) -> None:
     """Mark coverage/exclusions SATISFIED only when supported findings cite every section the check retrieved."""
     for name, categories in SEMANTIC_CHECKS.items():
-        hits = [a for a in audits if a.support_status == "SUPPORTED" and a.finding.category in categories]
+        # Only NO_EXCLUSION completes C4; a supported EXCLUSION fires M3 instead (D-044).
+        hits = [a for a in audits if a.support_status == "SUPPORTED" and a.finding.category in categories - {"EXCLUSION"}]
         try:
             current = get_check(conn, name=name, **scope)
         except LedgerNotFound:
             continue  # reported by _check_gaps as unrecorded
         required = {c.section for q in current.questions for c in q.excerpts}
         cited = {c.section for a in hits for c in a.finding.citations}
-        # An M3 EXCLUSION finding usually cites one clause; it flags the case but does not complete C4.
         if not hits or not required or not required <= cited or current.check.status == "SATISFIED":
             continue
         evidence = list(dict.fromkeys([*current.check.evidence_ids, *(c.evidence_id for a in hits for c in a.finding.citations)]))

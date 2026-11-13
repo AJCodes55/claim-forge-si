@@ -81,7 +81,15 @@ Change (D-043): new setting `COURSE_LLM_REASONING_EFFORT`, default `low`, sent a
 - Checker ran 12 times: 1 SUPPORTED (DEV-009 coverage), 11 UNKNOWN. Coverage answers still ask for wind to be a named peril (misreads HO-3 open perils) or for exclusion proof; one NO_EXCLUSION cited all three sections and was still UNKNOWN. No exclusions check completed; no READY.
 - Outcomes 7 of 12 match labels, from code rules.
 
+## Live pass 6: HO-3 open perils + one finding per exclusion clause (2026-11-12)
+Changes (D-044): checker `policy-support-v4` is told Coverage A is open perils and that an exclusion assertion concerns only its cited clause; prompt `baseline-v8` asks for exactly three exclusion findings, one per clause; only supported NO_EXCLUSION findings complete C4. Output: `var/token-fit-20261112-215459/`.
+- 31 calls, 173,671 tokens, 10–16k per case, 12–22 s per case; valid final replies 12 of 12; fit 24k 12 of 12.
+- **Coverage now works:** 6 of 9 checked COVERAGE findings SUPPORTED; POLICY_COVERAGE SATISFIED in 6 cases (pass 5: 1).
+- **Outcomes 8 of 12** match labels (pass 5: 7). DEV-011 is now FLAGGED through M3 from a supported EXCLUSION finding: the first live M3 flag.
+- Exclusions never completed. 19 of 24 exclusion findings never reached the checker because none of their quotes bound: 22 citations failed "does not uniquely match its masked source" and 12 findings ended with no citations. Likely cause (not confirmed): the policy text has PDF line-break hyphens such as "indi-", and the model rejoins words when quoting. The model also used EXCLUSION for clauses that do not apply; the checker correctly answered UNSUPPORTED for 2 of those.
+- No READY yet; the READY cases now fail only on POLICY_EXCLUSIONS (and DEV-001/002 on coverage).
+
 ## Pick-up notes
-- Remaining blocker: checker judgment. Options not tried: telling the checker that HO-3 Coverage A covers every risk of direct physical loss unless excluded; splitting NO_EXCLUSION into three per-clause findings. The token-fit numbers suggest MAX_TOKENS could drop back toward 24,000, but 36,000 still covers corrections.
+- Next blocker: exact-quote binding on hyphenated policy text. Options: match quotes after removing line-break hyphens on both sides (a loosening of D-041; needs a decision), or tell the model to copy hyphens exactly. The model's EXCLUSION/NO_EXCLUSION confusion may need a clearer prompt.
 - Token budget risk: the 12,000 allowance counts input tokens. A live recommendation plus two checker calls with full sections may not fit, so READY may stay unreachable live at the default. Measure on dev cases before the freeze; changing MAX_TOKENS is a team decision.
 - Declarations cannot be amended after submission.

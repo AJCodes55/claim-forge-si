@@ -20,7 +20,7 @@ from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.security.evidence import MASKING_VERSION, EvidenceMasker, make_masking_metadata, masker_for_packet
 from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 
-PROMPT_VERSION = "baseline-v7"
+PROMPT_VERSION = "baseline-v8"
 # shortcut: no PII scanner yet (Phase 3); only synthetic, pre-sanitized fixtures may be run.
 SANITIZER_VERSION = MASKING_VERSION
 MAX_OUTPUT_TOKENS = 8000  # gpt-5-nano spent all of 4000 on hidden reasoning in 20/23 live calls (F-013)
@@ -37,8 +37,9 @@ Keep recorded policy retrieval gaps unresolved; do not fill them from general in
 Policy finding categories:
 - COVERAGE: the claim facts describe direct physical loss to the dwelling from a peril the cited insuring clause covers.
 - EXCLUSION: the claim facts themselves state an excluded cause (for example long-term leaking, neglect or faulty workmanship); quote that fact in the summary.
-- NO_EXCLUSION: no exclusion is indicated by the claim facts; cite each exclusion clause you checked, including wear and tear, neglect and faulty workmanship.
-Always include exactly one EXCLUSION or NO_EXCLUSION finding, even when the answer seems obvious. A NO_EXCLUSION finding cites one clause from each exclusion passage shown: wear and tear, neglect, and faulty workmanship.
+- NO_EXCLUSION: the claim facts do not state the cause that one exclusion clause excludes.
+Always include exactly three exclusion findings, one per exclusion clause shown: wear and tear, neglect, and faulty workmanship.
+Each is EXCLUSION if the facts state that cause, otherwise NO_EXCLUSION, and cites only that clause.
 When the facts support it, also include one COVERAGE finding citing the insuring clause.
 The application checks arithmetic, the policy period and the deductible amount from declarations; do not make policy findings for them.
 For policy assertions, propose citations using only evidence_id and excerpt. The application resolves source spans. Do not propose source identity or verification fields.
