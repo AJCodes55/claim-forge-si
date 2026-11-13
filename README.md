@@ -12,6 +12,12 @@ cp .env.example .env         # paste your course key into COURSE_LLM_API_KEY (Po
 uv run pytest -q             # expected: all tests pass, no network or credentials needed
 ```
 
+## Live model settings
+
+`.env.example` sets `MAX_TOKENS=36000` and `COURSE_LLM_REASONING_EFFORT=low`. Existing `.env` files may still say `MAX_TOKENS=12000`; change it by hand. The recommendation and checker output caps are 8,000 tokens in code. Why: `docs/ARCHITECTURE.md` "Live model calibration" and D-040 to D-047.
+
+`uv run python scripts/token_fit.py [--cases DEV-001,DEV-003] [--save-replies]` repeats the live measurement on the 12 development cases only (about 200k tokens). Output stays in `var/token-fit-*`.
+
 ## Tool and baseline commands
 
 ```bash

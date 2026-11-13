@@ -34,6 +34,15 @@ The global pre-push hook (`~/.codex/git-hooks/pre-push`) runs plain `pytest`; ac
 
 Phase 2 (2A–2J) is complete and merged to `main` (PR #4). Next: Phase 3 (PII handling, injection defenses, durable recovery) on a new branch. Live dev pass 9 (D-047): no false flags, 12/12 valid replies, 7/12 labels match (all NEEDS_INFORMATION + M1/M2); READY is not reached live and DEV-011 M3 is missed, which are measured quality limits for Phase 5 (details in F-013). The PLAN 2J "explicit escalation" stop is deliberately not built (D-048). Local `.env` may still set MAX_TOKENS=12000; update it to 36000 by hand. CLI `investigate` (alias of `baseline`) accepts `--mode`, `--weather-mode` and `--declarations`; it persists intake/run/review state and rejects duplicate case IDs. `--fake-model` does not disable live weather; use REPLAYED for offline work. `case-state` inspects the private state; `review` applies an explicit human action; `scripts/token_fit.py` repeats the live dev measurement. Private canonical packet/result output remains raw; use `export-evidence` for masked shared views.
 
+## Design changes from the Phase 2I live passes (read before touching prompts, checks or settings)
+
+Settings and rules changed after nine live dev passes. Summary table: `docs/ARCHITECTURE.md` "Live model calibration". Reasoning: D-038 to D-048. Raw results: `docs/work/F-013-policy-rules.md`.
+- Settings: `MAX_TOKENS` 36,000; output caps 8,000; `COURSE_LLM_REASONING_EFFORT=low`.
+- Prompts: recommendation `baseline-v8`, checker `policy-support-v6`. Any prompt change needs a new live pass on dev cases.
+- Citation checker: fixed/dynamic only, coverage/exclusion findings only, fixed assertions for exclusion categories.
+- Quote matching: ignores PDF line-break hyphens and copied JSON escapes; rebinds only to a single exact match.
+- M3: needs checker support and an excluded-cause term in the narrative.
+
 ## Known broken or incomplete (by design, until a later phase)
 
 1. Default baseline now retrieves real policy excerpts. `--chunks` remains an explicit unverified-source fixture override. The evidence ledger now resolves references after restart; the required-check registry now persists status/revisions/questions; citation location/support assessment is now available, but complete policy-check criteria and registry-to-outcome enforcement remain later Phase 2 work.

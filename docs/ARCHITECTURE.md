@@ -16,18 +16,18 @@ Local prototype that triages wind-related roof-damage claims into READY_FOR_REVI
 | `storage/db.py` | SQLite connection and transactions | Done (Phase 3 extends) |
 | `tools/arithmetic.py` | Deterministic invoice checks (Decimal, cents) | Done |
 | `tools/weather.py` | Open-Meteo adapter with LIVE/CACHED/REPLAYED provenance | Done |
-| `llm/client.py` | Course model client + fake client for tests | Done |
-| `workflows/baseline.py` | Evidence packet, ONE_PASS_BASELINE, outcome precedence, mode entry point | Done; other modes stubbed |
+| `llm/client.py` | Course model client (sends `reasoning_effort`) + fake client for tests | Done |
+| `workflows/baseline.py` | Evidence packet, recommendation prompt, citation binding, outcome precedence (M1/M2), mode entry point | Done (Phase 1–2I) |
 | `retrieval/policy.py` | Hash-checked, page-aware fixed-policy extraction and bounded keyword search | Done (2A) |
 | `retrieval/questions.py` | Fixed-topic questions prioritized from synthetic sanitized claim facts, bounded excerpts and explicit gaps | Done (2C) |
-| `storage/checks.py` | Persistent required checks, immutable revisions, attempt replay and supersession | Done (2C); check completion rules remain later Phase 2 work |
+| `storage/checks.py` | Persistent required checks, immutable revisions, attempt replay, supersession and completion rules | Done (2C, 2I) |
 | `storage/ledger.py` | Immutable case/run-scoped source evidence, sealed packet lineage, separately saved results | Done (2B), with assessment guards (2D) |
 | `verification/policy.py` | Actual-source citation locations and optional bounded semantic assessment | Done (2D); model judgments remain fallible |
 | `verification/service.py`, `storage/assessments.py` | Persist scoped assessment audits; remove unverified policy conclusions from final results | Done (2D) |
-| `security/evidence.py`, `storage/exports.py` | Versioned bounded model views and explicit scoped shared export; private sources preserved | Done (2E); synthetic only |
+| `security/evidence.py`, `storage/exports.py` | Versioned bounded model views, exact quote resolution, scoped shared export; private sources preserved | Done (2E, 2I); synthetic only |
 | `workflows/states.py` | Explicit trusted transition allowlist reused by intake and investigation | Done (2F) |
 | `workflows/investigation.py` | Confirmed-input mode service, atomic persisted review gate and explicit human review | Done (2F/2G); human-review resumption remains later |
-| `workflows/engine.py` | Shared three modes, core weather and finite evidence-dependent retrieval/clarification rules | Done (2G); global budgets/stops remain later |
+| `workflows/engine.py` | Shared three modes, core weather (one retry) and finite evidence-dependent retrieval/clarification rules | Done (2G, 2H, 2J) |
 | `storage/decisions.py` | Immutable scoped action/gap records, separate from factual evidence | Done (2G) |
 | `workflows/budget.py` | One run allowance: tool/replan/model reservations, shrinking deadlines, unknown-usage stop | Phase 2H |
 | `verification/service.py` | Registry-driven outcome gate, M1 rule finding | Phase 2I |
@@ -50,11 +50,15 @@ flowchart LR
     L --> C[Initialize required-check registry]
     C --> M{run_mode}
     M --> B[ONE_PASS_BASELINE: 1 model call]
-    M -.-> FS[FIXED_SEQUENCE_CONTROL: Phase 2]
-    M -.-> DA[DYNAMIC_ADAPTIVE_WORKFLOW: Phase 2, uses weather tool]
-    W[tools/weather] -.-> DA
-    B --> V[Citation/source validation and support audit]
-    V --> O[decide_outcome in trusted code]
+    M --> FS[FIXED_SEQUENCE_CONTROL: weather + checker]
+    M --> DA[DYNAMIC_ADAPTIVE_WORKFLOW: weather + follow-ups + checker]
+    W[tools/weather] --> FS
+    W --> DA
+    B --> V[Citation binding and location audit]
+    FS --> V
+    DA --> V
+    V --> K[Citation checker: coverage/exclusion only, fixed/dynamic]
+    K --> O[decide_outcome in trusted code: M1, M2, M3 + required checks]
     O --> RES[InvestigationResult: SQLite + var/runs/]
 ```
 
@@ -87,3 +91,23 @@ The callable investigation service takes a case/run and expected case version, r
 The original sealed preparation packet is common lineage for every mode, never expanded or resealed. The engine leaves baseline sealed-only. Fixed/dynamic append weather to their isolated ledger; dynamic inspects actual missing source questions and arithmetic/weather gaps, then makes one finite trusted rule pass. New policy context uses the same indexed policy/version/declared source hash and cumulative excerpt allowance. The recommender receives an independent scoped evidence/question view, restoring citations against those sources while retaining the original packet hash. Core weather arguments come only from trusted structured intake, not document/model prose.
 
 WorkflowDecision is a separate additive contract/table. Gap/action records are application interpretation, not factual evidence; scope/replay/evidence bindings validate on save and reload. Shared export adds masked decisions; CaseState.plan keeps readable action summaries. Model judgments never grant permissions, and retrieval never satisfies a semantic policy check. Direct engine callers must supply trusted ClaimInput since exact coordinates intentionally are not sealed into the model packet; the service supplies saved intake. Human-review resumption, budgets, full outcome enforcement and crash recovery remain later work.
+## Live model calibration and policy rules (Phase 2I live passes)
+Nine live passes on the 12 dev cases (`scripts/token_fit.py`, results in F-013) changed these settings and rules. Each row names the decision with the full reasoning.
+
+| Area | Current design | Why | Decision |
+| --- | --- | --- | --- |
+| Declarations | Saved as a separate record at submission (`--declarations`); evidence `ev_decl` in every mode | Policy form has no declarations page | D-038 |
+| Code policy checks | Period (inclusive) and deductible complete in code; M2 in code | Facts come from declarations, not judgment | D-038, D-039 |
+| Citation checker | Runs in fixed/dynamic only, on the shared budget; baseline stays one call | SRS FR16 fixes baseline at one call | D-038 |
+| Checker scope | Only COVERAGE / EXCLUSION / NO_EXCLUSION findings; others get a location-only audit and are removed | Other findings complete no check | D-042 |
+| Checker prompt (`policy-support-v6`) | Judges only its assertion; HO-3 Coverage A is open perils; wind is not excluded; B.1 needs a Section A cause | Checker answered UNKNOWN or misread B.1 | D-042, D-044, D-047 |
+| Exclusion assertions | Checker judges a fixed sentence built from the category, not the model summary | Misfiled summaries produced false M3 flags | D-046 |
+| Exclusion findings | Prompt asks for three, one per clause; only supported NO_EXCLUSION findings citing every retrieved section complete C4 | One finding judged against three clauses failed | D-044 |
+| M3 rule | Needs checker support **and** an excluded-cause term in the narrative | Checker alone produced false flags | D-047 |
+| Citation binding | Bound citations join `evidence_ids`; quotes ignore PDF line-break hyphens and copied JSON escapes; a quote is rebound only to the single run excerpt containing it | Most model quotes failed exact matching | D-041, D-045, D-046 |
+| Model output cap | 8,000 tokens for recommendation and checker | 4,000 was spent entirely on hidden reasoning | D-040 |
+| Reasoning effort | `COURSE_LLM_REASONING_EFFORT=low` | Default effort returned no answer in about half the calls | D-043 |
+| Token budget | `MAX_TOKENS=36000` | Measured runs use 12–21k tokens | D-041 |
+| Escalation stop | Not built | Undefined in PLAN, absent from SRS | D-048 |
+
+Prompt versions now: recommendation `baseline-v8`, checker `policy-support-v6`. Freeze these with the model settings before the Phase 5 evaluation.
