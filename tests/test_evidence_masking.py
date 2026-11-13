@@ -122,3 +122,21 @@ def test_structural_fields_cannot_bypass_contact_or_configured_span_masking():
     assert projected["check_id"] == m.mask_text("z@example.com")
     assert projected["attempt_id"] == m.mask_text("case:CLM-123")
     assert "CLM-123" not in projected["attempt_id"]
+
+
+SOURCE = "We do not insure for loss caused directly or indi-\nrectly by any of the following.\nWater dam-\n  age is excluded."
+
+
+@pytest.mark.parametrize("quote", ["loss caused directly or indirectly by any",
+                                   "loss caused directly or indi- rectly by any",
+                                   "Water damage is excluded."])
+def test_quote_matches_across_pdf_line_break_hyphens_and_restores_raw_text(quote):
+    restored = masker().resolve_quote(quote, SOURCE)
+    assert restored in SOURCE and "-\n" in restored  # the citation keeps the exact source characters
+
+
+@pytest.mark.parametrize("quote", ["loss caused directly or in directly by any", "loss caused directly or indi-rectly by",
+                                   "loss caused directly or indirectly by all"])
+def test_hyphen_rule_does_not_admit_other_differences(quote):
+    with pytest.raises(ValueError):
+        masker().resolve_quote(quote, SOURCE)

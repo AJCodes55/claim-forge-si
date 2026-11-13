@@ -32,8 +32,8 @@ CANDIDATE_LIMITS = (12000, 24000, 36000, 48000, 64000)  # possible MAX_TOKENS va
 
 class RecordingClient:
     """Pass-through to the live client that keeps per-call usage; content is not stored."""
-    def __init__(self, inner):
-        self.inner, self.calls = inner, []
+    def __init__(self, inner, keep_content=False):
+        self.inner, self.calls, self.keep_content = inner, [], keep_content
 
     @property
     def model_id(self):
@@ -49,7 +49,8 @@ class RecordingClient:
         self.calls.append(dict(kind=kind, output_cap=max_output_tokens, ok=reply.ok, error_kind=reply.error_kind,
             prompt_tokens=usage.get('prompt_tokens'), completion_tokens=usage.get('completion_tokens'),
             reasoning_tokens=details.get('reasoning_tokens'), total_tokens=usage.get('total_tokens'),
-            latency_ms=reply.latency_ms, model=reply.model_id))
+            latency_ms=reply.latency_ms, model=reply.model_id,
+            **({'content': reply.content} if self.keep_content else {})))  # synthetic dev replies, var/ only
         return reply
 
 
@@ -96,6 +97,7 @@ def main():
     p.add_argument('--max-tokens', type=int, default=100000)
     p.add_argument('--max-seconds', type=int, default=600)
     p.add_argument('--cases', default='')
+    p.add_argument('--save-replies', action='store_true', help='keep raw model replies in var/ for debugging')
     args = p.parse_args()
     settings = Settings()
     target_tokens, target_seconds = settings.max_tokens, settings.max_active_seconds
@@ -111,7 +113,7 @@ def main():
     for case in cases:
         conn = connect(out / f"{case['case_id']}.sqlite3")
         state = submit(conn, case, settings, out / 'uploads')
-        client = RecordingClient(live)
+        client = RecordingClient(live, args.save_replies)
         t0 = time.monotonic()
         error = None
         try:

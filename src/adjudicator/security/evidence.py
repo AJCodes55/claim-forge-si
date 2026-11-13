@@ -131,8 +131,9 @@ class EvidenceMasker:
         if not isinstance(masked_quote, str) or not isinstance(raw_source_text, str):
             raise ValueError("Evidence quote and source must be strings")
         projected, mapping = self._projection(raw_source_text)
-        normalized, normalized_map = _normalize(projected, mapping)
-        quote, _ = _normalize(masked_quote, [(i, i + 1) for i in range(len(masked_quote))])
+        # D-045: PDF extraction splits words at line ends ("indi-\nrectly"); models rejoin them when quoting.
+        normalized, normalized_map = _normalize(*_drop(projected, mapping, _SOURCE_BREAK))
+        quote, _ = _normalize(*_drop(masked_quote, [(i, i + 1) for i in range(len(masked_quote))], _QUOTE_BREAK))
         if not quote:
             raise ValueError("Quote does not uniquely match masked source")
         matches = list(re.finditer(r"(?=" + re.escape(quote) + r")", normalized))
@@ -143,6 +144,20 @@ class EvidenceMasker:
         if (start and normalized_map[start] == normalized_map[start - 1]) or (end < len(normalized) and normalized_map[end - 1] == normalized_map[end]):
             raise ValueError("Quote boundary splits a masked identifier")
         return raw_source_text[normalized_map[start][0]:normalized_map[end - 1][1]]
+
+
+# shortcut: a real compound split at a line end ("well-\nknown") is joined too ("wellknown"); quotes of it then
+# need the joined form. Upgrade with a word list if such quotes fail.
+_SOURCE_BREAK = re.compile(r"(?<=\w)-[ \t]*\n\s*(?=\w)")  # hyphen at a line end in extracted source text
+_QUOTE_BREAK = re.compile(r"(?<=\w)-\s+(?=\w)")  # the same break as a model may copy it ("indi- rectly")
+
+
+def _drop(text: str, mapping: list[tuple[int, int]], pattern) -> tuple[str, list[tuple[int, int]]]:
+    """Remove pattern matches while keeping each remaining character's raw-source span."""
+    keep = [True] * len(text)
+    for match in pattern.finditer(text):
+        keep[match.start():match.end()] = [False] * (match.end() - match.start())
+    return "".join(c for c, k in zip(text, keep) if k), [s for s, k in zip(mapping, keep) if k]
 
 
 def _normalize(text: str, mapping: list[tuple[int, int]]) -> tuple[str, list[tuple[int, int]]]:

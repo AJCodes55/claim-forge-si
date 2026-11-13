@@ -89,7 +89,17 @@ Changes (D-044): checker `policy-support-v4` is told Coverage A is open perils a
 - Exclusions never completed. 19 of 24 exclusion findings never reached the checker because none of their quotes bound: 22 citations failed "does not uniquely match its masked source" and 12 findings ended with no citations. Likely cause (not confirmed): the policy text has PDF line-break hyphens such as "indi-", and the model rejoins words when quoting. The model also used EXCLUSION for clauses that do not apply; the checker correctly answered UNSUPPORTED for 2 of those.
 - No READY yet; the READY cases now fail only on POLICY_EXCLUSIONS (and DEV-001/002 on coverage).
 
+## Live pass 7: ignore PDF line-break hyphens in quote matching (2026-11-12)
+Change (D-045): `resolve_quote` drops a hyphen at a source line end ("indi-\nrectly") and the same break in a quote ("indi- rectly") before exact matching; the stored citation keeps the raw source characters. Output: `var/token-fit-20261112-222006/`, plus a 3-case debug run with saved replies (`--save-replies`) in `var/token-fit-20261112-223306/`.
+- 33 calls, 178,222 tokens, 12–16k per case, 18–27 s; 12 of 12 valid replies.
+- Quote failures did not fall (22 inexact, 11 findings without citations). The hyphen fix works offline on real policy text, but the debug replies show two larger causes:
+  1. **Escaped text:** the prompt shows evidence as JSON, so policy line breaks appear as `\n` and quotes as `\"`. The model copies those escapes literally into its quotes ("loss to\nproperty"), which never match.
+  2. **Wrong evidence ID:** the model quotes a real clause (Exclusions B) but cites the ID of a neighbouring excerpt (Exclusions A).
+- **Defect found: false M3 flags.** DEV-003 and DEV-004 (labeled READY) were FLAGGED. The model labeled findings EXCLUSION whose summaries say neglect does *not* apply; the checker correctly supported that summary, and code then read the EXCLUSION category as "excluded cause stated" and fired M3. DEV-011's flag also rests on a neglect-definition finding, not its labeled wear-and-tear cause. M3 must not fire from the category alone. Release-blocking per PLAN 4J (unsupported material finding); not yet fixed.
+- Coverage SATISFIED in 8 cases. Labels matched 8 of 12, but one of those (DEV-011) is right for the wrong reason.
+
 ## Pick-up notes
-- Next blocker: exact-quote binding on hyphenated policy text. Options: match quotes after removing line-break hyphens on both sides (a loosening of D-041; needs a decision), or tell the model to copy hyphens exactly. The model's EXCLUSION/NO_EXCLUSION confusion may need a clearer prompt.
+- Fix first: M3 false flags. Proposed: for EXCLUSION/NO_EXCLUSION, the checker judges a fixed trusted assertion built from the category ("the claim facts state / do not state the cause this clause excludes") instead of the model summary.
+- Then quote binding: undo JSON escapes (`\n`, `\"`) in quotes before matching; optionally rebind a quote that matches exactly one other policy excerpt in the run.
 - Token budget risk: the 12,000 allowance counts input tokens. A live recommendation plus two checker calls with full sections may not fit, so READY may stay unreachable live at the default. Measure on dev cases before the freeze; changing MAX_TOKENS is a team decision.
 - Declarations cannot be amended after submission.
