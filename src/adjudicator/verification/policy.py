@@ -19,7 +19,7 @@ from adjudicator.security.evidence import MASKING_VERSION, masker_for_packet
 from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 from adjudicator.workflows.baseline import _strip_fences, verify_seal
 
-VERIFIER_VERSION = "policy-support-v5"
+VERIFIER_VERSION = "policy-support-v6"
 MAX_CONTEXT_CHARS = 18_000
 MAX_CONTEXT_ENTRIES = 12
 MAX_OUTPUT_TOKENS = 8000  # same hidden-reasoning headroom as the recommendation (F-013)
@@ -36,6 +36,8 @@ This is an HO-3 form: Coverage A (dwelling) is open perils. It insures against r
 unless an exclusion applies, so wind does not need to be named as a covered peril.
 An EXCLUSION or NO_EXCLUSION assertion concerns only the one cited exclusion clause: judge whether the claim facts
 state the cause that clause excludes. Other exclusions are assessed in separate assertions.
+Wind, hurricane and storm damage is not an excluded cause. Exclusion B.1 Weather Conditions applies only when weather
+combines with a cause or event excluded in Section A to produce the loss; wind alone does not trigger it.
 Within the cited sections, consider all clauses, exceptions, ensuing-loss provisions and missing conditions that bear on the assertion.
 Quote existence alone is not semantic support. Use UNKNOWN when facts or context are insufficient.
 Return one JSON object: {"support_status":"SUPPORTED|UNSUPPORTED|UNKNOWN","rationale":"short explanation","missing_conditions":["..."]}.

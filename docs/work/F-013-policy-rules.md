@@ -107,7 +107,14 @@ Changes (D-046): checker `policy-support-v5` judges a trusted sentence built fro
 - Labels matched 5 of 12 (pass 7: 8, one for the wrong reason). Still release-blocking.
 - No dev narrative except DEV-011 contains an excluded-cause term from `retrieval.questions.EXCLUSION_FACTS` (wear, tear, deterioration, leak, neglect, faulty, workmanship, defective).
 
+## Live pass 9: M3 narrative guard + B.1 checker guidance (2026-11-12)
+Changes (D-047): M3 fires only when checker support and an excluded-cause term in the narrative (`retrieval.questions.EXCLUSION_FACTS`) agree; a blocked M3 is noted in validation errors. Checker `policy-support-v6` states that wind is not an excluded cause and B.1 applies only with a Section A cause. Output: `var/token-fit-20261112-232201/`.
+- 41 calls, 195,823 tokens, 13–21k per case, 17–53 s per case; 12 of 12 valid replies; fit 36k 12 of 12; no gateway errors.
+- **No false flags.** The checker now answers UNSUPPORTED for wind under the weather exclusion (13 EXCLUSION findings UNSUPPORTED). The guard was not needed in this run (0 blocked); it remains as a deterministic backstop.
+- Labels matched 7 of 12: all NEEDS_INFORMATION cases and the M1/M2 flags. Misses: the 4 READY cases (exclusions never complete) and DEV-011 (M3 not flagged: the model filed its EXCLUSION findings on the neglect and weather clauses, not wear and tear).
+- Coverage SATISFIED in 7 cases. Citation failures: 17 inexact quotes, 10 findings without citations, 7 rebound.
+
 ## Pick-up notes
-- Fix first (needs decision): (a) a deterministic M3 guard: fire only when the narrative itself contains an excluded-cause term; (b) tell the checker that B.1 Weather Conditions applies only together with a Section A excluded cause and wind alone is not an excluded cause.
+- Remaining quality gaps (Phase 5 measurement, not Phase 2 build items): READY is not reached live because the three NO_EXCLUSION findings rarely all bind and get SUPPORTED; DEV-011's real M3 is missed. One run of 12 cases; repeat before drawing conclusions.
 - Token budget risk: the 12,000 allowance counts input tokens. A live recommendation plus two checker calls with full sections may not fit, so READY may stay unreachable live at the default. Measure on dev cases before the freeze; changing MAX_TOKENS is a team decision.
 - Declarations cannot be amended after submission.

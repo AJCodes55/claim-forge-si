@@ -1,8 +1,10 @@
 """Common result postprocessing; semantic audits stay separate from factual evidence."""
 import math
+import re
 import time
 
 from adjudicator.contracts.schemas import Finding, InvestigationResult, RequiredCheck
+from adjudicator.retrieval.questions import EXCLUSION_FACTS
 from adjudicator.storage.assessments import save_assessment
 from adjudicator.storage.checks import CHECK_NAMES, SEMANTIC_CHECKS, get_check, record_check
 from adjudicator.storage.ledger import LedgerError, LedgerNotFound, list_evidence, load_packet
@@ -119,8 +121,15 @@ def validate_policy_result(conn, result: InvestigationResult, index, *, client=N
     unresolved = list(dict.fromkeys([*unresolved, *_check_gaps(conn, scope)]))
     if is_material(packet.arithmetic) and not any(f.finding_id == "rule-m1" for f in retained):
         retained.insert(0, _m1_finding(packet))
+    # D-047: M3 needs the narrative itself to name an excluded cause (guideline M3: stated, not guessed) as well
+    # as checker support; the checker alone misread the weather-conditions exclusion as excluding wind.
+    # shortcut: any excluded-cause term counts, not only the cited clause's term; refine if a mismatch is seen.
+    stated = any(re.search(p, packet.claim_view.get("narrative", ""), re.I) for p in EXCLUSION_FACTS)
+    supported_exclusions = [a for a in audits if a.support_status == "SUPPORTED" and a.finding.category == "EXCLUSION"]
     material = [f"Rule M3: the citation checker supported excluded cause in finding {a.finding.finding_id}"
-                for a in audits if a.support_status == "SUPPORTED" and a.finding.category == "EXCLUSION"]
+                for a in supported_exclusions if stated]
+    errors += [f"finding {a.finding.finding_id}: M3 not applied; checker supported an excluded cause but the "
+               "narrative names none" for a in supported_exclusions if not stated]
     m2 = rule_m2(packet)
     if m2:
         material.insert(0, m2)

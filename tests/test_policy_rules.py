@@ -46,12 +46,12 @@ def recommendation(*findings):
     return reply({'proposed_outcome': 'READY_FOR_REVIEW', 'findings': list(findings), 'unresolved_issues': []})
 def judgment(status='SUPPORTED'):
     return reply({'support_status': status, 'rationale': 'synthetic judgment', 'missing_conditions': []})
-def run(tmp_path, monkeypatch, index, replies, mode='FIXED_SEQUENCE_CONTROL', decl='default'):
+def run(tmp_path, monkeypatch, index, replies, mode='FIXED_SEQUENCE_CONTROL', decl='default', claim=CLAIM):
     monkeypatch.setattr(engine, 'fetch_wind', lambda *a, **k: ToolResult(tool_name='weather', attempt_id='att-wx-rules',
         evidence_id='ev_wx_rules', status='OK', data={'max_wind_gust_10m': 70}, started_at=utcnow(),
         completed_at=utcnow(), latency_ms=0))
     conn = connect(tmp_path / 'rules.sqlite3')
-    case = submit_claim(conn, tmp_path / 'up', CLAIM, declarations() if decl == 'default' else decl)
+    case = submit_claim(conn, tmp_path / 'up', claim, declarations() if decl == 'default' else decl)
     client = FakeModelClient(list(replies))
     result = investigate_case(conn, case_id=case.case_id, run_id='run-rules', expected_case_version=case.version,
                               client_factory=lambda: client, index=index, workflow_mode=mode)
@@ -85,9 +85,16 @@ def test_unsupported_judgment_leaves_coverage_open(tmp_path, monkeypatch, index)
 def test_supported_excluded_cause_flags_m3(tmp_path, monkeypatch, index):
     wear = [c for c in excerpts(index, 'POLICY_EXCLUSIONS') if c.page_number == 9][:1]
     m3 = finding('EXCLUSION', wear, 'The narrative states "the roof has leaked for months"; wear and tear is excluded.')
-    result, _, _, _ = run(tmp_path, monkeypatch, index, [recommendation(m3), judgment()])
+    leaking = CLAIM.model_copy(update={'narrative': CLAIM.narrative + ' The roof has leaked for months.'})
+    result, _, _, _ = run(tmp_path, monkeypatch, index, [recommendation(m3), judgment()], claim=leaking)
     assert result.triage_outcome == 'FLAGGED_FOR_INVESTIGATION'
     assert any(f.category == 'EXCLUSION' for f in result.findings)
+def test_supported_exclusion_without_a_stated_cause_does_not_flag(tmp_path, monkeypatch, index):
+    weather = [c for c in excerpts(index, 'POLICY_EXCLUSIONS') if c.page_number == 12][-1:]
+    misread = finding('EXCLUSION', weather, 'The weather conditions exclusion applies to this wind loss.')
+    result, _, _, _ = run(tmp_path, monkeypatch, index, [recommendation(misread), judgment()])
+    assert result.triage_outcome == 'NEEDS_INFORMATION'
+    assert any('M3 not applied' in e for e in result.validation_errors)
 def test_unverified_excluded_cause_does_not_flag(tmp_path, monkeypatch, index):
     wear = [c for c in excerpts(index, 'POLICY_EXCLUSIONS') if c.page_number == 9][:1]
     m3 = finding('EXCLUSION', wear, 'The roof is old, so wear and tear applies.')
@@ -160,7 +167,8 @@ def test_three_per_clause_no_exclusion_findings_complete_the_check(tmp_path, mon
 def test_supported_exclusion_does_not_count_toward_no_exclusion(tmp_path, monkeypatch, index):
     coverage, _ = full_findings(index)
     mixed = split_exclusions(index, ('EXCLUSION', 'NO_EXCLUSION', 'NO_EXCLUSION'))
-    result, _, checks, _ = run(tmp_path, monkeypatch, index, [recommendation(coverage, *mixed), *[judgment()] * 4])
+    leaking = CLAIM.model_copy(update={'narrative': CLAIM.narrative + ' The roof has leaked for months.'})
+    result, _, checks, _ = run(tmp_path, monkeypatch, index, [recommendation(coverage, *mixed), *[judgment()] * 4], claim=leaking)
     assert checks['POLICY_EXCLUSIONS'].status == 'UNRESOLVED'
     assert result.triage_outcome == 'FLAGGED_FOR_INVESTIGATION'
 def test_one_missing_clause_leaves_exclusions_open(tmp_path, monkeypatch, index):
