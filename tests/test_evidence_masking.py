@@ -140,3 +140,8 @@ def test_quote_matches_across_pdf_line_break_hyphens_and_restores_raw_text(quote
 def test_hyphen_rule_does_not_admit_other_differences(quote):
     with pytest.raises(ValueError):
         masker().resolve_quote(quote, SOURCE)
+
+
+def test_json_escapes_copied_into_a_quote_are_undone():
+    source = 'neglect of an "insured" to use\nall reasonable means'
+    assert masker().resolve_quote('neglect of an \\"insured\\" to use\\nall reasonable means', source) == source

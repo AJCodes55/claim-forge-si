@@ -98,8 +98,16 @@ Change (D-045): `resolve_quote` drops a hyphen at a source line end ("indi-\nrec
 - **Defect found: false M3 flags.** DEV-003 and DEV-004 (labeled READY) were FLAGGED. The model labeled findings EXCLUSION whose summaries say neglect does *not* apply; the checker correctly supported that summary, and code then read the EXCLUSION category as "excluded cause stated" and fired M3. DEV-011's flag also rests on a neglect-definition finding, not its labeled wear-and-tear cause. M3 must not fire from the category alone. Release-blocking per PLAN 4J (unsupported material finding); not yet fixed.
 - Coverage SATISFIED in 8 cases. Labels matched 8 of 12, but one of those (DEV-011) is right for the wrong reason.
 
+## Live pass 8: fixed exclusion assertions, escape undo, quote rebinding (2026-11-12)
+Changes (D-046): checker `policy-support-v5` judges a trusted sentence built from EXCLUSION/NO_EXCLUSION, not the model summary; quotes have copied JSON escapes undone before matching; a quote that fails under its cited ID is rebound to the only policy excerpt in the run that contains it. Output: `var/token-fit-20261112-224602/` (9 of 12 cases hit gateway UNAVAILABLE errors mid-run) and the rerun of those 9 in `var/token-fit-20261112-225019/`; combined below.
+- 40 calls, 191,277 tokens, 12–20k per case, 25–106 s per case (more checker calls; DEV-007 at 106 s is near the 120 s limit). 12 of 12 valid replies; fit 36k 12 of 12.
+- Citations: 7 rebound by exact match, 16 still inexact (pass 7: 22), 9 findings without citations.
+- Fixed assertions worked for DEV-003/004: no false flag there now.
+- **False M3 flags remain, new cause:** DEV-001 (READY), DEV-005 and DEV-008 (NEEDS_INFORMATION) were FLAGGED. Every false SUPPORTED EXCLUSION cites the Exclusions B section, which contains B.1 Weather Conditions. The checker reads it as "weather is excluded" and treats wind as weather, although B.1 applies only when weather combines with a cause excluded in Section A. DEV-011 (real M3) was not flagged.
+- Labels matched 5 of 12 (pass 7: 8, one for the wrong reason). Still release-blocking.
+- No dev narrative except DEV-011 contains an excluded-cause term from `retrieval.questions.EXCLUSION_FACTS` (wear, tear, deterioration, leak, neglect, faulty, workmanship, defective).
+
 ## Pick-up notes
-- Fix first: M3 false flags. Proposed: for EXCLUSION/NO_EXCLUSION, the checker judges a fixed trusted assertion built from the category ("the claim facts state / do not state the cause this clause excludes") instead of the model summary.
-- Then quote binding: undo JSON escapes (`\n`, `\"`) in quotes before matching; optionally rebind a quote that matches exactly one other policy excerpt in the run.
+- Fix first (needs decision): (a) a deterministic M3 guard: fire only when the narrative itself contains an excluded-cause term; (b) tell the checker that B.1 Weather Conditions applies only together with a Section A excluded cause and wind alone is not an excluded cause.
 - Token budget risk: the 12,000 allowance counts input tokens. A live recommendation plus two checker calls with full sections may not fit, so READY may stay unreachable live at the default. Measure on dev cases before the freeze; changing MAX_TOKENS is a team decision.
 - Declarations cannot be amended after submission.

@@ -130,6 +130,8 @@ class EvidenceMasker:
         """Resolve one exact projected source span, never arbitrary model output."""
         if not isinstance(masked_quote, str) or not isinstance(raw_source_text, str):
             raise ValueError("Evidence quote and source must be strings")
+        # D-046: the prompt shows sources as JSON, and models copy its escapes ("loss to\\nproperty") into quotes.
+        masked_quote = re.sub(r"\\[nrt]", " ", masked_quote.replace('\\"', '"'))
         projected, mapping = self._projection(raw_source_text)
         # D-045: PDF extraction splits words at line ends ("indi-\nrectly"); models rejoin them when quoting.
         normalized, normalized_map = _normalize(*_drop(projected, mapping, _SOURCE_BREAK))

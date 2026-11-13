@@ -19,7 +19,7 @@ from adjudicator.security.evidence import MASKING_VERSION, masker_for_packet
 from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 from adjudicator.workflows.baseline import _strip_fences, verify_seal
 
-VERIFIER_VERSION = "policy-support-v4"
+VERIFIER_VERSION = "policy-support-v5"
 MAX_CONTEXT_CHARS = 18_000
 MAX_CONTEXT_ENTRIES = 12
 MAX_OUTPUT_TOKENS = 8000  # same hidden-reasoning headroom as the recommendation (F-013)
@@ -40,6 +40,14 @@ Within the cited sections, consider all clauses, exceptions, ensuing-loss provis
 Quote existence alone is not semantic support. Use UNKNOWN when facts or context are insufficient.
 Return one JSON object: {"support_status":"SUPPORTED|UNSUPPORTED|UNKNOWN","rationale":"short explanation","missing_conditions":["..."]}.
 Do not approve claims, infer fraud, call tools or invent missing policy language."""
+
+
+# D-046: M3 and C4 act on the category, so the checker must judge what the category claims. A model summary
+# saying "neglect does not apply" under EXCLUSION was supported and then misread as an excluded cause (pass 7).
+CATEGORY_ASSERTIONS = {
+    "EXCLUSION": "The claim facts themselves state the cause of loss that the cited exclusion clause excludes.",
+    "NO_EXCLUSION": "The claim facts do not state the cause of loss that the cited exclusion clause excludes.",
+}
 
 
 def finding_key(finding: Finding) -> str:
@@ -143,7 +151,7 @@ def _semantic_reply(client, finding, packet, context, tokens, deadline, case_id)
     masker = masker_for_packet(packet, extra_identifiers={"CLAIM_ID": [case_id]})
     user = "<evidence>\n" + json.dumps(masker.project({
         "masking_version": MASKING_VERSION,
-        "assertion": finding.summary,
+        "assertion": CATEGORY_ASSERTIONS.get(finding.category, finding.summary),
         "claim": {k: v for k, v in packet.claim_view.items()
                   if k in {"narrative", "incident_local_date", "incident_timezone", "invoice"}},
         "citations": [{"evidence_id": c.evidence_id, "excerpt": c.excerpt} for c in finding.citations],

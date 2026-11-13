@@ -171,27 +171,40 @@ def decide_outcome(arithmetic: ArithmeticResult, unresolved: list[str], material
     return TriageOutcome.READY_FOR_REVIEW
 
 
+def _quote_matches(quote: str, sources: list[EvidenceEntry], masker: EvidenceMasker) -> list[tuple[EvidenceEntry, str]]:
+    found = []
+    for entry in sources:
+        try:
+            found.append((entry, masker.resolve_quote(quote, entry.payload["text"])))
+        except ValueError:
+            pass
+    return found
+
+
 def _finding(proposal: ModelFinding, finding_id: str, packet: EvidencePacket, errors: list[str],
              masker: EvidenceMasker, evidence: list[EvidenceEntry]) -> Finding:
     entries = {e.evidence_id: e for e in evidence}
     citations = []
     for citation in proposal.citations:
         entry = entries.get(citation.evidence_id)
-        # A cited ID missing from evidence_ids is added below once its quote binds (F-013 live pass 2).
-        if entry is None or entry.kind != "POLICY_EXCERPT":
-            errors.append(f"finding {finding_id}: citation does not reference its policy evidence")
-            continue
-        # Restore only a uniquely matched span of this cited source, never model-authored prose.
-        try:
-            excerpt = masker.resolve_quote(citation.excerpt, entry.payload["text"])
-            bound = PolicyCitation(
-                evidence_id=entry.evidence_id, policy_id=packet.policy_id, policy_version=packet.policy_version,
-                page_number=entry.payload["page_number"], section=entry.payload.get("section"),
-                chunk_id=entry.payload["chunk_id"], excerpt=excerpt)
-        except ValueError:
-            errors.append(f"finding {finding_id}: citation does not uniquely match its masked source")
-            continue
-        citations.append(bound)
+        cited_policy = entry is not None and entry.kind == "POLICY_EXCERPT"
+        # Restore only a uniquely matched span of a run source, never model-authored prose.
+        matches = _quote_matches(citation.excerpt, [entry] if cited_policy else [], masker)
+        if not matches:
+            # D-046: the model often quotes a real clause under a neighbouring excerpt's ID. Trusted code rebinds
+            # only when exactly one policy excerpt in this run contains the quote.
+            matches = _quote_matches(citation.excerpt, [e for e in evidence if e.kind == "POLICY_EXCERPT"], masker)
+            if len(matches) != 1:
+                errors.append(f"finding {finding_id}: citation " + ("does not uniquely match its masked source"
+                              if cited_policy else "does not reference its policy evidence"))
+                continue
+            errors.append(f"finding {finding_id}: citation rebound from {citation.evidence_id} to "
+                          f"{matches[0][0].evidence_id} by exact quote match")
+        entry, excerpt = matches[0]
+        citations.append(PolicyCitation(
+            evidence_id=entry.evidence_id, policy_id=packet.policy_id, policy_version=packet.policy_version,
+            page_number=entry.payload["page_number"], section=entry.payload.get("section"),
+            chunk_id=entry.payload["chunk_id"], excerpt=excerpt))
     evidence_ids = list(dict.fromkeys([*proposal.evidence_ids, *(c.evidence_id for c in citations)]))
     return Finding(finding_id=finding_id, category=proposal.category, summary=proposal.summary,
                    evidence_ids=evidence_ids, citations=citations)

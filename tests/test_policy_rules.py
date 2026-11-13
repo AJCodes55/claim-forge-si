@@ -168,3 +168,28 @@ def test_one_missing_clause_leaves_exclusions_open(tmp_path, monkeypatch, index)
     result, _, checks, _ = run(tmp_path, monkeypatch, index,
                                [recommendation(coverage, *split_exclusions(index)[:2]), *[judgment()] * 3])
     assert checks['POLICY_EXCLUSIONS'].status == 'UNRESOLVED' and result.triage_outcome == 'NEEDS_INFORMATION'
+def test_quote_under_wrong_or_invented_id_is_rebound_to_its_only_source(tmp_path, monkeypatch, index):
+    coverage, _ = full_findings(index)
+    wrong = eid(excerpts(index, 'POLICY_EXCLUSIONS')[-1])
+    moved = {**coverage, 'evidence_ids': [wrong], 'citations': [{**coverage['citations'][0], 'evidence_id': wrong}]}
+    invented = {**coverage, 'summary': coverage['summary'] + ' (2)', 'evidence_ids': ['ev_arith'],
+                'citations': [{**coverage['citations'][0], 'evidence_id': 'ev_pol_made_up'}]}
+    result, _, checks, _ = run(tmp_path, monkeypatch, index, [recommendation(moved, invented), judgment(), judgment()])
+    assert checks['POLICY_COVERAGE'].status == 'SATISFIED'
+    assert sum('rebound from' in e for e in result.validation_errors) == 2
+    right = coverage['citations'][0]['evidence_id']
+    assert all(c.evidence_id == right for f in result.findings for c in f.citations)
+def test_quote_found_in_several_excerpts_is_not_rebound(tmp_path, monkeypatch, index):
+    coverage, _ = full_findings(index)
+    common = 'We do not insure'
+    assert sum(common in ' '.join(c.text.split()) for c in index.chunks) > 1  # precondition: ambiguous phrase
+    vague = {**coverage, 'citations': [{'evidence_id': 'ev_arith', 'excerpt': common}]}
+    result, _, checks, _ = run(tmp_path, monkeypatch, index, [recommendation(vague), judgment()])
+    assert checks['POLICY_COVERAGE'].status == 'UNRESOLVED' and not any('rebound' in e for e in result.validation_errors)
+def test_exclusion_checker_judges_the_category_not_the_model_summary(tmp_path, monkeypatch, index):
+    wear = [c for c in excerpts(index, 'POLICY_EXCLUSIONS') if c.page_number == 9][:1]
+    misfiled = finding('EXCLUSION', wear, 'Neglect is an exclusion, but the claim facts do not indicate neglect.')
+    _, client, _, _ = run(tmp_path, monkeypatch, index, [recommendation(misfiled), judgment('UNSUPPORTED')])
+    checker_prompt = client.calls[1]['user']
+    assert 'state the cause of loss that the cited exclusion clause excludes' in checker_prompt
+    assert 'do not indicate neglect' not in checker_prompt
