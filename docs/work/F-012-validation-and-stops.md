@@ -17,7 +17,7 @@ Keep `feature/phase2-completion` active; commit locally and do not push. Never r
 - Weather TIMEOUT/ERROR gets at most one retry, only when the shared budget still has a tool attempt and time; a recovered attempt supersedes the failure in the registry.
 - `cancel_case` service: a cancelled run cannot dispatch another call or record a late result.
 
-Out of scope (needs a team decision, see Pick-up notes): M2/M3 enforcement and criteria that let POLICY_* checks become SATISFIED. CLI/HTTP cancel (Phase 4), crash recovery/leases (Phase 3), "explicit escalation" stop.
+Out of scope (needs a team decision, see Pick-up notes): M2/M3 enforcement and criteria that let POLICY_* checks become SATISFIED. CLI/HTTP cancel (Phase 4), crash recovery/leases (Phase 3). "Explicit escalation" stop skipped by decision D-048.
 
 ## Steps
 1. [x] Registry-driven outcome + M1 finding in `verification/service.py`.
