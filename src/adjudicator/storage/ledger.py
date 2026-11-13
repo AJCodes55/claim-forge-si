@@ -73,8 +73,11 @@ def _seed_entries(packet: EvidencePacket, case_id: str, run_id: str) -> list[Evi
                     any(entry.payload.get(key) != value for key, value in expected.items())):
                 raise LedgerError('initial policy evidence does not match its source chunk')
             seen_chunks.add(chunk.chunk_id)
+        elif entry.kind == 'DECLARATIONS':
+            if entry.evidence_id != 'ev_decl' or entry.source_ref != 'intake.declarations':
+                raise LedgerError('initial declarations evidence is malformed')
         else:
-            raise LedgerError('initial packet may contain only arithmetic and policy evidence')
+            raise LedgerError('initial packet may contain only arithmetic, declarations and policy evidence')
     if arithmetic != 1 or seen_chunks != chunks.keys():
         raise LedgerError('initial packet evidence is incomplete')
     return [entry.model_copy(update={'case_id': case_id, 'run_id': run_id}) for entry in packet.evidence]
@@ -154,18 +157,26 @@ def _validate_result(conn, result: InvestigationResult) -> None:
             if citation.evidence_id not in finding.evidence_ids:
                 raise LedgerError('citation is not among its finding evidence references')
             get_evidence(conn, case_id=result.case_id, run_id=result.run_id, evidence_id=citation.evidence_id)
+    # Assessment storage uses ledger reads; defer its import until the modules are initialized.
+    from adjudicator.storage.assessments import validate_result_assessments
+    validate_result_assessments(conn, result)
 
 
 def save_result(conn: sqlite3.Connection, result: InvestigationResult) -> InvestigationResult:
     result = InvestigationResult.model_validate(result.model_dump())
     with transaction(conn):
-        _validate_result(conn, result)
-        prior = _run(conn, result.case_id, result.run_id)[4]
-        if prior is not None and prior != _canonical(result):
-            raise LedgerConflict('a different result is already saved for this run')
-        conn.execute('UPDATE evidence_runs SET result_json=? WHERE case_id=? AND run_id=?',
-                     (_canonical(result), result.case_id, result.run_id))
+        _save_result(conn, result)
     return result
+
+
+def _save_result(conn, result: InvestigationResult) -> None:
+    """Caller owns the transaction, allowing the case review gate to commit with its result."""
+    _validate_result(conn, result)
+    prior = _run(conn, result.case_id, result.run_id)[4]
+    if prior is not None and prior != _canonical(result):
+        raise LedgerConflict('a different result is already saved for this run')
+    conn.execute('UPDATE evidence_runs SET result_json=? WHERE case_id=? AND run_id=?',
+                 (_canonical(result), result.case_id, result.run_id))
 
 
 def load_result(conn: sqlite3.Connection, *, case_id: str, run_id: str) -> InvestigationResult:

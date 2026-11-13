@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     course_llm_base_url: str = "https://api.portkey.ai/v1"
     course_llm_api_key: SecretStr = SecretStr("")
     course_llm_model: str = "@30875-fall26-openai/gpt-5-nano"
+    # D-043: GPT-5 hidden reasoning used the whole output cap in about half the live calls (F-013).
+    course_llm_reasoning_effort: Literal["minimal", "low", "medium", "high"] | None = "low"
     sqlite_path: Path = Path("var/adjudicator.sqlite3")
     upload_root: Path = Path("var/uploads")
     policy_manifest_path: Path = Path("configs/policy_manifest.json")
@@ -25,7 +27,7 @@ class Settings(BaseSettings):
     max_replans: int = Field(2, ge=0)
     max_tool_attempts: int = Field(8, ge=1)
     max_active_seconds: int = Field(120, ge=1)
-    max_tokens: int = Field(12000, ge=1)
+    max_tokens: int = Field(36000, ge=1)  # D-041: measured live runs use 12-33k (F-013)
     upload_max_mb: int = Field(10, ge=1)
 
     @property

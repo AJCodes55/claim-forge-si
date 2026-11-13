@@ -58,7 +58,7 @@ WEATHER_MODE=LIVE
 MAX_REPLANS=2
 MAX_TOOL_ATTEMPTS=8
 MAX_ACTIVE_SECONDS=120
-MAX_TOKENS=12000
+MAX_TOKENS=36000
 UPLOAD_MAX_MB=10
 ```
 
@@ -257,6 +257,8 @@ First check document/version, page range, chunk identity and that the cited exce
 
 ### 2E Keep evidence safe and consistent
 
+Implemented 2026-11-12: bounded versioned evidence projections and explicit scoped shared export; 461 offline tests pass. See `docs/work/F-008-evidence-safety.md`. Synthetic-only restriction remains until Phase 3.
+
 Preserve source location while masking personal identifiers in evidence sent to the model or shared exports. Never transform untrusted policy or invoice text into tool permissions. Record extraction and masking versions so a later run can be interpreted. Policy version mismatch is a validation error, not an invitation to retrieve from a different document.
 
 **Completion evidence:** A small retrieval set specifies expected policy sections and tests coverage, exclusions, deductible, irrelevant queries, missing passages, invalid page citations and misleading excerpts. Returned citations resolve to the fixed policy; unresolved questions remain visible. An evidence packet survives serialization and reload without broken references.
@@ -269,21 +271,31 @@ Provide a retrieval entry point, page/chunk mapping, evidence contract, test que
 
 ### 2F Implement explicit execution states
 
+Implemented 2026-11-12: confirmed-input baseline service, explicit transitions, atomic saved review gate and local human actions; 501 offline tests pass. See `docs/work/F-009-execution-states.md`. Follow-up execution and crash recovery remain later phases.
+
 Use RECEIVED, AWAITING_INPUT_CONFIRMATION, VALIDATED, INVESTIGATING, AWAITING_REVIEW, COMPLETED, FAILED and CANCELLED. Keep triage outcome separate from execution state. Write allowed transitions in application code. Initially deliver the shortest path: sanitized input, policy evidence, tools, validated recommendation and saved review gate; durable restart behavior is completed in Phase 3.
 
 ### 2G Make follow-up choices evidence dependent
+
+Implemented 2026-11-12: shared three-mode engine, same core weather for fixed/dynamic, finite evidence-dependent retrieval/clarification rules and scoped decision records; 537 offline tests pass. See `docs/work/F-010-adaptive-choices.md`. Global budgets and active-stop guarantees remain 2H–2J.
 
 Use one engine with three explicit modes. Baseline consumes the sealed initial packet only. Fixed control completes the predefined core weather check without adaptive follow-up. Dynamic performs those same core checks, then selects only allowed follow-up actions based on missing or contradictory evidence. Record the evidence gap and selected action as a short decision summary, not hidden chain-of-thought. Examples include retrieving the exclusion section after finding wind coverage, or requesting clarification after invoice fields disagree. A fixed sequence alone does not satisfy this feature.
 
 ### 2H Enforce budgets independently of the model
 
+Implemented 2026-11-12: one shared run budget for preparation, tools, replan, recommendation and verifier; reserve-before-dispatch, shrinking deadlines, unknown-usage stop and reviewable partial results; 592 offline tests pass. See `docs/work/F-011-budget-enforcement.md`. Output caps are not a proven total-token ceiling; retries/cancellation remain 2J, durable reservations Phase 3.
+
 Proposed settings remain two replans, eight total tool attempts including retries, 120 seconds of active investigation and a configured 12,000-token ceiling. Track consumed budget in case state. Reserve or check allowance before each call; set each request deadline within the remaining active time. Reserve model output tokens conservatively when usage is predictable; if the endpoint cannot enforce or report tokens, record the limitation and use request/output caps. Do not claim a guaranteed token ceiling without enforcement.
 
 ### 2I Validate findings and choose an outcome
 
+Implemented 2026-11-12: outcome reads the required-check registry (any open or unrecorded check blocks READY); M1/M2 run in code with trusted rule findings; declarations saved at submission complete the period/deductible checks; fixed/dynamic run the citation checker, which completes coverage/exclusions and enables M3; one bounded correction call outside the baseline; 621 offline tests pass. See `docs/work/F-012-validation-and-stops.md` and `docs/work/F-013-policy-rules.md`. Checker accuracy and live token fit are unmeasured.
+
 Validate the result schema, ledger-to-citation bindings, semantic support status, required-check completeness, deterministic arithmetic and outcome precedence. Recompute support fields in trusted application code; never accept a model-supplied is_material_inconsistency boolean as proof. Every material flag needs an evidence-backed explanation and an approved validation rule. Separate information gaps from contradictions. A failed validation permits only bounded correction; otherwise save unresolved results for human review. The application cannot approve a claim based on its own model output.
 
 ### 2J Stop and return honest partial work
+
+Implemented 2026-11-12: one weather retry for TIMEOUT/ERROR within the shared budget, and `cancel_case`, after which a running worker cannot dispatch or record late results. See `docs/work/F-012-validation-and-stops.md`. CLI/HTTP cancel is Phase 4; crash recovery is Phase 3.
 
 Check cancellation and remaining budget between steps. Stop on completed checks, exhausted limits, unrecoverable input, user cancellation or explicit escalation. An overdue call must time out; ignore late results after cancellation. Preserve completed evidence and the stop reason. Human waiting time is excluded from active execution timing.
 

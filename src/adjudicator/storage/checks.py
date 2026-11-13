@@ -8,10 +8,14 @@ from pydantic import TypeAdapter
 from adjudicator.contracts.schemas import (
     CheckName, Id, PolicyQuestionResult, RequiredCheck, RequiredCheckRecord, utcnow,
 )
+from adjudicator.storage.assessments import list_assessments
 from adjudicator.storage.db import transaction
 from adjudicator.storage.ledger import LedgerConflict, LedgerError, LedgerNotFound, get_evidence, list_evidence, load_packet
 
 CHECK_NAMES = get_args(CheckName)
+# Which supported finding categories can complete a semantic policy check (PLAN 2I).
+SEMANTIC_CHECKS = {'POLICY_COVERAGE': {'COVERAGE'}, 'POLICY_EXCLUSIONS': {'EXCLUSION', 'NO_EXCLUSION'}}
+DECLARATION_CHECKS = ('POLICY_PERIOD', 'POLICY_DEDUCTIBLE')
 
 
 def _name(name: str) -> str:
@@ -54,12 +58,23 @@ def list_check_history(conn: sqlite3.Connection, *, case_id: str, run_id: str, n
 
 def _validate(conn, check, questions, case_id, run_id):
     entries = [get_evidence(conn, case_id=case_id, run_id=run_id, evidence_id=eid) for eid in check.evidence_ids]
-    kind = {'ARITHMETIC': 'DERIVED_ARITHMETIC', 'WEATHER': 'WEATHER_CONTEXT'}.get(check.name, 'POLICY_EXCERPT')
-    if len(set(check.evidence_ids)) != len(check.evidence_ids) or any(entry.kind != kind for entry in entries):
+    kinds = {'ARITHMETIC': {'DERIVED_ARITHMETIC'}, 'WEATHER': {'WEATHER_CONTEXT'}}.get(
+        check.name, {'POLICY_EXCERPT', 'DECLARATIONS'} if check.name in DECLARATION_CHECKS else {'POLICY_EXCERPT'})
+    if len(set(check.evidence_ids)) != len(check.evidence_ids) or any(entry.kind not in kinds for entry in entries):
         raise LedgerError('required check references duplicate evidence or the wrong evidence kind')
     if check.status == 'SATISFIED':
-        if check.name.startswith('POLICY_'):
-            raise LedgerError('policy support verification is not implemented; retrieval cannot satisfy a policy check')
+        # Defense in depth: even trusted callers cannot mark a policy check done without its proof.
+        if check.name.startswith('POLICY_') and not any(e.kind == 'POLICY_EXCERPT' for e in entries):
+            raise LedgerError('a satisfied policy check requires its policy excerpt')
+        decl = [e for e in entries if e.kind == 'DECLARATIONS']
+        if check.name in DECLARATION_CHECKS and (len(decl) != 1 or (
+                check.name == 'POLICY_DEDUCTIBLE' and decl[0].payload.get('deductible_all_perils') is None)):
+            raise LedgerError('a satisfied period/deductible check requires the submitted declarations')
+        if check.name in SEMANTIC_CHECKS and not any(
+                a.support_status == 'SUPPORTED' and a.finding.category in SEMANTIC_CHECKS[check.name]
+                and {c.evidence_id for c in a.finding.citations} <= set(check.evidence_ids)
+                for a in list_assessments(conn, case_id=case_id, run_id=run_id)):
+            raise LedgerError('a satisfied coverage/exclusion check requires a saved supported assessment')
         if not entries or any(entry.status != 'OK' for entry in entries):
             raise LedgerError('a satisfied check requires usable successful evidence')
         if check.name == 'WEATHER' and any(not entry.payload.get('data') for entry in entries):
@@ -108,6 +123,19 @@ def _initial(conn, packet, entries, name, case_id, run_id):
         gaps = [q.gap for q in questions if q.gap]
         note = '; '.join(gaps) if gaps else 'Policy passages retrieved; semantic support verification is pending.'
         attempt_id = next((a.attempt_id for a in packet.tool_attempts if a.tool_name == 'policy_retrieval'), None)
+        if name in DECLARATION_CHECKS and evidence_ids and not gaps:
+            # C3/C5 are code checks: the exact clause was retrieved and the submitted declarations hold the fact.
+            decl = next((e for e in entries if e.kind == 'DECLARATIONS'), None)
+            if decl is None:
+                note = 'Declarations were not provided at submission.'
+            elif name == 'POLICY_DEDUCTIBLE' and decl.payload.get('deductible_all_perils') is None:
+                note = 'Declarations do not state a deductible amount.'
+            else:
+                status, evidence_ids = 'SATISFIED', [*evidence_ids, decl.evidence_id]
+                note = ('Deductible clause retrieved; declared amount ' + decl.payload['deductible_all_perils']
+                        if name == 'POLICY_DEDUCTIBLE' else
+                        f"Incident date {packet.claim_view['incident_local_date']} compared with declared period "
+                        f"{decl.payload['policy_period_start']} to {decl.payload['policy_period_end']}; rule M2 decides materiality.")
     check = RequiredCheck(name=name, status=status, evidence_ids=evidence_ids, note=note)
     _validate(conn, check, questions, case_id, run_id)
     return RequiredCheckRecord(case_id=case_id, run_id=run_id, revision=1, attempt_id=attempt_id,

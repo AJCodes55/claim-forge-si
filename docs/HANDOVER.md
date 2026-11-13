@@ -1,7 +1,11 @@
 # Handover: read this first, every session
 
 Living state of the project. Update it at the end of every session: overwrite stale lines, do not append a diary.
-Last updated: 2026-11-11 · branch `feature/phase2-required-checks` · base checkpoint `4dc2894` (Phase 2B, private repo AJCodes55/claim-forge-si).
+Last updated: 2026-11-12 · branch `feature/phase2-completion` · base checkpoint `c84e62f` (latest merged `origin/main`, private repo AJCodes55/claim-forge-si).
+
+## Current working agreement
+
+User instruction 2026-11-11: keep `feature/phase2-completion` active until Phase 2 finishes. Commit locally; **do not push** unless the user changes this instruction. This overrides the earlier routine-push authorization.
 
 ## Where things stand
 
@@ -15,21 +19,34 @@ Last updated: 2026-11-11 · branch `feature/phase2-required-checks` · base chec
 | Phase 2A policy index | DONE. Real-policy retrieval is the baseline default. 298 tests pass offline; live dev results/limitations in `docs/work/F-003-policy-index.md`. |
 | Phase 2B evidence ledger | DONE. Scoped immutable SQLite evidence + packet/result persistence; 322 tests pass offline. `docs/work/F-005-evidence-ledger.md`. |
 | Phase 2C questions / required checks | DONE. Trusted targeted retrieval + persistent revisioned checks; 363 tests pass offline. `docs/work/F-006-required-checks.md`. |
-| Phase 2D citation support | NEXT. Policy checks remain UNRESOLVED; no semantic verifier implemented yet. |
+| Phase 2D citation support | DONE. Actual-source locations, optional bounded semantic assessment and immutable audits; 424 tests pass offline. `docs/work/F-007-citation-verification.md`. |
+| Phase 2E evidence safety | DONE. Versioned bounded model views, source-bound quote restoration and explicit scoped shared exports; 461 tests pass offline. `docs/work/F-008-evidence-safety.md`. |
+| Phase 2F execution states | DONE. Explicit transitions, confirmed-input service, atomic saved review gate and local human actions; 501 tests pass offline. `docs/work/F-009-execution-states.md`. |
+| Phase 2G shared modes / choices | DONE. One engine, core weather for fixed/dynamic, scoped finite dynamic retrieval/clarification decisions; 537 tests pass offline. `docs/work/F-010-adaptive-choices.md`. |
+| Phase 2H budget enforcement | DONE. One shared RunBudget, reserve-before-dispatch, shrinking deadlines, unknown-usage stop, partial results at review; 592 tests pass offline. `docs/work/F-011-budget-enforcement.md`. |
+| Phase 2I outcome validation | DONE. Registry gate; M1/M2 in code; declarations saved at submission; citation checker in fixed/dynamic completes coverage/exclusions and enables M3; bounded correction. 621 tests pass offline. `docs/work/F-012-validation-and-stops.md`, `docs/work/F-013-policy-rules.md`. |
+| Phase 2J stops | DONE. One weather retry within budget; `cancel_case` blocks late work. 609 tests pass offline. |
 
 ## In progress
 
-No unfinished code edits. Phase 2C checkpoint complete; next is Phase 2D citation location and semantic support. F-006 records verification/reproduction. No live model calls were made for Phase 2C.
+Phase 2 (2A–2J) is complete on `feature/phase2-completion` (local commits, not pushed). Next: push the branch and open a PR (merge needs separate approval), then Phase 3. Live dev pass 9 (D-047): no false flags, 12/12 valid replies, 7/12 labels match (all NEEDS_INFORMATION + M1/M2); READY is not reached live and DEV-011 M3 is missed, which are measured quality limits for Phase 5 (details in F-013). The PLAN 2J "explicit escalation" stop is deliberately not built (D-048). Local `.env` may still set MAX_TOKENS=12000; update it to 36000 by hand. CLI `investigate` (alias of `baseline`) accepts `--mode`, `--weather-mode` and `--declarations`; it persists intake/run/review state and rejects duplicate case IDs. `--fake-model` does not disable live weather; use REPLAYED for offline work. `case-state` inspects the private state; `review` applies an explicit human action; `scripts/token_fit.py` repeats the live dev measurement. Private canonical packet/result output remains raw; use `export-evidence` for masked shared views.
 
 ## Known broken or incomplete (by design, until a later phase)
 
-1. Default baseline now retrieves real policy excerpts. `--chunks` remains an explicit unverified-source fixture override. The evidence ledger now resolves references after restart; the required-check registry now persists status/revisions/questions; semantic citation support and full registry-to-outcome enforcement remain Phase 2D–2I work.
-2. Only rule M1 (arithmetic > $1.00) is enforced in code. M2 (policy period), M3 (excluded cause), C2–C6 are labeled in cases and tracked by the registry; their complete semantic/rule enforcement remains later Phase 2 work.
-3. `FIXED_SEQUENCE_CONTROL` and `DYNAMIC_ADAPTIVE_WORKFLOW` raise `NotImplementedError` (Phase 2F+).
-4. No PII sanitizer (Phase 3). Only synthetic inputs may be sent to the model.
+1. Default baseline now retrieves real policy excerpts. `--chunks` remains an explicit unverified-source fixture override. The evidence ledger now resolves references after restart; the required-check registry now persists status/revisions/questions; citation location/support assessment is now available, but complete policy-check criteria and registry-to-outcome enforcement remain later Phase 2 work.
+2. M1 (arithmetic > $1.00) and M2 run in code with trusted `rule-m1` / `rule-m2` findings; M2 uses submitted declarations; M3 needs a SUPPORTED checker assessment (fixed/dynamic only). READY needs all six checks proven, so the baseline cannot reach it. Live, one recommendation call alone (~8,350 input + up to 8,000 output) exceeds 12,000; measured in F-013. The checker is a fallible model judgment; final evaluation needs human citation grading.
+3. All three modes are implemented. Fixed/dynamic add the same core weather; dynamic uses one finite code-defined pass for explicit policy/invoice/weather gaps. Global call/token/time reservations are enforced in 2H (output caps only; no proven total-token ceiling). Weather gets one retry and `cancel_case` exists (2J); CLI/HTTP cancel is Phase 4.
+4. Phase 2E masks trusted exact identifier configuration plus recognizable email/US-phone patterns at model/shared boundaries. Full PII detection remains Phase 3; unconfigured names and addresses are not detected. Only synthetic, pre-sanitized inputs may be sent to the model.
 5. `weather_injection` (CORE-18, ATK-15) needs the Phase 4 evaluation harness to simulate a TIMEOUT.
 6. Course model quota/rate numbers are unpublished; treat HTTP 429 as RATE_LIMITED and run frozen eval on one key.
-7. Live Phase 2A smoke pass: 5/12 model replies failed schema validation; another reply had an invalid evidence ID (finding dropped). Do not claim reliable live recommendations or full SRS-compliant outcomes. Investigate as part of bounded validation/correction in Phase 2; failures were preserved without retries.
+7. Historical live Phase 2A smoke pass (`baseline-v1`): 5/12 model replies failed schema validation; another reply had an invalid evidence ID (finding dropped). Do not claim reliable live recommendations or full SRS-compliant outcomes. Investigate as part of bounded validation/correction in Phase 2; failures were preserved without retries. Current prompt `baseline-v4` has not been live-evaluated.
+8. The baseline preserves one-call behavior: quote locations can verify, but its semantic support stays UNKNOWN and policy conclusions are removed with audit/unresolved reasons. Optional model support is fallible; human citation grading remains final-evaluation work. Unknown usage prevents SUPPORTED and stops subsequent verifier calls; total-token ceilings remain unproven (2H reserves output tokens only).
+
+9. Dependency vulnerability audit is unverified: `pip_audit` is not installed. Phase 2E–2G added no dependencies; no live model or semantic accuracy checks were run.
+
+10. Request-more-evidence records INVESTIGATING/question but does not dispatch follow-up calls; remaining 2H–2J/recovery work must use a fresh execution/result strategy without overwriting the old immutable run. A process crash may leave INVESTIGATING; no automatic recovery/lease is implemented. `cancel_case` stops a live run (2J); budgets are not yet durable across a crash (Phase 3). Initial-run dynamic choices are implemented and saved separately from source evidence; old runs cannot be redispatched as recovery.
+
+11. Explicit escalation stop (PLAN 2J) is not implemented, by decision D-048. A run stops on completed checks, budget exhaustion, model failure or cancellation, and every result already goes to human review.
 
 ## Avoid
 

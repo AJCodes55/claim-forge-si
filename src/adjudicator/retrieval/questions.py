@@ -68,4 +68,13 @@ def retrieve_questions(index: PolicyIndex, *, policy_id: str, policy_version: st
             gap = "Excerpt budget omitted source context; the question remains unresolved"
         records.append(PolicyQuestionResult(check_name=name, query=query, chunk_ids=[c.chunk_id for c in excerpts],
                                            excerpts=excerpts, gap=gap))
+    # The citation checker needs whole sections (exceptions included) and never retrieves on its own, so
+    # add the unselected rest of each selected section here, under the same caps. Context only: question
+    # excerpts are unchanged. A section that does not fit stays incomplete and the checker reports UNKNOWN.
+    for section in dict.fromkeys(c.section for c in selected.values() if c.section):
+        for chunk in scoped.chunks:
+            if (chunk.section == section and chunk.chunk_id not in selected and len(chunk.text) <= MAX_CHUNK_CHARS
+                    and len(selected) < MAX_TOTAL_CHUNKS and total_chars + len(chunk.text) <= MAX_TOTAL_CHARS):
+                selected[chunk.chunk_id] = chunk
+                total_chars += len(chunk.text)
     return PolicyRetrieval(chunks=list(selected.values()), questions=records)

@@ -1,4 +1,4 @@
-"""Phase 1 commands: arithmetic, weather-check, model-check, baseline."""
+"""Local investigation, private state inspection, explicit human review and evidence export."""
 
 import argparse
 import json
@@ -12,24 +12,25 @@ from pathlib import Path
 from pydantic import TypeAdapter
 
 from adjudicator.contracts.enums import ProvenanceMode, WorkflowMode
-from adjudicator.contracts.schemas import ClaimInput, PolicyChunk
+from adjudicator.contracts.schemas import ClaimInput, PolicyChunk, ReviewAction, PolicyDeclarations
+from adjudicator.ingestion.errors import IntakeError
+from adjudicator.ingestion.intake import load_case, submit_claim
 from adjudicator.llm.client import FakeModelClient, ModelReply, OpenAICompatibleClient
 from adjudicator.retrieval.policy import load_policy
-from adjudicator.retrieval.questions import retrieve_questions
 from adjudicator.settings import ConfigError, Settings
 from adjudicator.storage.db import connect
-from adjudicator.storage.checks import initialize_checks
-from adjudicator.storage.ledger import create_run, save_result
+from adjudicator.storage.exports import export_evidence
 from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.tools.weather import fetch_wind
-from adjudicator.workflows.baseline import build_packet, run_mode
+from adjudicator.workflows.investigation import investigate_case, review_case
 
 FAKE_REPLY = '{"proposed_outcome": "READY_FOR_REVIEW", "findings": [], "unresolved_issues": []}'
 
 
 def _live_client(s: Settings) -> OpenAICompatibleClient:
     s.require_live_model()
-    return OpenAICompatibleClient(s.course_llm_base_url, s.course_llm_api_key.get_secret_value(), s.course_llm_model)
+    return OpenAICompatibleClient(s.course_llm_base_url, s.course_llm_api_key.get_secret_value(), s.course_llm_model,
+                                  reasoning_effort=s.course_llm_reasoning_effort)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -44,10 +45,20 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--tz", required=True, help="IANA timezone, e.g. America/Chicago")
     w.add_argument("--mode", choices=[m.value for m in ProvenanceMode], default=None)
     sub.add_parser("model-check", help="one minimal call to the course model")
-    b = sub.add_parser("baseline", help="run ONE_PASS_BASELINE on a claim")
+    b = sub.add_parser("baseline", aliases=["investigate"], help="investigate a claim; default ONE_PASS_BASELINE")
     b.add_argument("claim", type=Path)
+    b.add_argument("--mode", choices=[m.value for m in WorkflowMode], default=WorkflowMode.ONE_PASS_BASELINE.value)
+    b.add_argument("--weather-mode", choices=[m.value for m in ProvenanceMode], default=None)
     b.add_argument("--chunks", type=Path, help="explicit fixture override: JSON list of PolicyChunk; default retrieves the pinned policy")
     b.add_argument("--fake-model", action="store_true", help="offline canned reply; output is labeled fake-model")
+    b.add_argument("--declarations", type=Path, help="PolicyDeclarations JSON saved with the claim (policy period, deductible)")
+    e = sub.add_parser("export-evidence", help="emit a masked shared view of one stored case/run")
+    e.add_argument("--case-id", required=True)
+    e.add_argument("--run-id", required=True)
+    r = sub.add_parser("review", help="apply an explicit local human ReviewAction JSON")
+    r.add_argument("action", type=Path)
+    c = sub.add_parser("case-state", help="inspect the private persisted execution state")
+    c.add_argument("--case-id", required=True)
     args = p.parse_args(argv)
     s = Settings()
 
@@ -58,39 +69,44 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "weather-check":
             out = fetch_wind(args.lat, args.lon, datetime.fromisoformat(args.time), args.tz,
                              mode=ProvenanceMode(args.mode) if args.mode else s.weather_mode).model_dump(mode="json")
+        elif args.cmd == "export-evidence":
+            with closing(connect(s.sqlite_path)) as conn:
+                out = export_evidence(conn, case_id=args.case_id, run_id=args.run_id)
+        elif args.cmd == "case-state":
+            with closing(connect(s.sqlite_path)) as conn:
+                out = load_case(conn, args.case_id).model_dump(mode="json")
+        elif args.cmd == "review":
+            action = ReviewAction.model_validate_json(args.action.read_text())
+            with closing(connect(s.sqlite_path)) as conn:
+                out = review_case(conn, action).model_dump(mode="json")
         elif args.cmd == "model-check":
             r = _live_client(s).complete('Reply with exactly {"ok": true}', "ping", max_output_tokens=1000, deadline_s=60)
             out = {"ok": r.ok, "model_id": r.model_id, "content": r.content, "usage": r.usage,
                    "error_kind": r.error_kind, "error": r.error, "latency_ms": r.latency_ms}
         else:
             claim = ClaimInput.model_validate_json(args.claim.read_text())
-            if args.chunks:
-                chunks = TypeAdapter(list[PolicyChunk]).validate_json(args.chunks.read_text())
-                provenance = {"method": "explicit supplied chunks; source not verified"}
-            else:
-                index = load_policy(s.policy_manifest_path)
-                retrieval = retrieve_questions(index, policy_id=claim.policy_id, policy_version=claim.policy_version,
-                                               sanitized_claim={"narrative": claim.narrative})
-                chunks = retrieval.chunks
-                provenance = {**index.provenance, "queries": [q.query for q in retrieval.questions],
-                              "chunk_ids": [c.chunk_id for c in chunks],
-                              "selections": [q.model_dump(mode="json") for q in retrieval.questions]}
+            chunks = TypeAdapter(list[PolicyChunk]).validate_json(args.chunks.read_text()) if args.chunks else None
+            index = None if args.chunks else load_policy(s.policy_manifest_path)
             run_id = f"run-{uuid.uuid4().hex[:12]}"
-            packet = build_packet(claim, chunks, policy_provenance=provenance)
-            # Save source evidence before dispatch; a model failure must not erase completed preparation.
             with closing(connect(s.sqlite_path)) as conn:
-                create_run(conn, packet, case_id=claim.case_id, run_id=run_id)
-                initialize_checks(conn, case_id=claim.case_id, run_id=run_id)
-                client = FakeModelClient([ModelReply(ok=True, model_id="fake-model", content=FAKE_REPLY)]) if args.fake_model else _live_client(s)
-                result = run_mode(WorkflowMode.ONE_PASS_BASELINE, packet, client,
-                                  case_id=claim.case_id, run_id=run_id,
-                                  max_active_seconds=s.max_active_seconds, max_tokens=s.max_tokens)
-                save_result(conn, result)
+                decl = PolicyDeclarations.model_validate_json(args.declarations.read_text()) if args.declarations else None
+                case = submit_claim(conn, s.upload_root, claim, decl)
+                def client_factory():
+                    return (FakeModelClient([ModelReply(ok=True, model_id="fake-model", content=FAKE_REPLY)])
+                            if args.fake_model else _live_client(s))
+                result = investigate_case(conn, case_id=case.case_id, run_id=run_id,
+                    expected_case_version=case.version, client_factory=client_factory, index=index, chunks=chunks,
+                    max_active_seconds=s.max_active_seconds, max_tokens=s.max_tokens,
+                    max_replans=s.max_replans, max_tool_attempts=s.max_tool_attempts, workflow_mode=WorkflowMode(args.mode),
+                    weather_mode=ProvenanceMode(args.weather_mode) if args.weather_mode else s.weather_mode)
             out = result.model_dump(mode="json")
             path = Path("var/runs") / f"{run_id}.json"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(out, indent=1))
             print(f"saved {path}", file=sys.stderr)
+    except IntakeError as e:
+        print(f"case error: {e}", file=sys.stderr)
+        return 2
     except ConfigError as e:
         print(f"config error: {e}", file=sys.stderr)
         return 2

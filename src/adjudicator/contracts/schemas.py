@@ -1,6 +1,6 @@
 """Versioned shared contracts (PLAN 1D). None = omitted/unknown; Decimal("0") = explicit zero."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -35,6 +35,38 @@ SchemaVersion = Literal["2.3.0"]
 
 class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+MaskingClass = Literal["PERSON", "STREET_ADDRESS", "CLAIM_ID", "POLICY_ID", "EMAIL", "PHONE"]
+
+
+class EvidenceMaskingMetadata(Contract):
+    """Private projection configuration; never a model or shared-export record."""
+
+    version: Literal["evidence-view-v1-synthetic-only"] = "evidence-view-v1-synthetic-only"
+    key: str = Field(pattern=r"^[a-f0-9]{64}$", repr=False)
+    identifiers: dict[MaskingClass, list[str]] = Field(default_factory=dict, repr=False)
+
+    @model_validator(mode="after")
+    def _bounded_identifiers(self):
+        values = [value for group in self.identifiers.values() for value in group]
+        if len(values) > 100 or any(not value.strip() or not 3 <= len(value) <= 500 for value in values):
+            raise ValueError("configured identifiers must be bounded nonblank strings")
+        return self
+
+
+class SharedEvidenceExport(Contract):
+    format: Literal["adjudicator-shared-evidence-v1"] = "adjudicator-shared-evidence-v1"
+    masking_version: Literal["evidence-view-v1-synthetic-only"] = "evidence-view-v1-synthetic-only"
+    extraction_version: str | None = None
+    source_packet_hash: Sha256
+    policy_id: Id
+    policy_version: str
+    result: dict[str, Any]
+    evidence: list[dict[str, Any]]
+    assessments: list[dict[str, Any]]
+    decisions: list[dict[str, Any]] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
 
 
 class GeoCoordinates(Contract):
@@ -94,6 +126,22 @@ class ClaimInput(Contract):
             raise ValueError("STRUCTURED_ENTRY requires invoice and forbids artifact_id")
         if self.input_mode == InputMode.PDF_UPLOAD and (self.artifact_id is None or self.invoice):
             raise ValueError("PDF_UPLOAD requires artifact_id and forbids a prefilled invoice")
+        return self
+
+
+class PolicyDeclarations(Contract):
+    """Synthetic declarations saved at submission; the pinned HO-3 form has no declarations page."""
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    case_id: Id
+    policy_period_start: date
+    policy_period_end: date
+    coverage_a_limit: Money | None = None
+    deductible_all_perils: Money | None = None  # None = not declared (C5 unresolved)
+
+    @model_validator(mode="after")
+    def _period(self):
+        if self.policy_period_end <= self.policy_period_start:
+            raise ValueError("policy_period_end must be after policy_period_start")
         return self
 
 
@@ -175,7 +223,7 @@ class EvidenceEntry(Contract):
     evidence_id: EvidenceId
     case_id: Id
     run_id: Id
-    kind: Literal["POLICY_EXCERPT", "DERIVED_ARITHMETIC", "WEATHER_CONTEXT", "SECURITY_SIGNAL"]
+    kind: Literal["POLICY_EXCERPT", "DERIVED_ARITHMETIC", "WEATHER_CONTEXT", "SECURITY_SIGNAL", "DECLARATIONS"]
     source_ref: str
     query_or_check: str
     status: ToolStatus
@@ -207,7 +255,21 @@ class PolicyCitation(Contract):
     support_method: str | None = None
 
 
-FindingCategory = Literal["COVERAGE", "EXCLUSION", "DEDUCTIBLE", "ARITHMETIC", "WEATHER", "INCONSISTENCY", "INFO_GAP"]
+class PolicyCitationProposal(Contract):
+    """The model proposes a quote; application code supplies source identity and verification."""
+
+    evidence_id: EvidenceId
+    excerpt: str = Field(min_length=10, max_length=1200)
+
+
+class SemanticSupportJudgment(Contract):
+    support_status: SupportStatus
+    rationale: str = Field(min_length=1, max_length=1000)
+    missing_conditions: list[str] = Field(default_factory=list, max_length=10)
+
+
+# EXCLUSION: the facts state an excluded cause (M3 candidate). NO_EXCLUSION: no exclusion is indicated (C4).
+FindingCategory = Literal["COVERAGE", "EXCLUSION", "NO_EXCLUSION", "DEDUCTIBLE", "ARITHMETIC", "WEATHER", "INCONSISTENCY", "INFO_GAP"]
 
 
 class Finding(Contract):
@@ -238,6 +300,31 @@ class ArithmeticResult(Contract):
 
 CheckName = Literal["ARITHMETIC", "WEATHER", "POLICY_COVERAGE", "POLICY_EXCLUSIONS", "POLICY_DEDUCTIBLE", "POLICY_PERIOD"]
 PolicyCheckName = Literal["POLICY_COVERAGE", "POLICY_EXCLUSIONS", "POLICY_DEDUCTIBLE", "POLICY_PERIOD"]
+
+
+class WorkflowDecision(Contract):
+    """Trusted bounded follow-up selection; never model-authored tool arguments."""
+
+    case_id: Id
+    run_id: Id
+    decision_id: Id
+    action: Literal["RETRIEVE_POLICY", "REQUEST_CLARIFICATION", "NO_FOLLOWUP"]
+    gap: str = Field(min_length=1, max_length=500)
+    check_name: CheckName | None
+    evidence_ids: list[EvidenceId] = Field(default_factory=list)
+    selected_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _allowed_action(self):
+        if not self.gap.strip() or len(self.evidence_ids) != len(set(self.evidence_ids)):
+            raise ValueError("decision requires a nonblank summary and distinct evidence references")
+        if self.action == "RETRIEVE_POLICY" and (self.check_name is None or not self.check_name.startswith("POLICY_")):
+            raise ValueError("policy retrieval requires a trusted policy check")
+        if self.action == "REQUEST_CLARIFICATION" and self.check_name is None:
+            raise ValueError("clarification requires its affected check")
+        if self.action == "NO_FOLLOWUP" and self.check_name is not None:
+            raise ValueError("no-follow-up decision cannot select a check")
+        return self
 
 
 class RequiredCheck(Contract):
@@ -315,6 +402,37 @@ class BudgetReservation(Contract):
     tokens_reserved: int = Field(default=0, ge=0)
     status: Literal["RESERVED", "COMMITTED", "INTERRUPTED_UNKNOWN"]
     created_at: AwareDatetime
+
+
+class FindingSupportAssessment(Contract):
+    schema_version: SchemaVersion = SCHEMA_VERSION
+    verification_id: Id
+    case_id: Id
+    run_id: Id
+    packet_hash: Sha256
+    finding_key: Sha256
+    finding: Finding
+    source_hash: Sha256 | None = None
+    support_status: SupportStatus
+    method: Literal["LOCATION_ONLY", "COURSE_MODEL"]
+    verifier_version: str = Field(min_length=1, max_length=64)
+    rationale: str = Field(min_length=1, max_length=1000)
+    validation_errors: list[str] = Field(default_factory=list, max_length=20)
+    context_evidence_ids: list[EvidenceId] = Field(default_factory=list, max_length=12)
+    limitations: list[str] = Field(default_factory=list)
+    counters: BudgetCounters = Field(default_factory=BudgetCounters)
+    model_id: str | None = None
+    assessed_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def _supported(self):
+        if self.support_status == SupportStatus.SUPPORTED and (
+            self.method != "COURSE_MODEL" or not self.model_id or self.counters.model_calls != 1 or self.counters.tokens_used is None
+            or not self.source_hash or self.validation_errors or not self.finding.citations
+            or any(not c.location_verified or c.support_status != SupportStatus.SUPPORTED for c in self.finding.citations)
+        ):
+            raise ValueError("semantic support requires a recorded assessment and nonempty verified citations")
+        return self
 
 
 class InvestigationResult(Contract):

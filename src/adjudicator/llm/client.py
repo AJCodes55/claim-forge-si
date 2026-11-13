@@ -3,6 +3,7 @@
 Targets the course Portkey gateway (OpenAI-compatible /chat/completions, Bearer key).
 """
 
+import math
 import time
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
@@ -30,7 +31,9 @@ class ModelClient(Protocol):
 
 
 class OpenAICompatibleClient:
-    def __init__(self, base_url: str, api_key: str, model: str, http: httpx.Client | None = None):
+    def __init__(self, base_url: str, api_key: str, model: str, http: httpx.Client | None = None,
+                 reasoning_effort: str | None = None):
+        self.reasoning_effort = reasoning_effort
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._headers = {"Authorization": f"Bearer {api_key}"}
         self.model_id = model
@@ -44,12 +47,17 @@ class OpenAICompatibleClient:
             # GPT-5 models reject max_tokens and non-default temperature; this cap includes reasoning tokens.
             "max_completion_tokens": max_output_tokens,
         }
+        if self.reasoning_effort:
+            body["reasoning_effort"] = self.reasoning_effort
 
         def fail(kind: ErrorKind, msg: str) -> ModelReply:
             return ModelReply(ok=False, model_id=self.model_id, error_kind=kind, error=msg, latency_ms=int((time.monotonic() - t0) * 1000))
 
+        if (isinstance(deadline_s, bool) or not isinstance(deadline_s, (int, float))
+                or not math.isfinite(deadline_s) or deadline_s <= 0):
+            return fail("TIMEOUT", "model request has no positive finite remaining deadline")
         try:
-            r = self._http.post(self._url, json=body, headers=self._headers, timeout=max(deadline_s, 0.1))
+            r = self._http.post(self._url, json=body, headers=self._headers, timeout=deadline_s)
         except httpx.TimeoutException:
             return fail("TIMEOUT", f"model did not respond within {deadline_s:.1f}s")
         except httpx.HTTPError as e:
@@ -83,5 +91,5 @@ class FakeModelClient:
     calls: list[dict] = field(default_factory=list)
 
     def complete(self, system: str, user: str, *, max_output_tokens: int, deadline_s: float) -> ModelReply:
-        self.calls.append({"system": system, "user": user, "max_output_tokens": max_output_tokens})
+        self.calls.append({"system": system, "user": user, "max_output_tokens": max_output_tokens, "deadline_s": deadline_s})
         return self.replies.pop(0)

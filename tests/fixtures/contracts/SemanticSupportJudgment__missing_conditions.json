@@ -1,0 +1,5 @@
+{
+  "support_status": "UNKNOWN",
+  "rationale": "Synthetic example: the clause is present, but a condition has not been established.",
+  "missing_conditions": ["The declarations do not state the deductible amount."]
+}

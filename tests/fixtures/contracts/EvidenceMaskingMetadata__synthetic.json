@@ -1,0 +1,9 @@
+{
+  "version": "evidence-view-v1-synthetic-only",
+  "key": "0000000000000000000000000000000000000000000000000000000000000000",
+  "identifiers": {
+    "PERSON": [
+      "Synthetic Alex Example"
+    ]
+  }
+}

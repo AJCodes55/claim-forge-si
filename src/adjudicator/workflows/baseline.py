@@ -3,7 +3,6 @@
 import hashlib
 import json
 import re
-import time
 from datetime import UTC, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -13,15 +12,18 @@ from pydantic import Field, ValidationError
 from adjudicator.contracts.enums import StopReason, ToolStatus, TriageOutcome, WorkflowMode
 from adjudicator.contracts.schemas import (
     ArithmeticResult, BudgetCounters, ClaimInput, Contract, EvidenceEntry, EvidencePacket,
-    Finding, FindingCategory, InvestigationResult, InvoicePayload, PolicyChunk, PolicyQuestionResult, ToolResult,
+    Finding, FindingCategory, InvestigationResult, InvoicePayload, PolicyChunk, PolicyCitation,
+    PolicyCitationProposal, PolicyDeclarations, PolicyQuestionResult, ToolResult,
 )
 from adjudicator.llm.client import ModelClient
 from adjudicator.tools.arithmetic import check_invoice
+from adjudicator.security.evidence import MASKING_VERSION, EvidenceMasker, make_masking_metadata, masker_for_packet
+from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 
-PROMPT_VERSION = "baseline-v2"
+PROMPT_VERSION = "baseline-v8"
 # shortcut: no PII scanner yet (Phase 3); only synthetic, pre-sanitized fixtures may be run.
-SANITIZER_VERSION = "phase1-none-synthetic-fixtures-only"
-MAX_OUTPUT_TOKENS = 4000  # gpt-5-nano spends part of this on hidden reasoning tokens
+SANITIZER_VERSION = MASKING_VERSION
+MAX_OUTPUT_TOKENS = 8000  # gpt-5-nano spent all of 4000 on hidden reasoning in 20/23 live calls (F-013)
 MATERIAL_USD = Decimal("1.00")  # docs/labeling_guidelines.md M1
 
 SYSTEM_PROMPT = """You help a claims adjuster triage a wind-related homeowner roof-damage claim. You recommend; a human decides.
@@ -32,14 +34,31 @@ Outcomes:
 - FLAGGED_FOR_INVESTIGATION: a specific, evidence-supported inconsistency. Not a fraud finding.
 Missing weather evidence alone never implies fraud. Cite only evidence_id values that appear in the evidence.
 Keep recorded policy retrieval gaps unresolved; do not fill them from general insurance knowledge.
+Policy finding categories:
+- COVERAGE: the claim facts describe direct physical loss to the dwelling from a peril the cited insuring clause covers.
+- EXCLUSION: the claim facts themselves state an excluded cause (for example long-term leaking, neglect or faulty workmanship); quote that fact in the summary.
+- NO_EXCLUSION: the claim facts do not state the cause that one exclusion clause excludes.
+Always include exactly three exclusion findings, one per exclusion clause shown: wear and tear, neglect, and faulty workmanship.
+Each is EXCLUSION if the facts state that cause, otherwise NO_EXCLUSION, and cites only that clause.
+When the facts support it, also include one COVERAGE finding citing the insuring clause.
+The application checks arithmetic, the policy period and the deductible amount from declarations; do not make policy findings for them.
+For policy assertions, propose citations using only evidence_id and excerpt. The application resolves source spans. Do not propose source identity or verification fields.
+Citation rules (a citation that breaks any rule is discarded):
+- Every COVERAGE, EXCLUSION, NO_EXCLUSION or DEDUCTIBLE finding needs at least one citation.
+- The excerpt is copied character for character from payload.text of that same evidence_id: one continuous span of 20 to 300 characters.
+- Do not paraphrase, shorten with "...", fix spelling, change capitalization or quote marks, or join text from two places.
+- Choose a span that appears only once in that text; a whole clause or sentence usually does.
+- Keep masking placeholders exactly as displayed.
+- Also list each cited evidence_id in the finding's evidence_ids.
 Reply with one JSON object and nothing else:
-{"proposed_outcome": "<outcome>", "findings": [{"category": "COVERAGE|EXCLUSION|DEDUCTIBLE|ARITHMETIC|WEATHER|INCONSISTENCY|INFO_GAP", "summary": "<=600 chars", "evidence_ids": ["ev_..."]}], "unresolved_issues": ["..."]}"""
+{"proposed_outcome": "<outcome>", "findings": [{"category": "COVERAGE|EXCLUSION|NO_EXCLUSION|DEDUCTIBLE|ARITHMETIC|WEATHER|INCONSISTENCY|INFO_GAP", "summary": "<=600 chars", "evidence_ids": ["ev_..."], "citations": [{"evidence_id": "ev_...", "excerpt": "exact policy quote"}]}], "unresolved_issues": ["..."]}"""
 
 
 class ModelFinding(Contract):
     category: FindingCategory
     summary: str = Field(max_length=600)
     evidence_ids: list[str] = Field(min_length=1)
+    citations: list[PolicyCitationProposal] = Field(default_factory=list, max_length=4)
 
 
 class ModelRecommendation(Contract):
@@ -58,7 +77,9 @@ def verify_seal(packet: EvidencePacket) -> None:
 
 
 def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: InvoicePayload | None = None,
-                 *, policy_provenance: dict | None = None) -> EvidencePacket:
+                 *, policy_provenance: dict | None = None,
+                 masking_identifiers: dict[str, list[str]] | None = None,
+                 declarations: PolicyDeclarations | None = None) -> EvidencePacket:
     """Shared preparation: confirmed invoice arithmetic + fixed initial policy excerpts. No weather.
 
     PDF cases pass the confirmed invoice from ingestion.intake.investigation_inputs.
@@ -83,11 +104,20 @@ def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: I
         return ToolResult(tool_name=name, attempt_id=f"att_prep_{name}", status=status, evidence_id=eid, data=data,
                           provenance=provenance or {}, error=error, started_at=now, completed_at=now, latency_ms=0)
 
-    provenance = policy_provenance if policy_provenance is not None else {"method": "explicit supplied chunks; source not verified"}
+    provenance = {**(policy_provenance if policy_provenance is not None else
+                     {"method": "explicit supplied chunks; source not verified"}),
+                  "masking": make_masking_metadata(masking_identifiers)}
     # The full query audit belongs in the sealed attempt, not duplicated in every model-visible excerpt.
-    excerpt_provenance = {key: value for key, value in provenance.items() if key != "selections"}
+    excerpt_provenance = {key: value for key, value in provenance.items() if key not in {"selections", "masking"}}
     evidence = [entry("ev_arith", "DERIVED_ARITHMETIC", "tools.arithmetic", "invoice reconciliation",
                       arithmetic.model_dump(mode="json"), arithmetic.limitations)]
+    if declarations is not None:
+        if declarations.case_id != claim.case_id:
+            raise ValueError("declarations belong to a different case")
+        # Synthetic submitted facts, shared by every mode; the period/deductible checks and M2 read only this entry.
+        evidence.append(entry("ev_decl", "DECLARATIONS", "intake.declarations", "submitted policy declarations",
+                              declarations.model_dump(mode="json", exclude={"schema_version", "case_id"}),
+                              ["Synthetic declarations supplied at submission; the policy form has no declarations page."]))
     for c in policy_chunks:
         evidence.append(entry(
             "ev_pol_" + re.sub(r"[^a-z0-9_]", "_", c.chunk_id.lower()), "POLICY_EXCERPT",
@@ -98,7 +128,7 @@ def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: I
         ))
     attempts = [
         attempt("arithmetic", "ev_arith", {"status": arithmetic.status}),
-        attempt("policy_retrieval", evidence[1].evidence_id, {"chunk_ids": [c.chunk_id for c in policy_chunks]},
+        attempt("policy_retrieval", next(e.evidence_id for e in evidence if e.kind == "POLICY_EXCERPT"), {"chunk_ids": [c.chunk_id for c in policy_chunks]},
                 provenance=provenance)
         if policy_chunks else attempt("policy_retrieval", None, None, ToolStatus.NO_DATA, "no policy chunks supplied", provenance),
     ]
@@ -120,50 +150,175 @@ def is_material(arithmetic: ArithmeticResult) -> bool:
     return any(abs(c.difference) > MATERIAL_USD for c in arithmetic.checks)
 
 
-def decide_outcome(arithmetic: ArithmeticResult, unresolved: list[str]) -> TriageOutcome:
-    """SRS precedence. Phase 1's only approved material rule is M1 (arithmetic)."""
-    if is_material(arithmetic):
+def rule_m2(packet: EvidencePacket) -> str | None:
+    """Guideline M2: the incident local date is outside the declared policy period (both ends inclusive)."""
+    decl = next((e.payload for e in packet.evidence if e.kind == "DECLARATIONS"), None)
+    if decl is None:
+        return None
+    incident = packet.claim_view["incident_local_date"]
+    if decl["policy_period_start"] <= incident <= decl["policy_period_end"]:
+        return None
+    return (f"Rule M2: incident date {incident} is outside the declared policy period "
+            f"{decl['policy_period_start']} to {decl['policy_period_end']}")
+
+
+def decide_outcome(arithmetic: ArithmeticResult, unresolved: list[str], material: list[str] = ()) -> TriageOutcome:
+    """SRS precedence. `material` holds reasons from other approved rules (M2, M3), built by trusted code."""
+    if is_material(arithmetic) or material:
         return TriageOutcome.FLAGGED_FOR_INVESTIGATION
     if unresolved:
         return TriageOutcome.NEEDS_INFORMATION
     return TriageOutcome.READY_FOR_REVIEW
 
 
+def _quote_matches(quote: str, sources: list[EvidenceEntry], masker: EvidenceMasker) -> list[tuple[EvidenceEntry, str]]:
+    found = []
+    for entry in sources:
+        try:
+            found.append((entry, masker.resolve_quote(quote, entry.payload["text"])))
+        except ValueError:
+            pass
+    return found
+
+
+def _finding(proposal: ModelFinding, finding_id: str, packet: EvidencePacket, errors: list[str],
+             masker: EvidenceMasker, evidence: list[EvidenceEntry]) -> Finding:
+    entries = {e.evidence_id: e for e in evidence}
+    citations = []
+    for citation in proposal.citations:
+        entry = entries.get(citation.evidence_id)
+        cited_policy = entry is not None and entry.kind == "POLICY_EXCERPT"
+        # Restore only a uniquely matched span of a run source, never model-authored prose.
+        matches = _quote_matches(citation.excerpt, [entry] if cited_policy else [], masker)
+        if not matches:
+            # D-046: the model often quotes a real clause under a neighbouring excerpt's ID. Trusted code rebinds
+            # only when exactly one policy excerpt in this run contains the quote.
+            matches = _quote_matches(citation.excerpt, [e for e in evidence if e.kind == "POLICY_EXCERPT"], masker)
+            if len(matches) != 1:
+                errors.append(f"finding {finding_id}: citation " + ("does not uniquely match its masked source"
+                              if cited_policy else "does not reference its policy evidence"))
+                continue
+            errors.append(f"finding {finding_id}: citation rebound from {citation.evidence_id} to "
+                          f"{matches[0][0].evidence_id} by exact quote match")
+        entry, excerpt = matches[0]
+        citations.append(PolicyCitation(
+            evidence_id=entry.evidence_id, policy_id=packet.policy_id, policy_version=packet.policy_version,
+            page_number=entry.payload["page_number"], section=entry.payload.get("section"),
+            chunk_id=entry.payload["chunk_id"], excerpt=excerpt))
+    evidence_ids = list(dict.fromkeys([*proposal.evidence_ids, *(c.evidence_id for c in citations)]))
+    return Finding(finding_id=finding_id, category=proposal.category, summary=proposal.summary,
+                   evidence_ids=evidence_ids, citations=citations)
+
+
 def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, run_id: str,
-                 max_active_seconds: int = 120, max_tokens: int = 12000) -> InvestigationResult:
+                 max_active_seconds: int = 120, max_tokens: int = 36000,
+                 budget: RunBudget | None = None) -> InvestigationResult:
+    """Baseline sees only the original sealed preparation, regardless of later ledger entries."""
+    return run_recommendation(packet, client, case_id=case_id, run_id=run_id,
+        workflow_mode=WorkflowMode.ONE_PASS_BASELINE, evidence=packet.evidence,
+        max_active_seconds=max_active_seconds, max_tokens=max_tokens, budget=budget)
+
+
+def partial_result(packet: EvidencePacket, *, case_id: str, run_id: str, workflow_mode: WorkflowMode,
+                   budget: RunBudget, weather: dict | None = None) -> InvestigationResult:
+    """A budget stop preserves source facts and explicitly requests review, never inventing findings."""
+    unresolved = [*packet.arithmetic.unresolved, f"Investigation stopped: {budget.reason}; remaining checks need human review"]
+    return InvestigationResult(case_id=case_id, run_id=run_id, case_version=1, workflow_mode=workflow_mode,
+        packet_hash=packet.packet_hash, findings=[],
+        triage_outcome=decide_outcome(packet.arithmetic, unresolved, [m for m in [rule_m2(packet)] if m]),
+        unresolved_issues=unresolved, arithmetic=packet.arithmetic, weather=weather,
+        validation_errors=[f"Budget accounting limitation: {note}" for note in budget.limitations],
+        stop_reason=budget.reason, counters=budget.snapshot(), prompt_version=PROMPT_VERSION)
+
+
+def _model_payload(entry: EvidenceEntry) -> dict:
+    # Weather locations remain private; only measured context, status and limitations enter the model view.
+    if entry.kind == "WEATHER_CONTEXT":
+        return {"data": entry.payload.get("data"), "error": entry.payload.get("error"),
+                "status": entry.status.value, "limitations": entry.limitations}
+    return entry.payload
+
+
+def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: str, run_id: str,
+                       workflow_mode: WorkflowMode, evidence: list[EvidenceEntry],
+                       questions: list[PolicyQuestionResult] | None = None,
+                       max_active_seconds: int = 120, max_tokens: int = 36000,
+                       budget: RunBudget | None = None) -> InvestigationResult:
+    """Common masked recommendation over trusted scoped evidence; source packet remains the lineage seal."""
+    # The verifier depends on these seal helpers; import classification after module initialization.
+    from adjudicator.verification.policy import is_policy_finding
+
     verify_seal(packet)
-    questions = [PolicyQuestionResult.model_validate(selection)
-                 for attempt in packet.tool_attempts if attempt.tool_name == "policy_retrieval"
-                 for selection in attempt.provenance.get("selections", [])]
-    t0 = time.monotonic()
-    ids = {e.evidence_id for e in packet.evidence}
-    user = "<evidence>\n" + json.dumps({
+    masker = masker_for_packet(packet, extra_identifiers={"CLAIM_ID": [case_id]})
+    workflow_mode = WorkflowMode(workflow_mode)
+    if workflow_mode == WorkflowMode.ONE_PASS_BASELINE:
+        if evidence != packet.evidence or questions is not None:
+            raise ValueError("baseline must use its sealed initial evidence and questions")
+    elif any((entry.case_id, entry.run_id) != (case_id, run_id) for entry in evidence):
+        raise ValueError("recommendation evidence is outside the current run scope")
+    if len({e.evidence_id for e in evidence}) != len(evidence):
+        raise ValueError("recommendation evidence IDs are ambiguous")
+    questions = ([PolicyQuestionResult.model_validate(selection)
+                  for attempt in packet.tool_attempts if attempt.tool_name == "policy_retrieval"
+                  for selection in attempt.provenance.get("selections", [])]
+                 if questions is None else questions)
+    ids = {e.evidence_id for e in evidence}
+    # References must remain usable in the model proposal contract; ambiguous privacy collisions fail closed.
+    if any(masker.mask_text(eid) != eid for eid in ids):
+        raise ValueError("Evidence masking identifiers conflict with evidence references")
+    user = "<evidence>\n" + json.dumps(masker.project({
+        "masking_version": MASKING_VERSION,
         "claim": packet.claim_view,
-        "evidence": [{"evidence_id": e.evidence_id, "kind": e.kind, "payload": e.payload} for e in packet.evidence],
+        "evidence": [{"evidence_id": e.evidence_id, "kind": e.kind, "payload": _model_payload(e)} for e in evidence],
         "policy_retrieval_gaps": [{"check": q.check_name, "query": q.query, "gap": q.gap}
                                   for q in questions if q.gap],
-    }, indent=1) + "\n</evidence>"
-    reserved = min(MAX_OUTPUT_TOKENS, max_tokens)
-    reply = client.complete(SYSTEM_PROMPT, user, max_output_tokens=reserved, deadline_s=max_active_seconds)
+    }), indent=1) + "\n</evidence>"
+    if budget is None:
+        budget = RunBudget(max_active_seconds=max_active_seconds, max_tokens=max_tokens,
+            counters=BudgetCounters(tool_attempts=len(packet.tool_attempts), tokens_used=0))
+    if isinstance(client, BudgetedClient) and client.budget is not budget:
+        raise ValueError("recommendation client belongs to a different shared budget")
+    guarded = client if isinstance(client, BudgetedClient) and client.budget is budget else BudgetedClient(client, budget)
+    reserved = MAX_OUTPUT_TOKENS  # the shared controller alone caps remaining output allowance
+    try:
+        reply = guarded.complete(SYSTEM_PROMPT, user, max_output_tokens=reserved, deadline_s=max_active_seconds)
+    except BudgetExceeded:
+        return partial_result(packet, case_id=case_id, run_id=run_id, workflow_mode=workflow_mode, budget=budget)
 
     unresolved = list(packet.arithmetic.unresolved)
     unresolved += [f"{q.check_name}: {q.gap}" for q in questions if q.gap]
-    if not packet.policy_chunks:
+    if not any(e.kind == "POLICY_EXCERPT" for e in evidence):
         unresolved.append("no policy excerpts in the initial packet")
     errors: list[str] = []
     findings: list[Finding] = []
     rec: ModelRecommendation | None = None
     stop = StopReason.CHECKS_COMPLETED
 
-    if not reply.ok:
-        stop = StopReason.MODEL_INVALID_OUTPUT if reply.error_kind == "INVALID_RESPONSE" else StopReason.MODEL_UNAVAILABLE
-        errors.append(f"model call failed: {reply.error_kind}: {reply.error}")
-    else:
+    detail = None
+    for attempt in (1, 2):
+        if not reply.ok:
+            stop = StopReason.MODEL_INVALID_OUTPUT if reply.error_kind == "INVALID_RESPONSE" else StopReason.MODEL_UNAVAILABLE
+            errors.append(f"model call failed: {reply.error_kind}: {reply.error}")
+            break
         try:
             rec = ModelRecommendation.model_validate_json(_strip_fences(reply.content or ""))
+            stop = StopReason.CHECKS_COMPLETED
+            break
         except ValidationError as e:
             stop = StopReason.MODEL_INVALID_OUTPUT
-            errors.append(f"model output failed schema validation: {e.error_count()} error(s)")
+            errors.append(f"model output failed schema validation (attempt {attempt}): {e.error_count()} error(s)")
+            # Field paths and messages only; the rejected values are not echoed back.
+            detail = "\n".join(f"{'.'.join(map(str, err['loc']))}: {err['msg']}"[:200]
+                               for err in e.errors(include_input=False, include_url=False)[:10])
+        # PLAN 2I: one bounded correction inside the shared budget; the baseline keeps its single call (FR16).
+        if attempt == 2 or workflow_mode == WorkflowMode.ONE_PASS_BASELINE:
+            break
+        try:
+            reply = guarded.complete(SYSTEM_PROMPT, user + "\n<validation_errors>\n" + detail +
+                "\n</validation_errors>\nYour previous reply failed these checks. Reply again with one JSON object in the required shape.",
+                max_output_tokens=reserved, deadline_s=max_active_seconds)
+        except BudgetExceeded:
+            return partial_result(packet, case_id=case_id, run_id=run_id, workflow_mode=workflow_mode, budget=budget)
     if rec is None:
         unresolved.append("model recommendation unavailable; human review of raw evidence required")
     else:
@@ -172,28 +327,33 @@ def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, r
             if unknown:
                 errors.append(f"finding {i} dropped: cites evidence not in this packet: {unknown}")
                 continue
-            findings.append(Finding(finding_id=f"f{i}", category=f.category, summary=f.summary, evidence_ids=f.evidence_ids))
+            finding = _finding(f, f"f{i}", packet, errors, masker, evidence)
+            findings.append(finding)
+            if is_policy_finding(finding, evidence):
+                unresolved.append(f"finding {finding.finding_id}: policy support requires verification")
         unresolved += rec.unresolved_issues
         if rec.proposed_outcome != TriageOutcome.READY_FOR_REVIEW and not is_material(packet.arithmetic):
             unresolved.append(f"model proposed {rec.proposed_outcome}; not verified by an approved rule")
 
+    try:
+        budget.check_time()
+    except BudgetExceeded:
+        return partial_result(packet, case_id=case_id, run_id=run_id, workflow_mode=workflow_mode, budget=budget)
+    errors.extend(f"Budget accounting limitation: {note}" for note in budget.limitations)
     return InvestigationResult(
-        case_id=case_id, run_id=run_id, case_version=1, workflow_mode=WorkflowMode.ONE_PASS_BASELINE,
+        case_id=case_id, run_id=run_id, case_version=1, workflow_mode=workflow_mode,
         packet_hash=packet.packet_hash, triage_outcome=decide_outcome(packet.arithmetic, unresolved),
         model_proposed_outcome=rec.proposed_outcome if rec else None, findings=findings,
         unresolved_issues=unresolved, arithmetic=packet.arithmetic, validation_errors=errors, stop_reason=stop,
-        counters=BudgetCounters(tool_attempts=len(packet.tool_attempts), model_calls=1,
-                                tokens_used=(reply.usage or {}).get("total_tokens"), tokens_reserved=reserved,
-                                active_ms=int((time.monotonic() - t0) * 1000)),
+        counters=budget.snapshot(),
         model_id=reply.model_id, prompt_version=PROMPT_VERSION,
     )
 
 
 def run_mode(mode: WorkflowMode, packet: EvidencePacket, client: ModelClient, **kw) -> InvestigationResult:
     """Single entry point for all three modes so evaluation cannot drift."""
-    if mode == WorkflowMode.ONE_PASS_BASELINE:
-        return run_baseline(packet, client, **kw)
-    raise NotImplementedError(f"{mode} is implemented in Phase 2")
+    from adjudicator.workflows.engine import run_engine
+    return run_engine(mode, packet, client, **kw)
 
 
 def _strip_fences(text: str) -> str:

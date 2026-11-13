@@ -36,6 +36,19 @@ CREATE TABLE IF NOT EXISTS required_checks (
   PRIMARY KEY (case_id, run_id, name, revision),
   UNIQUE (case_id, run_id, name, attempt_id),
   FOREIGN KEY (case_id, run_id) REFERENCES evidence_runs(case_id, run_id));
+CREATE TABLE IF NOT EXISTS finding_assessments (
+  case_id TEXT NOT NULL, run_id TEXT NOT NULL, verification_id TEXT NOT NULL,
+  finding_key TEXT NOT NULL, assessment_json TEXT NOT NULL,
+  PRIMARY KEY (case_id, run_id, verification_id),
+  FOREIGN KEY (case_id, run_id) REFERENCES evidence_runs(case_id, run_id));
+CREATE TABLE IF NOT EXISTS workflow_decisions (
+  case_id TEXT NOT NULL, run_id TEXT NOT NULL, decision_id TEXT NOT NULL, decision_json TEXT NOT NULL,
+  PRIMARY KEY (case_id, run_id, decision_id),
+  FOREIGN KEY (case_id, run_id) REFERENCES evidence_runs(case_id, run_id));
+CREATE TABLE IF NOT EXISTS declarations (
+  case_id TEXT PRIMARY KEY REFERENCES cases(case_id), declarations_json TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS finding_assessments_by_assertion
+  ON finding_assessments(case_id, run_id, finding_key);
 """
 
 

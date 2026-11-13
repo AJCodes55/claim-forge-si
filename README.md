@@ -43,7 +43,7 @@ The baseline now retrieves from the approved policy in `configs/policy_manifest.
 
 ## Phase 2B evidence ledger
 
-Baseline runs now save their sealed packet and immutable source evidence to SQLite before calling the model, then save the validated result separately. `SQLITE_PATH` selects the database (default `var/adjudicator.sqlite3`); the existing `var/runs/<run_id>.json` export remains available. Typed model failures preserve the evidence and their saved result.
+Baseline runs now save their sealed packet and immutable source evidence to SQLite before calling the model, then save the validated result separately. `SQLITE_PATH` selects the database (default `var/adjudicator.sqlite3`); the private canonical `var/runs/<run_id>.json` output remains available. Typed model failures preserve the evidence and their saved result.
 
 `storage.ledger` provides `create_run`, `append_evidence`, `record_tool_result`, `get_evidence`, `list_evidence`, `load_packet`, `save_result` and `load_result`. Every lookup requires case/run scope. Existing IDs are preserved across copied initial packets; identical writes replay and changed writes conflict. Weather recording preserves failed statuses and replay provenance but does not fetch weather.
 
@@ -53,6 +53,67 @@ Run `uv run pytest tests/test_ledger.py tests/test_cli.py tests/test_intake.py -
 
 `retrieval.questions.retrieve_questions` selects trusted coverage, exclusion, deductible and policy-period questions. Synthetic sanitized claim facts prioritize fixed exclusion topics; requested check-name subsets support unresolved policy questions. It logs query-to-chunk selections and explicit missing/budget gaps, keeping whole excerpts within two per question and 12 unique chunks / 18K characters overall. The baseline performs this work before sealing the common packet and makes one model call.
 
-`storage.checks` provides `initialize_checks`, `get_check`, `list_checks`, `list_check_history` and `record_check`. All operations require case/run scope. Updates require `expected_revision`; identical historical replay preserves the latest state, changed replay/stale callbacks conflict, and successful recovery supersedes failed attempts. Arithmetic completion is separate from a material discrepancy. Policy passages remain UNRESOLVED until Phase 2D verifies support; full outcome gating remains Phase 2I.
+`storage.checks` provides `initialize_checks`, `get_check`, `list_checks`, `list_check_history` and `record_check`. All operations require case/run scope. Updates require `expected_revision`; identical historical replay preserves the latest state, changed replay/stale callbacks conflict, and successful recovery supersedes failed attempts. Arithmetic completion is separate from a material discrepancy. Policy checks remain UNRESOLVED until their complete criteria are implemented; a narrow support assessment does not complete them. Full outcome gating remains Phase 2I.
 
-Run `uv run pytest tests/test_checks.py tests/test_questions.py tests/test_cli.py tests/test_contracts.py -q` for the offline checks. Baseline now uses prompt `baseline-v2`, which keeps recorded retrieval gaps visible as unresolved issues.
+Run `uv run pytest tests/test_checks.py tests/test_questions.py tests/test_cli.py tests/test_contracts.py -q` for the offline checks. Recorded retrieval gaps remain visible as unresolved issues; current citation validation is described below.
+
+## Phase 2D citations and support
+
+The baseline now uses `baseline-v4`: model citation proposals contain only evidence ID and exact quote. Application code checks source identity, page/chunk/section and quote existence against both the actual policy index and the current run ledger. A location match does not establish semantic support.
+
+`verification.policy.assess_policy_finding` optionally uses the configured course-model interface with explicit remaining token/time allowances and complete in-run section/exception context. Missing context, unavailable/invalid/late replies, missing conditions and unknown/over-budget usage yield UNKNOWN. Model support judgments remain fallible; independent human grading is still required in final evaluation.
+
+`verification.service.validate_policy_result` persists immutable audits through `storage.assessments`, removes unsupported/unknown policy conclusions from final findings and records unresolved reasons. The baseline uses no extra semantic call, so it cannot claim semantic support. Saved assessments bind the assertion, source and corrected citation fields to the same run. Existing packet seals remain compatible; legacy unsupported policy READY results fail revalidation.
+
+Run `uv run pytest tests/test_verification.py tests/test_assessments.py tests/test_policy_validation.py -q` for the offline citation/support checks. No live semantic accuracy is implied by fake-client tests.
+
+## Phase 2E evidence views
+
+Baseline and optional semantic-verifier requests use `evidence-view-v1-synthetic-only`. Trusted callers can pass exact PERSON, STREET_ADDRESS, CLAIM_ID, POLICY_ID, EMAIL and PHONE values to `build_packet(..., masking_identifiers=...)`; recognizable emails and US phone formats are also masked. Source case IDs are masked automatically. Names and addresses without trusted configuration are not detected: **only synthetic, pre-sanitized inputs are permitted until Phase 3**.
+
+Canonical packets, SQLite evidence, citation quotes and result JSON remain private originals. Private per-packet reconstruction metadata stays in the sealed preparation audit. Masked model quotes resolve only to unique projected spans of the cited source. Old packet seals remain readable; unversioned/unsupported masking metadata cannot dispatch to a model or shared export and requires fresh preparation.
+
+Create a separate transformed view for one stored run:
+
+```bash
+uv run adjudicator export-evidence --case-id <case-id> --run-id <run-id> > shared-evidence.json
+```
+
+This explicit `adjudicator-shared-evidence-v1` envelope masks result/evidence/assessment prose, omits private masking metadata and precise weather locations, and records masking/extraction versions. `source_packet_hash` identifies the private source; it does not seal the transformed contents. Fixed policy identity, chunk/page references and arithmetic remain usable. Policy excerpts are still private educational material; this command does not authorize publication.
+
+## Phase 2F execution states and human review
+
+`workflows.investigation.investigate_case` is the callable investigation service for a saved, VALIDATED intake case (baseline by default). It loads the confirmed invoice, prepares masked-model evidence, claims the expected case version, saves the run/checks, executes the baseline and validates its citations. The result and `AWAITING_REVIEW` state commit atomically. `InvestigationResult.case_version` identifies the INVESTIGATING version; the saved review gate is the next version. State, triage outcome and final human decision remain separate.
+
+The baseline CLI now submits intake and delegates to this service. It refuses to overwrite an existing case ID. Use intake amendment APIs and a fresh run ID for a new investigation; already confirmed PDF cases enter through the callable service. Existing private result JSON and shared-export commands keep their formats.
+
+```bash
+uv run adjudicator case-state --case-id <case-id>
+uv run adjudicator review review-action.json
+```
+
+`review-action.json` follows `contracts.schemas.ReviewAction`: case/run ID, current expected case version from `case-state`, unique action ID, reviewer ID, decision and timestamp. Only an explicit human accept or reasoned override enters COMPLETED. REQUEST_MORE_EVIDENCE requires a question and returns to INVESTIGATING without making calls or rewriting the saved result. Identical action replay returns the recorded response; changed payloads and stale new actions are rejected. These commands are a trusted local interface; authentication/UI comes later.
+
+Typed model failures preserve a partial result at review. Unexpected execution failures enter FAILED and propagate the error; completed ledger evidence remains. A newer case version/run prevents late results from changing the case. Configured budgets are enforced before each tool/model dispatch (Phase 2H); a budget stop saves a partial result for review. The outcome reads the required-check registry, so any open check blocks READY (Phase 2I). `cancel_case` stops a running investigation and weather gets one retry (Phase 2J). Pass `--declarations decl.json` (a PolicyDeclarations record) to `investigate` to save declarations with the claim; without it the period and deductible checks stay unresolved. Human-review resumption and crash recovery remain open.
+
+## Phase 2G investigation modes
+
+All modes use `workflows.engine.run_engine` through `run_mode` and the same recommendation, citation validation and persisted human review gate:
+
+| Mode | Access after the shared sealed packet |
+| --- | --- |
+| ONE_PASS_BASELINE | One recommendation call; no additional tools |
+| FIXED_SEQUENCE_CONTROL | One predefined structured incident-weather check, then recommendation |
+| DYNAMIC_ADAPTIVE_WORKFLOW | Same weather core, then finite policy-retrieval or clarification choices from explicit gaps/contradictions |
+
+Use the CLI alias with explicit offline weather for local checks:
+
+```bash
+uv run adjudicator investigate tests/fixtures/contracts/ClaimInput__structured_ready.json --mode DYNAMIC_ADAPTIVE_WORKFLOW --weather-mode REPLAYED --fake-model
+```
+
+`--fake-model` replaces only the model; weather follows `--weather-mode` or the existing WEATHER_MODE setting. The callable service defaults weather to REPLAYED. Each comparison run gets a separate run ID; `run_mode` accepts the same original packet for all three modes. Fixed/dynamic require a saved run, initialized checks and trusted validated ClaimInput for structured weather location/time.
+
+Dynamic rules inspect missing passage questions, inconsistent/incomplete invoice arithmetic and unavailable weather. Semantic-pending UNRESOLVED status alone never triggers another retrieval. Policy queries/check names remain code-defined, every source/version is checked, and cumulative policy context stays within 12 chunks / 18K characters. Retrieval does not establish semantic support. No extra model planning call, tool retry, arbitrary tool arguments or automatic review resumption is introduced.
+
+`storage.decisions.list_decisions` returns immutable case/run-scoped `WorkflowDecision` records with the evidence gap, selected allowlisted action and evidence references. The review-state plan summarizes these choices; masked shared exports add a `decisions` array. Original packets/seals/results remain canonical and private. Fixed/dynamic use a scoped ledger-backed recommendation view, with weather location provenance omitted. Phase 2H budget enforcement is in `workflows/budget.py`; Phase 2I owns full required-check/outcome rules.

@@ -1,0 +1,58 @@
+"""Explicit shared projections; canonical packets and results stay private in SQLite."""
+import sqlite3
+
+from adjudicator.contracts.schemas import SharedEvidenceExport
+from adjudicator.security.evidence import masker_for_packet
+from adjudicator.storage.decisions import list_decisions
+from adjudicator.storage.assessments import list_assessments
+from adjudicator.storage.ledger import list_evidence, load_packet, load_result
+
+# Shared exports omit private configuration and precise weather-request locations at any depth.
+_PRIVATE_KEYS = frozenset({
+    'masking', 'identifiers', 'key', 'packet_hash', 'finding_key', 'location',
+    'latitude', 'longitude', 'lat', 'lon', 'lng', 'coordinates', 'grid_cell',
+    'requested_location', 'requested_location_rounded', 'resolved_location',
+})
+
+
+def _public(value):
+    """Strip private runtime fields before the scoped masker sees the export view."""
+    if isinstance(value, dict):
+        return {key: _public(item) for key, item in value.items() if key.lower() not in _PRIVATE_KEYS}
+    if isinstance(value, list):
+        return [_public(item) for item in value]
+    return value
+
+
+def export_evidence(conn: sqlite3.Connection, *, case_id: str, run_id: str) -> dict:
+    """Read one validated run and return a masked, noncanonical sharing envelope."""
+    scope = dict(case_id=case_id, run_id=run_id)
+    packet = load_packet(conn, **scope)
+    # Validate masking first: legacy private packets must never fall back to raw shared output.
+    masker = masker_for_packet(packet, extra_identifiers={'CLAIM_ID': [case_id]})
+    result = load_result(conn, **scope)
+    evidence = list_evidence(conn, **scope)
+    assessments = list_assessments(conn, **scope)
+    extraction_version = next((attempt.provenance.get('extraction_version')
+                               for attempt in packet.tool_attempts
+                               if attempt.tool_name == 'policy_retrieval'), None)
+    view = masker.project(_public({
+        'result': result.model_dump(mode='json'),
+        'evidence': [entry.model_dump(mode='json') for entry in evidence],
+        'assessments': [assessment.model_dump(mode='json') for assessment in assessments],
+        'decisions': [d.model_dump(mode='json') for d in list_decisions(conn, **scope)],
+    }))
+    # This hash identifies the private source packet; it does not authenticate the transformed view.
+    envelope = SharedEvidenceExport(
+        format='adjudicator-shared-evidence-v1', masking_version=packet.sanitizer_version,
+        extraction_version=masker.mask_text(extraction_version) if isinstance(extraction_version, str) else extraction_version,
+        source_packet_hash=packet.packet_hash,
+        policy_id=masker.mask_text(packet.policy_id), policy_version=masker.mask_text(packet.policy_version), **view,
+        limitations=[
+            'Synthetic inputs only: configured identifiers and recognizable contact patterns are masked; '
+            'full personal-data detection remains Phase 3 work.',
+            'Source packet hash is private-source lineage, not a seal of this transformed export.',
+            'Policy source excerpts remain private educational material; this export does not authorize publication.',
+        ],
+    )
+    return envelope.model_dump(mode='json')
