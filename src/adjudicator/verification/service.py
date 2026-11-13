@@ -71,6 +71,18 @@ def validate_policy_result(conn, result: InvestigationResult, index, *, client=N
         if not is_policy_finding(finding, entries):
             retained.append(finding)
             continue
+        # D-042: only coverage/exclusion assertions complete a check; others get a location-only audit and are
+        # removed (FR09). Period/deductible are code checks, so dropping these findings hides no open question.
+        in_scope = any(finding.category in names for names in SEMANTIC_CHECKS.values())
+        if not in_scope:
+            audit = assess_policy_finding(finding, packet=packet, entries=entries, index=index, **scope, budget=budget)
+            save_assessment(conn, audit)
+            audits.append(audit)
+            pending = f"finding {finding.finding_id}: policy support requires verification"
+            unresolved = [issue for issue in unresolved if issue != pending]
+            errors.append(f"finding {finding.finding_id} ({finding.category}) removed: only coverage and exclusion "
+                          "policy findings are verified; period, deductible and arithmetic are checked in code")
+            continue
         audit = assess_policy_finding(finding, packet=packet, entries=entries, index=index, **scope,
             client=client, remaining_tokens=allowance, deadline_s=max(0, deadline_s - (time.monotonic() - started)),
             budget=budget)

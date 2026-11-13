@@ -27,7 +27,8 @@ def source():
     packet = build_packet(claim,index.initial_chunks(claim.policy_id,claim.policy_version),policy_provenance=index.provenance)
     entries = [e.model_copy(update=SCOPE) for e in packet.evidence]
     entry = next(e for e in entries if e.payload.get('section')=='DEDUCTIBLE')
-    finding = Finding(finding_id='f0',category='DEDUCTIBLE',summary='A deductible shown in the declarations applies.',
+    finding = Finding(finding_id='f0',category='COVERAGE',  # D-042: checker scope
+        summary='A deductible shown in the declarations applies.',
         evidence_ids=[entry.evidence_id],citations=[PolicyCitation(evidence_id=entry.evidence_id,policy_id=packet.policy_id,
         policy_version=packet.policy_version,page_number=entry.payload['page_number'],section=entry.payload['section'],
         chunk_id=entry.payload['chunk_id'],excerpt=entry.payload['text'][:120])])

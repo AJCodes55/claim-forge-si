@@ -27,7 +27,8 @@ def source():
 
 
 def client_for(entry, *, cite=True):
-    finding = {"category": "DEDUCTIBLE", "summary": "The policy applies a deductible shown in the declarations.",
+    # D-042: only coverage/exclusion findings reach the checker; the one-chunk DEDUCTIBLE section keeps context complete.
+    finding = {"category": "COVERAGE", "summary": "The policy applies a deductible shown in the declarations.",
                "evidence_ids": [entry.evidence_id]}
     if cite:
         finding["citations"] = [{"evidence_id": entry.evidence_id, "excerpt": entry.payload["text"][:120]}]

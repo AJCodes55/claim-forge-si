@@ -65,7 +65,15 @@ Changes (D-041): MAX_TOKENS default 36,000; a bound citation's passage is added 
 - Why UNKNOWN: (a) coverage judgments asked whether exclusions apply, which is a separate check (C4); (b) the checker does not see the declarations, so period/deductible findings stay UNKNOWN; (c) it was also called for ARITHMETIC/INFO_GAP/INCONSISTENCY findings that cited policy text, which spends calls on findings no check uses.
 - The model made no NO_EXCLUSION findings, so POLICY_EXCLUSIONS never completed and no case reached READY. Outcomes 7 of 12 match labels, again from code rules.
 
+## Live pass 4: checker scope, checker only for coverage/exclusion, required exclusion finding (2026-11-12)
+Changes (D-042): checker prompt `policy-support-v3` judges only the given assertion; other policy findings get a location-only audit and are removed with a validation note; prompt `baseline-v7` requires exactly one EXCLUSION or NO_EXCLUSION finding. Output: `var/token-fit-20261112-210159/`.
+- 27 calls, 359,423 tokens; fit at 36k 12 of 12; all under 120 s (DEV-001 116 s).
+- Valid final replies fell to 4 of 12 (pass 3: 7); 16 of 27 calls used the full 8,000 cap on reasoning. The longer prompt may cost more reasoning; 12 cases is too few to separate this from run-to-run noise.
+- When the recommendation was valid, it now always made an exclusion-type finding (3 NO_EXCLUSION, 1 EXCLUSION). The checker ran 7 times, only on COVERAGE/NO_EXCLUSION/EXCLUSION; all 7 UNKNOWN; no check completed; no READY.
+- Why UNKNOWN: every NO_EXCLUSION cited only one exclusion clause (the prompt asks for three); coverage judgments still asked for exclusion proof despite the scope instruction, and asked for wind to be a "listed peril", which misreads the HO-3 open-perils insuring clause.
+- Outcomes 7 of 12 match labels, from code rules.
+
 ## Pick-up notes
-- Candidate next fixes (not done): tell the checker to judge only the cited assertion (coverage ≠ exclusions); run it only for COVERAGE/NO_EXCLUSION/EXCLUSION; prompt the recommender to always make one NO_EXCLUSION or EXCLUSION finding; consider `reasoning_effort` low.
+- Main blocker is now model capability at the course model: about half the calls return no answer, and the checker does not follow scope instructions. Options not tried: `reasoning_effort` low; telling the checker that HO-3 Coverage A is open perils; splitting NO_EXCLUSION into three per-clause findings.
 - Token budget risk: the 12,000 allowance counts input tokens. A live recommendation plus two checker calls with full sections may not fit, so READY may stay unreachable live at the default. Measure on dev cases before the freeze; changing MAX_TOKENS is a team decision.
 - Declarations cannot be amended after submission.

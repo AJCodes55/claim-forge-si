@@ -140,3 +140,11 @@ def test_citation_to_non_policy_evidence_is_still_rejected(tmp_path, monkeypatch
     result, client, checks, _ = run(tmp_path, monkeypatch, index, [recommendation(forged), judgment()])
     assert checks['POLICY_COVERAGE'].status == 'UNRESOLVED'
     assert any('does not reference its policy evidence' in e for e in result.validation_errors)
+def test_checker_only_runs_for_coverage_and_exclusion_findings(tmp_path, monkeypatch, index):
+    coverage, exclusions = full_findings(index)
+    deductible = finding('DEDUCTIBLE', excerpts(index, 'POLICY_DEDUCTIBLE'), 'A deductible applies to this loss.')
+    result, client, checks, _ = run(tmp_path, monkeypatch, index, [recommendation(deductible, coverage, exclusions), judgment(), judgment()])
+    # One recommendation plus exactly two checker calls; the deductible finding never reaches the model.
+    assert len(client.calls) == 3 and result.triage_outcome == 'READY_FOR_REVIEW', result.unresolved_issues
+    assert not any(f.category == 'DEDUCTIBLE' for f in result.findings)
+    assert any('(DEDUCTIBLE) removed' in e for e in result.validation_errors)
