@@ -1,11 +1,12 @@
 # Handover: read this first, every session
 
 Living state of the project. Update it at the end of every session: overwrite stale lines, do not append a diary.
-Last updated: 2026-11-12 · branch `feature/phase2-completion` · base checkpoint `c84e62f` (latest merged `origin/main`, private repo AJCodes55/claim-forge-si).
+Last updated: 2026-11-12 · branch `main` · Phase 2 merged in PR #4 (`b015555`, private repo AJCodes55/claim-forge-si).
 
 ## Current working agreement
 
-User instruction 2026-11-11: keep `feature/phase2-completion` active until Phase 2 finishes. Commit locally; **do not push** unless the user changes this instruction. This overrides the earlier routine-push authorization.
+Phase 2 is merged (PR #4). The 2026-11-11 "commit locally, do not push" rule for `feature/phase2-completion` has ended. Start Phase 3 on a new feature branch from current `main`. Ask the user before pushing; the user opens and merges PRs.
+The global pre-push hook (`~/.codex/git-hooks/pre-push`) runs plain `pytest`; activate `.venv` first (`source .venv/bin/activate`) or the hook fails with `No module named 'adjudicator'`.
 
 ## Where things stand
 
@@ -29,7 +30,7 @@ User instruction 2026-11-11: keep `feature/phase2-completion` active until Phase
 
 ## In progress
 
-Phase 2 (2A–2J) is complete on `feature/phase2-completion` (local commits, not pushed). Next: push the branch and open a PR (merge needs separate approval), then Phase 3. Live dev pass 9 (D-047): no false flags, 12/12 valid replies, 7/12 labels match (all NEEDS_INFORMATION + M1/M2); READY is not reached live and DEV-011 M3 is missed, which are measured quality limits for Phase 5 (details in F-013). The PLAN 2J "explicit escalation" stop is deliberately not built (D-048). Local `.env` may still set MAX_TOKENS=12000; update it to 36000 by hand. CLI `investigate` (alias of `baseline`) accepts `--mode`, `--weather-mode` and `--declarations`; it persists intake/run/review state and rejects duplicate case IDs. `--fake-model` does not disable live weather; use REPLAYED for offline work. `case-state` inspects the private state; `review` applies an explicit human action; `scripts/token_fit.py` repeats the live dev measurement. Private canonical packet/result output remains raw; use `export-evidence` for masked shared views.
+Phase 2 (2A–2J) is complete and merged to `main` (PR #4). Next: Phase 3 (PII handling, injection defenses, durable recovery) on a new branch. Live dev pass 9 (D-047): no false flags, 12/12 valid replies, 7/12 labels match (all NEEDS_INFORMATION + M1/M2); READY is not reached live and DEV-011 M3 is missed, which are measured quality limits for Phase 5 (details in F-013). The PLAN 2J "explicit escalation" stop is deliberately not built (D-048). Local `.env` may still set MAX_TOKENS=12000; update it to 36000 by hand. CLI `investigate` (alias of `baseline`) accepts `--mode`, `--weather-mode` and `--declarations`; it persists intake/run/review state and rejects duplicate case IDs. `--fake-model` does not disable live weather; use REPLAYED for offline work. `case-state` inspects the private state; `review` applies an explicit human action; `scripts/token_fit.py` repeats the live dev measurement. Private canonical packet/result output remains raw; use `export-evidence` for masked shared views.
 
 ## Known broken or incomplete (by design, until a later phase)
 
