@@ -29,7 +29,8 @@ FAKE_REPLY = '{"proposed_outcome": "READY_FOR_REVIEW", "findings": [], "unresolv
 
 def _live_client(s: Settings) -> OpenAICompatibleClient:
     s.require_live_model()
-    return OpenAICompatibleClient(s.course_llm_base_url, s.course_llm_api_key.get_secret_value(), s.course_llm_model)
+    return OpenAICompatibleClient(s.course_llm_base_url, s.course_llm_api_key.get_secret_value(), s.course_llm_model,
+                                  reasoning_effort=s.course_llm_reasoning_effort)
 
 
 def main(argv: list[str] | None = None) -> int:

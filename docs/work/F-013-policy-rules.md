@@ -73,7 +73,15 @@ Changes (D-042): checker prompt `policy-support-v3` judges only the given assert
 - Why UNKNOWN: every NO_EXCLUSION cited only one exclusion clause (the prompt asks for three); coverage judgments still asked for exclusion proof despite the scope instruction, and asked for wind to be a "listed peril", which misreads the HO-3 open-perils insuring clause.
 - Outcomes 7 of 12 match labels, from code rules.
 
+## Live pass 5: reasoning_effort low (2026-11-12)
+Change (D-043): new setting `COURSE_LLM_REASONING_EFFORT`, default `low`, sent as `reasoning_effort`; the gateway accepts it. Output: `var/token-fit-20261112-214028/`.
+- 28 calls, 203,821 tokens (pass 4: 359,423). No call hit the 8,000 cap; reasoning used 64–2,368 tokens per call.
+- **Valid final replies 12 of 12** (pass 4: 4). 4 cases still used the correction call, and it succeeded every time.
+- Active time 11–29 s per case (pass 4: up to 116 s). Fit: 12k 2, 24k 10, 36k 12 of 12.
+- Checker ran 12 times: 1 SUPPORTED (DEV-009 coverage), 11 UNKNOWN. Coverage answers still ask for wind to be a named peril (misreads HO-3 open perils) or for exclusion proof; one NO_EXCLUSION cited all three sections and was still UNKNOWN. No exclusions check completed; no READY.
+- Outcomes 7 of 12 match labels, from code rules.
+
 ## Pick-up notes
-- Main blocker is now model capability at the course model: about half the calls return no answer, and the checker does not follow scope instructions. Options not tried: `reasoning_effort` low; telling the checker that HO-3 Coverage A is open perils; splitting NO_EXCLUSION into three per-clause findings.
+- Remaining blocker: checker judgment. Options not tried: telling the checker that HO-3 Coverage A covers every risk of direct physical loss unless excluded; splitting NO_EXCLUSION into three per-clause findings. The token-fit numbers suggest MAX_TOKENS could drop back toward 24,000, but 36,000 still covers corrections.
 - Token budget risk: the 12,000 allowance counts input tokens. A live recommendation plus two checker calls with full sections may not fit, so READY may stay unreachable live at the default. Measure on dev cases before the freeze; changing MAX_TOKENS is a team decision.
 - Declarations cannot be amended after submission.

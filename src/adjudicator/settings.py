@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     course_llm_base_url: str = "https://api.portkey.ai/v1"
     course_llm_api_key: SecretStr = SecretStr("")
     course_llm_model: str = "@30875-fall26-openai/gpt-5-nano"
+    # D-043: GPT-5 hidden reasoning used the whole output cap in about half the live calls (F-013).
+    course_llm_reasoning_effort: Literal["minimal", "low", "medium", "high"] | None = "low"
     sqlite_path: Path = Path("var/adjudicator.sqlite3")
     upload_root: Path = Path("var/uploads")
     policy_manifest_path: Path = Path("configs/policy_manifest.json")
