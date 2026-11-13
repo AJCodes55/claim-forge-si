@@ -25,6 +25,17 @@
 - Preserve uncommitted work. If local changes, conflicts, or divergent `main` prevent a safe update, explain the specific situation and resolve it without overwriting teammates' or user changes. Never use a destructive reset, forced checkout, or automatic stash/discard to make an update succeed.
 - If fetching fails, report that remote freshness could not be verified; do not claim the repository is up to date.
 
+## Branches: one per work package, never forgotten
+
+1. Read the "Active branch" line in `docs/HANDOVER.md` first. It names the branch that holds open work, if any.
+2. One branch per work package (a phase sub-part such as 3A, or a bug), not per session. Several sessions continue the same branch until its pull request is merged. Name it `feature/<phase>-<topic>` or `fix/<topic>`.
+3. Before creating a branch, run `git fetch origin --prune`, then `git branch -a --no-merged origin/main` and read the result:
+   - If the current branch has unmerged work and the task continues it, keep working on it.
+   - If any other branch has unmerged work, stop and ask the user whether to finish and merge it first, build the new branch on top of it, or set it aside. Never start from `main` as if that work did not exist.
+   - Only when nothing relevant is unmerged, create the new branch from up-to-date `origin/main` (`git switch -c <name> origin/main`).
+4. When you create, push or finish a branch, update the "Active branch" line in `docs/HANDOVER.md` in the same commit: branch name, merged or not, and the pull request number if one exists.
+5. After a pull request is merged, switch to `main`, fast-forward it, and set the "Active branch" line to "none".
+
 ## Feature and phase completion
 
 - The user has authorized committing and pushing after every completed feature and every completed phase. Continue without asking for routine confirmation each time.

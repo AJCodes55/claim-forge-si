@@ -3,6 +3,8 @@
 Living state of the project. Update it at the end of every session: overwrite stale lines, do not append a diary.
 Last updated: 2026-11-12 · branch `main` · Phase 2 merged in PR #4 (`b015555`, private repo AJCodes55/claim-forge-si).
 
+**Active branch:** none. `main` holds all merged work (Phase 2, PR #4). Branch rules: `AGENTS.md` "Branches".
+
 ## Current working agreement
 
 Phase 2 is merged (PR #4). The 2026-11-11 "commit locally, do not push" rule for `feature/phase2-completion` has ended. Start Phase 3 on a new feature branch from current `main`. Ask the user before pushing; the user opens and merges PRs.
@@ -57,13 +59,13 @@ Phase 2 (2A–2J) is complete and merged to `main` (PR #4). Next: Phase 3 (PII h
 
 ## Session-start checklist
 
-1. Follow `AGENTS.md` git sync steps (fetch, compare with `origin/main`).
+1. Follow `AGENTS.md` git sync and branch steps: fetch, run `git branch -a --no-merged origin/main`, and continue the "Active branch" above instead of creating a new one if it is unmerged.
 2. Read this file, then `docs/CONSTRAINTS.md`. Skim `docs/ARCHITECTURE.md` / `docs/FLOW.md` for the area you will touch.
 3. Open or create the work file in `docs/work/` for the task.
 4. Run `uv run pytest -q` before changing code; it must be green.
 
 ## Session-end checklist
 
-1. Update this file (state table, in progress, broken).
+1. Update this file (Active branch line, state table, in progress, broken).
 2. Add any new decision to `docs/DECISIONS.md`; update `docs/FLOW.md` if a call path changed.
 3. Close out the `docs/work/` file with verification evidence.
