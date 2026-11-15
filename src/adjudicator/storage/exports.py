@@ -49,8 +49,8 @@ def export_evidence(conn: sqlite3.Connection, *, case_id: str, run_id: str) -> d
         source_packet_hash=packet.packet_hash,
         policy_id=masker.mask_text(packet.policy_id), policy_version=masker.mask_text(packet.policy_version), **view,
         limitations=[
-            'Synthetic inputs only: configured identifiers and recognizable contact patterns are masked; '
-            'full personal-data detection remains Phase 3 work.',
+            'Synthetic inputs only: contextual PII detection and configured identifiers are masked; '
+            'bare names, nonstandard addresses and unsupported languages may be missed.',
             'Source packet hash is private-source lineage, not a seal of this transformed export.',
             'Policy source excerpts remain private educational material; this export does not authorize publication.',
         ],

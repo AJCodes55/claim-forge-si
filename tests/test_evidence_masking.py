@@ -30,7 +30,10 @@ def test_prose_masks_identifiers_and_contacts_without_mutating_source():
         assert raw not in result["narrative"]
     for key in ["stated_total", "date", "evidence_id", "chunk_id"]:
         assert result[key] == source[key]
-    assert m.mask_text("ZoëSmith CLM-1234") == "ZoëSmith CLM-1234"
+    # Whole automatically detected IDs are private even when they are not the configured exact ID.
+    assert m.mask_text("ZoëSmith") == "ZoëSmith"
+    assert "CLM-1234" not in m.mask_text("CLM-1234")
+    assert m.mask_text("CLM-1234") != m.mask_text("CLM-123")
     assert m.mask_text("Zoë Smith") in result["narrative"]
 
 
@@ -111,7 +114,10 @@ def test_contact_formatting_is_stable_and_id_prefixes_do_not_match():
     m = masker()
     assert m.mask_text("+1 (512) 555-1212") == m.mask_text("5125551212")
     assert m.mask_text("Z@example.com") == m.mask_text("z@example.com")
-    assert m.mask_text("CLM-123-more ACCOUNT-99-extra") == "CLM-123-more ACCOUNT-99-extra"
+    # The full prefixed ID is detected; the shorter configured identifier must not be spliced into it.
+    assert "CLM-123-more" not in m.mask_text("CLM-123-more")
+    assert m.mask_text("CLM-123-more") != m.mask_text("CLM-123")
+    assert m.mask_text("ACCOUNT-99-extra") == "ACCOUNT-99-extra"
 
 
 def test_structural_fields_cannot_bypass_contact_or_configured_span_masking():

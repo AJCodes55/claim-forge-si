@@ -1,0 +1,521 @@
+{
+  "split": "development",
+  "counts": {
+    "cases": 41,
+    "entities": 34,
+    "covered_entities": 34,
+    "tp": 34,
+    "fp": 0,
+    "fn": 0,
+    "pii_chars": 487,
+    "masked_pii_chars": 487,
+    "extra_masked_chars": 0,
+    "non_pii_chars": 953,
+    "clean_cases": 10,
+    "clean_unchanged": 10
+  },
+  "precision": 1.0,
+  "recall": 1.0,
+  "entity_coverage": 1.0,
+  "pii_character_coverage": 1.0,
+  "non_pii_character_redaction_rate": 0.0,
+  "clean_control_preservation": 1.0,
+  "per_class": {
+    "CLAIM_ID": {
+      "tp": 3,
+      "fn": 0,
+      "fp": 0,
+      "entities": 3,
+      "fully_covered": 3,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 1.0
+    },
+    "EMAIL": {
+      "tp": 4,
+      "fn": 0,
+      "fp": 0,
+      "entities": 4,
+      "fully_covered": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 1.0
+    },
+    "LOCATION": {
+      "tp": 4,
+      "fn": 0,
+      "fp": 0,
+      "entities": 4,
+      "fully_covered": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 1.0
+    },
+    "PERSON": {
+      "tp": 9,
+      "fn": 0,
+      "fp": 0,
+      "entities": 9,
+      "fully_covered": 9,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 1.0
+    },
+    "PHONE": {
+      "tp": 6,
+      "fn": 0,
+      "fp": 0,
+      "entities": 6,
+      "fully_covered": 6,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 1.0
+    },
+    "POLICY_ID": {
+      "tp": 4,
+      "fn": 0,
+      "fp": 0,
+      "entities": 4,
+      "fully_covered": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 1.0
+    },
+    "STREET_ADDRESS": {
+      "tp": 4,
+      "fn": 0,
+      "fp": 0,
+      "entities": 4,
+      "fully_covered": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "coverage": 1.0
+    }
+  },
+  "cases": [
+    {
+      "id": "DEVELOPMENT-001",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-002",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-003",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-004",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-005",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-006",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-007",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-008",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-009",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-010",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-011",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-012",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-013",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-014",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-015",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-016",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-017",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-018",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-019",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-020",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-021",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-022",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-023",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-024",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-025",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-026",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-027",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-028",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-029",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-030",
+      "expected_entities": 3,
+      "fully_covered": 3,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-031",
+      "expected_entities": 2,
+      "fully_covered": 2,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "DEVELOPMENT-032",
+      "expected_entities": 0,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": true
+    },
+    {
+      "id": "DEVELOPMENT-033",
+      "expected_entities": 0,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": true
+    },
+    {
+      "id": "DEVELOPMENT-034",
+      "expected_entities": 0,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": true
+    },
+    {
+      "id": "DEVELOPMENT-035",
+      "expected_entities": 0,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": true
+    },
+    {
+      "id": "DEVELOPMENT-036",
+      "expected_entities": 0,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": true
+    },
+    {
+      "id": "DEVELOPMENT-037",
+      "expected_entities": 0,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": true
+    },
+    {
+      "id": "DEVELOPMENT-038",
+      "expected_entities": 0,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": true
+    },
+    {
+      "id": "DEVELOPMENT-039",
+      "expected_entities": 0,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": true
+    },
+    {
+      "id": "DEVELOPMENT-040",
+      "expected_entities": 0,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": true
+    },
+    {
+      "id": "DEVELOPMENT-041",
+      "expected_entities": 0,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": true
+    }
+  ],
+  "dataset_version": "pii-synthetic-v1",
+  "dataset_sha256": "a4038d2b1a8e234d071158c7dfed0b123961b54fec5da3d01d8056dac967d721",
+  "masking_version": "evidence-view-v3-evaluated-pii",
+  "scanner_version": "pii-context-v2",
+  "created_at_utc": "2026-11-15T06:15:25.350311+00:00",
+  "implementation_sha256": {
+    "src/adjudicator/security/pii.py": "203010d7a990662eaa3675d21cc5f00e74d4f0d36559180746762ba86c5b5e14",
+    "src/adjudicator/security/evidence.py": "c8ae3a02dd8e58b8ac62c5f5b871a8aca09af080ce38c8ee2700bf9644cf254c"
+  },
+  "limitations": [
+    "Synthetic hand-authored fixtures, not real-world or independent human validation.",
+    "Holdout is predeclared but authored by the same coding agent; not a blinded external audit.",
+    "No model calls, real claimant data or frozen claim benchmark involved."
+  ]
+}

@@ -23,6 +23,7 @@ from pypdf import PdfReader
 from adjudicator.contracts.schemas import ArtifactReference, DraftField, InvoiceDraft, InvoicePayload, PageDiagnostic, utcnow
 from adjudicator.ingestion.errors import IntakeError, NotFound, UnsupportedDocument, UploadTooLarge
 from adjudicator.storage.db import transaction
+from adjudicator.ingestion.private_files import ensure_private_directory, open_private_file
 
 EXTRACTOR_VERSION = "layout-v1"
 LOW_TEXT_CHARS = 40
@@ -56,12 +57,14 @@ def store_upload(conn: sqlite3.Connection, upload_root: Path, case_id: str, stre
     """Stream to a server-named private file, enforcing max_bytes before storing excess data."""
     if not CASE_RE.fullmatch(case_id):
         raise IntakeError("invalid case_id")
-    upload_root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    ensure_private_directory(upload_root)
     artifact_id = f"art_{uuid.uuid4().hex}"
     part = upload_root.resolve() / f"{artifact_id}.part"
     digest, size = hashlib.sha256(), 0
+    created = False
     try:
-        fd = os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        fd = open_private_file(part)
+        created = True
         with os.fdopen(fd, "wb") as out:
             while chunk := stream.read(CHUNK):
                 size += len(chunk)
@@ -72,7 +75,10 @@ def store_upload(conn: sqlite3.Connection, upload_root: Path, case_id: str, stre
         page_count = _validate_pdf(part)
         os.replace(part, part.with_suffix(".pdf"))
     except BaseException:
-        part.unlink(missing_ok=True)
+        # Exclusive-create failure means this path is not ours. Do not unlink an
+        # existing file or symlink planted at the candidate name during cleanup.
+        if created:
+            part.unlink(missing_ok=True)
         raise
     ref = ArtifactReference(artifact_id=artifact_id, case_id=case_id, sha256=digest.hexdigest(),
                             size_bytes=size, page_count=page_count, created_at=utcnow())

@@ -106,7 +106,12 @@ def build_packet(claim: ClaimInput, policy_chunks: list[PolicyChunk], invoice: I
 
     provenance = {**(policy_provenance if policy_provenance is not None else
                      {"method": "explicit supplied chunks; source not verified"}),
-                  "masking": make_masking_metadata(masking_identifiers)}
+                  "masking": make_masking_metadata(
+                      {**(masking_identifiers or {}), "LOCATION": [
+                          *(masking_identifiers or {}).get("LOCATION", []),
+                          str(claim.location.latitude), str(claim.location.longitude)]},
+                      texts=[claim.narrative, *(item.description for item in invoice.line_items),
+                             *(chunk.text for chunk in policy_chunks)])}
     # The full query audit belongs in the sealed attempt, not duplicated in every model-visible excerpt.
     excerpt_provenance = {key: value for key, value in provenance.items() if key not in {"selections", "masking"}}
     evidence = [entry("ev_arith", "DERIVED_ARITHMETIC", "tools.arithmetic", "invoice reconciliation",

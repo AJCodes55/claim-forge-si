@@ -54,7 +54,12 @@ def test_upload_stores_private_file_with_server_hash(env):
     ref = upload(env, data)
     path = artifact_path(env[1], ref.artifact_id)
     assert ref.sha256 == hashlib.sha256(data).hexdigest() and ref.size_bytes == len(data) and ref.page_count == 1
-    assert path.read_bytes() == data and oct(path.stat().st_mode & 0o777) == "0o600"
+    assert path.read_bytes() == data
+    if os.name == 'nt':
+        from windows_acl import assert_current_user_only
+        assert_current_user_only(path)
+    else:
+        assert oct(path.stat().st_mode & 0o777) == "0o600"
 
 
 def test_oversized_upload_rejected_and_nothing_kept(env):
@@ -85,10 +90,17 @@ def test_traversal_symlink_and_unknown_artifacts_not_found(env, tmp_path):
     for bad in ("../../etc/passwd", "art_" + "0" * 32, ref.artifact_id + "/../x"):
         with pytest.raises(NotFound):
             artifact_path(env[1], bad)
+
+
+def test_actual_symlink_artifact_is_rejected(env, tmp_path):
+    # Keep traversal/unknown-artifact assertions in the preceding test active
+    # even if this account cannot create the real symlink fixture.
+    env[1].mkdir(parents=True, exist_ok=True)
     outside = tmp_path / "outside.pdf"
     outside.write_bytes(b"%PDF-1.4")
     link_id = "art_" + "f" * 32
-    os.symlink(outside, env[1] / f"{link_id}.pdf")
+    from link_helpers import file_link
+    file_link(env[1] / f"{link_id}.pdf", outside)
     with pytest.raises(NotFound):
         artifact_path(env[1], link_id)
 

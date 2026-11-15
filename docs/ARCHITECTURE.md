@@ -111,3 +111,8 @@ Nine live passes on the 12 dev cases (`scripts/token_fit.py`, results in F-013) 
 | Escalation stop | Not built | Undefined in PLAN, absent from SRS | D-048 |
 
 Prompt versions now: recommendation `baseline-v8`, checker `policy-support-v6`. Freeze these with the model settings before the Phase 5 evaluation.
+
+
+## Local Phase 3 PII work awaiting review
+
+F-014 extends the existing projection boundary with `security/pii.py` and masking version `evidence-view-v2-context-pii`. Contextual identities discovered during preparation remain private; outbound recommendation/verifier packets and shared exports use the same fail-closed projection while canonical evidence remains intact. This is bounded basic detection, not full named-entity recognition: synthetic-only inputs remain required. Durable recovery, injection controls and complete tracing are not implemented by this work. Details: `docs/PII.md`.

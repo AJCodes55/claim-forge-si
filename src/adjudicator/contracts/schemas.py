@@ -37,13 +37,13 @@ class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-MaskingClass = Literal["PERSON", "STREET_ADDRESS", "CLAIM_ID", "POLICY_ID", "EMAIL", "PHONE"]
+MaskingClass = Literal["PERSON", "STREET_ADDRESS", "CLAIM_ID", "POLICY_ID", "EMAIL", "PHONE", "LOCATION"]
 
 
 class EvidenceMaskingMetadata(Contract):
     """Private projection configuration; never a model or shared-export record."""
 
-    version: Literal["evidence-view-v1-synthetic-only"] = "evidence-view-v1-synthetic-only"
+    version: Literal["evidence-view-v1-synthetic-only", "evidence-view-v2-context-pii", "evidence-view-v3-evaluated-pii"] = "evidence-view-v1-synthetic-only"
     key: str = Field(pattern=r"^[a-f0-9]{64}$", repr=False)
     identifiers: dict[MaskingClass, list[str]] = Field(default_factory=dict, repr=False)
 
@@ -57,7 +57,7 @@ class EvidenceMaskingMetadata(Contract):
 
 class SharedEvidenceExport(Contract):
     format: Literal["adjudicator-shared-evidence-v1"] = "adjudicator-shared-evidence-v1"
-    masking_version: Literal["evidence-view-v1-synthetic-only"] = "evidence-view-v1-synthetic-only"
+    masking_version: Literal["evidence-view-v1-synthetic-only", "evidence-view-v2-context-pii", "evidence-view-v3-evaluated-pii"] = "evidence-view-v1-synthetic-only"
     extraction_version: str | None = None
     source_packet_hash: Sha256
     policy_id: Id

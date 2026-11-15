@@ -12,6 +12,16 @@ cp .env.example .env         # paste your course key into COURSE_LLM_API_KEY (Po
 uv run pytest -q             # expected: all tests pass, no network or credentials needed
 ```
 
+### Windows and macOS setup notes
+
+- macOS/Linux: `uv sync --locked`, then `uv run pytest -q`.
+- Windows, especially OneDrive folders: `uv sync --locked --link-mode copy`, then `uv run pytest -q`. Copy mode avoids OneDrive hardlink failures; do not delete an existing environment or personal configuration to troubleshoot blindly.
+- `tzdata` is installed only on Windows; no `PYTHONTZPATH` or Codex-specific runtime is required. The dependency lock records the exact resolved version.
+- PDF creation uses a protected current-user Windows ACL or POSIX `O_NOFOLLOW`/0600 as appropriate. Unix mode bits alone are not used as a Windows privacy test.
+- `.gitattributes` preserves the exact bytes of frozen case JSON, weather fixtures and PDFs. Never regenerate freeze hashes merely to accommodate newline conversion.
+- On Windows accounts without file-symlink privileges, two actual symlink-fixture tests are explicitly skipped; traversal, real directory-junction rejection, exclusive-create and native ACL tests still run. macOS verification needs a native run; Windows results do not certify macOS.
+- Keep an existing `.env`; copy the example only when creating a new local live configuration. Tests need no key.
+
 ## Live model settings
 
 `.env.example` sets `MAX_TOKENS=36000` and `COURSE_LLM_REASONING_EFFORT=low`. Existing `.env` files may still say `MAX_TOKENS=12000`; change it by hand. The recommendation and checker output caps are 8,000 tokens in code. Why: `docs/ARCHITECTURE.md` "Live model calibration" and D-040 to D-047.
