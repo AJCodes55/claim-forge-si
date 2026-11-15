@@ -1,6 +1,7 @@
 """One application-owned allowance for active work, calls and model output reservations."""
 import math
 import time
+from contextlib import contextmanager
 from collections.abc import Callable
 
 from adjudicator.contracts.enums import StopReason
@@ -123,6 +124,21 @@ class RunBudget:
         self.check_time()
 
 
+    def start_model(self, system, user, deadline_s):
+        """Standalone engine callers have no persistent execution session."""
+        return None
+
+    def finish_model(self, reply):
+        self.settle_model(reply.usage if reply is not None else None)
+
+    def start_tool(self, operation, deadline_s, request=None):
+        return None
+
+    @contextmanager
+    def tool_completion(self, call_id):
+        yield None
+
+
 class BudgetedClient:
     """Apply the same allowance to recommendation and optional verifier clients."""
     def __init__(self, client: ModelClient, budget: RunBudget):
@@ -137,12 +153,13 @@ class BudgetedClient:
             raise ValueError('model deadline must be positive finite seconds')
         cap, remaining = self.budget.reserve_model(max_output_tokens)
         self.budget.check_time()
+        effective = min(deadline_s, remaining, self.budget.remaining_seconds())
+        self.budget.start_model(system, user, effective)
         try:
-            reply = self.client.complete(system, user, max_output_tokens=cap,
-                                         deadline_s=min(deadline_s, remaining, self.budget.remaining_seconds()))
+            reply = self.client.complete(system, user, max_output_tokens=cap, deadline_s=effective)
         except Exception:
             # Unknown transport consumption closes later model allowance; no exception is silently retried.
-            self.budget.settle_model(None)
+            self.budget.finish_model(None)
             raise
-        self.budget.settle_model(reply.usage)
+        self.budget.finish_model(reply)
         return reply

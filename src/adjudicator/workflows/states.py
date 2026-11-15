@@ -19,10 +19,13 @@ ALLOWED_TRANSITIONS = {
 }
 
 
-def transition(case: CaseState, target: ExecutionState, **updates) -> CaseState:
+def transition(case: CaseState, target: ExecutionState, *, recovering: bool = False, **updates) -> CaseState:
     """Validate one application-selected transition without changing the original or its version implicitly."""
     target = ExecutionState(target)
-    if target not in ALLOWED_TRANSITIONS[case.execution_state] or "execution_state" in updates:
+    # The explicit recovery service validates a durable run/fence before opting
+    # into FAILED -> INVESTIGATING. Ordinary starts/reviews retain the old table.
+    recovery_transition = recovering is True and case.execution_state == ExecutionState.FAILED and target == ExecutionState.INVESTIGATING
+    if (target not in ALLOWED_TRANSITIONS[case.execution_state] and not recovery_transition) or "execution_state" in updates:
         raise ValueError(f"execution transition {case.execution_state} -> {target} is not allowed")
     candidate = {**case.model_dump(), **updates, "execution_state": target}
     if target in {ExecutionState.INVESTIGATING, ExecutionState.AWAITING_REVIEW, ExecutionState.COMPLETED}:

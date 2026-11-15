@@ -3,6 +3,7 @@
 import hashlib
 import json
 import sqlite3
+from adjudicator.storage.execution import assert_execution_write
 
 from pydantic import TypeAdapter
 
@@ -102,6 +103,7 @@ def create_run(conn: sqlite3.Connection, packet: EvidencePacket, *, case_id: str
 
 
 def _append(conn, entry: EvidenceEntry) -> EvidenceEntry:
+    assert_execution_write(conn, entry.case_id, entry.run_id)
     _run(conn, entry.case_id, entry.run_id)
     row = conn.execute('SELECT entry_json FROM evidence_ledger WHERE case_id=? AND run_id=? AND evidence_id=?',
                        (entry.case_id, entry.run_id, entry.evidence_id)).fetchone()
@@ -171,6 +173,7 @@ def save_result(conn: sqlite3.Connection, result: InvestigationResult) -> Invest
 
 def _save_result(conn, result: InvestigationResult) -> None:
     """Caller owns the transaction, allowing the case review gate to commit with its result."""
+    assert_execution_write(conn, result.case_id, result.run_id)
     _validate_result(conn, result)
     prior = _run(conn, result.case_id, result.run_id)[4]
     if prior is not None and prior != _canonical(result):

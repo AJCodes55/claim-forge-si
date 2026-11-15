@@ -24,7 +24,9 @@ Each file traces one piece of work start to finish so anyone (human or AI) can p
 
 | [B-002](B-002-windows-compatibility.md) | Windows timezone, private uploads and exact frozen bytes | MERGED in PR #5 |
 
-| [F-015](F-015-injection-defenses.md) | Phase 3 injection boundaries and independent permission checks | DONE; CHECKPOINT PUSH APPROVED |
+| [F-015](F-015-injection-defenses.md) | Phase 3 injection boundaries and independent permission checks | MERGED in PR #6 |
+
+| [F-016](F-016-durable-recovery.md) | Durable budgets, fences and interruption recovery | DONE; CHECKPOINT PUSH APPROVED |
 
 ## Template
 

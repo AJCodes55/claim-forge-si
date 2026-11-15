@@ -3,6 +3,9 @@
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
+import uuid
+
+from adjudicator.storage.execution import MIGRATION
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS artifacts (
@@ -56,18 +59,40 @@ def connect(path: Path | str) -> sqlite3.Connection:
     if str(path) != ":memory:":
         Path(path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path, isolation_level=None)  # transactions are explicit
-    conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA journal_mode = WAL")
-    conn.executescript(SCHEMA)
+    try:
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        if version not in (0, 1):
+            raise ValueError("database schema is newer or incompatible; use a compatible application")
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA synchronous = FULL")
+        conn.execute("PRAGMA busy_timeout = 5000")
+        # Additive v0 -> v1 migration: existing evidence/cases are never rewritten.
+        # DDL and its version stamp commit together, and rerunning connect is safe.
+        conn.executescript("BEGIN IMMEDIATE;\n" + SCHEMA + MIGRATION + "PRAGMA user_version = 1; COMMIT;")
+    except BaseException:
+        if conn.in_transaction:
+            conn.rollback()
+        conn.close()
+        raise
     return conn
 
 
 @contextmanager
 def transaction(conn: sqlite3.Connection):
-    conn.execute("BEGIN IMMEDIATE")
+    # Public storage helpers may compose under a single atomic workflow commit.
+    # Inner failures roll back to a savepoint, never commit the outer transaction.
+    nested = conn.in_transaction
+    name = 'sp_' + uuid.uuid4().hex
+    conn.execute(f"SAVEPOINT {name}" if nested else "BEGIN IMMEDIATE")
     try:
         yield conn
+        conn.execute(f"RELEASE SAVEPOINT {name}" if nested else "COMMIT")
     except BaseException:
-        conn.execute("ROLLBACK")
+        if conn.in_transaction:
+            if nested:
+                conn.execute(f"ROLLBACK TO SAVEPOINT {name}")
+                conn.execute(f"RELEASE SAVEPOINT {name}")
+            else:
+                conn.execute("ROLLBACK")
         raise
-    conn.execute("COMMIT")

@@ -23,6 +23,8 @@ from adjudicator.storage.exports import export_evidence
 from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.tools.weather import fetch_wind
 from adjudicator.workflows.investigation import investigate_case, review_case
+from adjudicator.workflows.recovery import recover_case
+from adjudicator.storage.execution import execution_status
 
 FAKE_REPLY = '{"proposed_outcome": "READY_FOR_REVIEW", "findings": [], "unresolved_issues": []}'
 
@@ -59,6 +61,14 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("action", type=Path)
     c = sub.add_parser("case-state", help="inspect the private persisted execution state")
     c.add_argument("--case-id", required=True)
+    x = sub.add_parser("execution-state", help="inspect durable limits, reservations and call status (no raw replies)")
+    x.add_argument("--case-id", required=True)
+    x.add_argument("--run-id", required=True)
+    x = sub.add_parser("recover", help="recover an expired/failed execution to human review without repeating I/O")
+    x.add_argument("--case-id", required=True)
+    x.add_argument("--run-id", required=True)
+    x.add_argument("--expected-version", type=int, required=True)
+    x.add_argument("--action-id", required=True)
     args = p.parse_args(argv)
     s = Settings()
 
@@ -72,6 +82,13 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "export-evidence":
             with closing(connect(s.sqlite_path)) as conn:
                 out = export_evidence(conn, case_id=args.case_id, run_id=args.run_id)
+        elif args.cmd == "execution-state":
+            with closing(connect(s.sqlite_path)) as conn:
+                out = execution_status(conn, case_id=args.case_id, run_id=args.run_id)
+        elif args.cmd == "recover":
+            with closing(connect(s.sqlite_path)) as conn:
+                out = recover_case(conn, case_id=args.case_id, run_id=args.run_id,
+                    expected_case_version=args.expected_version, recovery_id=args.action_id).model_dump(mode="json")
         elif args.cmd == "case-state":
             with closing(connect(s.sqlite_path)) as conn:
                 out = load_case(conn, args.case_id).model_dump(mode="json")

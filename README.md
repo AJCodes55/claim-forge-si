@@ -144,3 +144,22 @@ uv run python eval/injection/evaluate.py
 ```
 
 The 34 synthetic development examples yield three misses and one false positive; results are not a live model attack-success rate. F-015 changes evidence framing/correction versions, and a new live dev quality measurement remains pending. Recovery, executed review/resume and full sanitized traces are subsequent Phase 3 chunks.
+
+## Phase 3 durable execution and recovery
+
+Persisted investigation now saves original budgets, pending call reservations,
+private reply checkpoints and fenced worker ownership. Interrupted work can be
+recovered to human review without automatically repeating external calls:
+
+```bash
+uv run adjudicator execution-state --case-id CASE-ID --run-id RUN-ID
+uv run adjudicator recover --case-id CASE-ID --run-id RUN-ID --expected-version 2 --action-id recover-001
+```
+
+Recovery requires an expired or released failed lease and the current case version;
+there is no force option. Identical recovery requests return their saved response.
+Unknown model usage stays unknown, and saved limits cannot reset. The status view
+omits raw replies/owner tokens; canonical results and SQLite files remain private.
+Read [docs/RECOVERY.md](docs/RECOVERY.md) for migration, accounting, commands, tests
+and limitations. Actual more-evidence execution and comprehensive shared traces are
+subsequent chunks. Final offline suite: 854 passed, two existing Windows skips.

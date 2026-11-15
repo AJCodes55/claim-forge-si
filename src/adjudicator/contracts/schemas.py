@@ -535,3 +535,90 @@ class TraceEvent(Contract):
 
 def utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+class ExecutionLimits(Contract):
+    """Original run limits, restored rather than supplied afresh during recovery."""
+    max_replans: int = Field(ge=0, strict=True)
+    max_tool_attempts: int = Field(ge=0, strict=True)
+    max_active_seconds: float = Field(gt=0, allow_inf_nan=False, strict=True)
+    max_tokens: int = Field(ge=0, strict=True)
+
+
+class DurableBudgetState(Contract):
+    version: Literal["durable-budget-v1"] = "durable-budget-v1"
+    limits: ExecutionLimits
+    counters: BudgetCounters
+    pending_outputs: list[Annotated[int, Field(gt=0, strict=True)]] = Field(default_factory=list, max_length=16)
+    unknown_usage: bool = False
+    stop_reason: StopReason | None = None
+
+    @model_validator(mode="after")
+    def _reservation_binding(self):
+        if any(type(n) is not int or n <= 0 for n in self.pending_outputs):
+            raise ValueError("invalid pending output reservations")
+        if sum(self.pending_outputs) > self.counters.tokens_reserved:
+            raise ValueError("pending reservations exceed total reserved output")
+        if self.unknown_usage and self.counters.tokens_used is not None:
+            raise ValueError("unknown usage must remain unknown")
+        if self.counters.model_calls and self.counters.tokens_used is None and not self.unknown_usage:
+            raise ValueError("unavailable usage cannot be declared known")
+        return self
+
+
+class ExecutionRecord(Contract):
+    version: Literal["execution-v1"] = "execution-v1"
+    case_id: Id
+    run_id: Id
+    case_version: int = Field(ge=1)
+    invoice_version: int = Field(ge=1)
+    packet_hash: Sha256
+    owner: str = Field(pattern=r"^[a-f0-9]{32}$", repr=False)
+    fence: int = Field(ge=1)
+    status: Literal["ACTIVE", "REVIEW", "FAILED", "CANCELLED"]
+    heartbeat_at: float = Field(ge=0, allow_inf_nan=False)
+    expires_at: float = Field(ge=0, allow_inf_nan=False)
+    budget: DurableBudgetState
+    validated_result: InvestigationResult | None = None
+
+    @model_validator(mode="after")
+    def _execution_bindings(self):
+        if self.status == "ACTIVE" and self.expires_at <= self.heartbeat_at:
+            raise ValueError("active execution needs a positive lease interval")
+        if self.validated_result is not None and (
+                self.validated_result.case_id, self.validated_result.run_id, self.validated_result.packet_hash
+                ) != (self.case_id, self.run_id, self.packet_hash):
+            raise ValueError("validated result is outside this execution")
+        return self
+
+
+class ExecutionCall(Contract):
+    version: Literal["execution-call-v1"] = "execution-call-v1"
+    case_id: Id
+    run_id: Id
+    call_id: Id
+    fence: int = Field(ge=1)
+    kind: Literal["MODEL", "TOOL"]
+    operation: Literal["model_completion", "source_tool", "weather", "policy_retrieval", "preparation"]
+    status: Literal["PENDING", "COMPLETED", "INTERRUPTED_UNKNOWN"]
+    started_at: float = Field(ge=0, allow_inf_nan=False)
+    deadline_at: float = Field(ge=0, allow_inf_nan=False)
+    reserved_output: int = Field(ge=0)
+    request_hash: Sha256 | None = None
+    response: dict[str, Any] | None = Field(default=None, repr=False)
+    evidence_ids: list[EvidenceId] = Field(default_factory=list, max_length=12)
+    tool_attempt_id: Id | None = None
+    completed_at: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
+
+    @model_validator(mode="after")
+    def _call_binding(self):
+        if self.kind == "MODEL" and (self.operation != "model_completion" or self.reserved_output <= 0):
+            raise ValueError("model call needs a positive output reservation")
+        if self.kind == "TOOL" and self.reserved_output != 0:
+            raise ValueError("source tool cannot reserve model output")
+        if self.deadline_at < self.started_at:
+            raise ValueError("call deadline precedes its reservation")
+        if (self.status == "PENDING") != (self.completed_at is None):
+            raise ValueError("call completion timestamp does not match status")
+        return self
