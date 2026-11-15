@@ -1,0 +1,13 @@
+{
+  "version": "evidence-view-v3-evaluated-pii",
+  "key": "0000000000000000000000000000000000000000000000000000000000000000",
+  "identifiers": {
+    "PERSON": [
+      "Maya Desai"
+    ],
+    "LOCATION": [
+      "32.781234",
+      "-96.812345"
+    ]
+  }
+}

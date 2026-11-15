@@ -1,4 +1,4 @@
-"""Versioned synthetic-only evidence views; canonical source text stays private."""
+"""Versioned PII projections; canonical source text remains private and unchanged."""
 from __future__ import annotations
 
 import hashlib
@@ -10,10 +10,9 @@ from typing import Any
 from pydantic import ValidationError
 
 from adjudicator.contracts.schemas import EvidenceMaskingMetadata
+from adjudicator.security.pii import PIIRedactionError, detect_spans
 
-MASKING_VERSION = "evidence-view-v1-synthetic-only"
-_EMAIL = re.compile(r"(?<![\w.+-])[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+(?![\w-])")
-_PHONE = re.compile(r"(?<!\w)(?:\+?1[ .-]?)?(?:\([2-9]\d{2}\)|[2-9]\d{2})[ .-]?[2-9]\d{2}[ .-]?\d{4}(?!\w)")
+MASKING_VERSION = "evidence-view-v3-evaluated-pii"
 _STRUCTURAL_IDS = {"evidence_id", "evidence_ids", "chunk_id", "chunk_ids", "policy_id", "policy_version", "source_ref", "attempt_id", "check_id", "finding_id", "schema_version", "sanitizer_version"}
 _NUMBERS = {"quantity", "unit_price", "stated_amount", "stated_subtotal", "stated_tax_amount", "discount_amount", "stated_total", "tax_rate", "expected", "stated", "difference", "tolerance_usd", "amount", "total", "subtotal"}
 
@@ -28,9 +27,24 @@ def _identifiers(value: Any) -> dict[str, list[str]]:
     return {label: list(values) for label, values in parsed.identifiers.items()}
 
 
-def make_masking_metadata(identifiers: dict[str, list[str]] | None = None) -> dict:
-    """Create private per-packet state from trusted, explicitly supplied identifiers."""
-    return {"version": MASKING_VERSION, "key": secrets.token_hex(32), "identifiers": _identifiers(identifiers if identifiers is not None else {})}
+def make_masking_metadata(identifiers: dict[str, list[str]] | None = None, *, texts: list[str] | None = None) -> dict:
+    """Discover contextual identities once per packet for stable masking across every view."""
+    configured = _identifiers(identifiers if identifiers is not None else {})
+    try:
+        for text in texts or []:
+            for span in detect_spans(text):
+                values = configured.setdefault(span.label, [])
+                value = text[span.start:span.end]
+                # A labeled integer coordinate is masked in place, but learning a
+                # two-digit number globally would collide with unrelated quantities.
+                if span.label == "LOCATION" and len(value) < 3:
+                    continue
+                if value not in values:
+                    values.append(value)
+        configured = _identifiers(configured)
+    except Exception:
+        raise PIIRedactionError("PII preparation failed; manual handling required") from None
+    return {"version": MASKING_VERSION, "key": secrets.token_hex(32), "identifiers": configured}
 
 
 class EvidenceMasker:
@@ -61,14 +75,16 @@ class EvidenceMasker:
         return f"[{label}_{digest}]"
 
     def _spans(self, text: str) -> list[tuple[int, int, str]]:
-        # Trusted exact identifiers win overlaps; contact patterns cover new prose.
+        # Exact packet identities propagate discoveries to bare mentions in later model/export text.
         candidates = []
         for label, value in self._configured:
             boundary = r"[\w-]" if label in {"CLAIM_ID", "POLICY_ID"} else r"\w"
             pattern = r"(?<!" + boundary + ")" + re.escape(value) + r"(?!" + boundary + ")"
             candidates.extend((m.start(), m.end(), label) for m in re.finditer(pattern, text))
-        for label, pattern in [("EMAIL", _EMAIL), ("PHONE", _PHONE)]:
-            candidates.extend((m.start(), m.end(), label) for m in pattern.finditer(text))
+        try:
+            candidates.extend((span.start, span.end, span.label) for span in detect_spans(text))
+        except Exception:
+            raise PIIRedactionError("PII scan failed; manual handling required") from None
         selected = []
         for start, end, label in sorted(candidates, key=lambda x: (-(x[1] - x[0]), x[0], x[2])):
             if not any(start < b and end > a for a, b, _ in selected):
@@ -89,14 +105,40 @@ class EvidenceMasker:
         return "".join(pieces), mapping
 
     def mask_text(self, text: str) -> str:
-        # shortcut: exact configured values and contact patterns only; Phase 3 adds PII scanning.
+        # Detector errors are sanitized before propagation; there is no raw-output fallback.
         if not isinstance(text, str):
             raise ValueError("Evidence text must be a string")
         return self._projection(text)[0]
 
     def project(self, data: Any) -> Any:
-        """Return a fresh JSON view, omitting private projection configuration."""
-        return self._project(data, None)
+        """Project and inspect the entire outbound view before any model/export dispatch."""
+        try:
+            projected = self._project(data, None)
+            self._check_projected(projected)
+            return projected
+        except Exception:
+            raise PIIRedactionError("PII projection failed; manual handling required") from None
+
+    def _check_projected(self, data: Any) -> None:
+        # Inspect leaves with the same financial/reference exemptions as projection. Any
+        # detected residue (or scanner exception) blocks dispatch, without echoing values.
+        if isinstance(data, dict):
+            for key, value in data.items():
+                if self._spans(key):
+                    raise PIIRedactionError("PII residue in outbound field")
+                if isinstance(value, str):
+                    if key == "policy_id" and value == self._public_policy_id:
+                        continue
+                    if key in _NUMBERS and re.fullmatch(r"-?\d+(?:\.\d+)?", value):
+                        continue
+                    if key in _STRUCTURAL_IDS and re.fullmatch(r"[A-Za-z0-9_.:/-]{1,200}", value) and not self._spans(value):
+                        continue
+                self._check_projected(value)
+        elif isinstance(data, list):
+            for value in data:
+                self._check_projected(value)
+        elif isinstance(data, str) and self._spans(data):
+            raise PIIRedactionError("PII residue in outbound text")
 
     def _project(self, data: Any, field: str | None) -> Any:
         if isinstance(data, dict):
@@ -106,7 +148,8 @@ class EvidenceMasker:
             for key, value in data.items():
                 if not isinstance(key, str):
                     raise ValueError("Evidence projection requires string object keys")
-                if key == "masking":
+                if key.lower() in {"masking", "latitude", "longitude", "lat", "lon", "lng", "coordinates",
+                                   "grid_cell", "location", "requested_location", "requested_location_rounded", "resolved_location"}:
                     continue
                 safe_key = self.mask_text(key)
                 if safe_key in projected:
@@ -121,6 +164,16 @@ class EvidenceMasker:
                     return data
             if field in _NUMBERS and re.fullmatch(r"-?\d+(?:\.\d+)?", data):
                 return data
+            labels = {"person_name": "PERSON", "claimant_name": "PERSON", "contact_name": "PERSON",
+                      "adjuster_name": "PERSON", "vendor_name": "PERSON", "street_address": "STREET_ADDRESS",
+                      "property_address": "STREET_ADDRESS", "address": "STREET_ADDRESS",
+                      "policy_number": "POLICY_ID", "claim_number": "CLAIM_ID", "account_number": "POLICY_ID"}
+            if field and field.lower() in labels and data.strip():
+                # Structured identity fields are authoritative classification cues, even
+                # when a value is a bare name that the contextual prose scanner cannot infer.
+                if re.fullmatch(r"\[[A-Z_]+_[a-f0-9]{12}\]", data):
+                    return data
+                return self._token(labels[field.lower()], data)
             return self.mask_text(data)
         if data is None or isinstance(data, (bool, int, float)):
             return data

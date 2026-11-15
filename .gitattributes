@@ -1,0 +1,9 @@
+# Generated case JSON, replay fixtures and PDFs are byte-addressed evidence.
+# Do not rewrite newlines on checkout, even with core.autocrlf=true.
+*.pdf binary
+/data/cases/*.json -text
+/data/cases/blind/*.json -text
+/data/weather_fixtures/*.json -text
+
+# Separate synthetic PII labels are byte-addressed.
+/eval/pii/*.json -text

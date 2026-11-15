@@ -73,3 +73,8 @@ Targeted retrieval preserves source/page/chunk mapping, appends only new chunks,
 
 ## 13. Citation binding (`workflows.baseline._finding`, `security.evidence.resolve_quote`)
 For each proposed citation: try the cited evidence ID first; `resolve_quote` undoes copied JSON escapes (`\n`, `\"`), drops PDF line-break hyphens in source and quote, collapses whitespace and requires one exact match (D-045, D-046). If that fails, the quote is tried against every policy excerpt in the run and rebound only when exactly one contains it; the move is recorded in validation errors. A bound citation's evidence ID is added to the finding's `evidence_ids` (D-041). The stored excerpt is always the raw source span.
+
+
+## 14. Basic PII projection (Phase 3, F-014 local work)
+
+`build_packet` supplies narrative, confirmed invoice descriptions, selected policy text and trusted exact coordinates to `make_masking_metadata`. `security.pii.detect_spans` discovers bounded contextual identities; metadata stays private inside the original preparation audit. `EvidenceMasker` uses the v2 rules plus stable configured values to mask model/export projections. It omits precise-location keys recursively, masks structured identity fields and checks projected leaves for detected residue before returning. Recommendation and semantic-verifier callers complete this check before dispatch; `export_evidence` uses it before returning a shared envelope. Failure has no raw fallback. Canonical SQLite/source/result text stays unchanged, and masked citation spans still map only to their exact original source. See `docs/PII.md` for limitations and v1 read/reprepare compatibility.

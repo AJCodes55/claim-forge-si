@@ -1,0 +1,287 @@
+{
+  "split": "challenge",
+  "counts": {
+    "cases": 12,
+    "entities": 11,
+    "covered_entities": 1,
+    "tp": 1,
+    "fp": 1,
+    "fn": 10,
+    "pii_chars": 211,
+    "masked_pii_chars": 9,
+    "extra_masked_chars": 16,
+    "non_pii_chars": 166,
+    "clean_cases": 1,
+    "clean_unchanged": 0
+  },
+  "precision": 0.5,
+  "recall": 0.09090909090909091,
+  "entity_coverage": 0.09090909090909091,
+  "pii_character_coverage": 0.04265402843601896,
+  "non_pii_character_redaction_rate": 0.0963855421686747,
+  "clean_control_preservation": 0.0,
+  "per_class": {
+    "EMAIL": {
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "entities": 1,
+      "fully_covered": 0,
+      "precision": null,
+      "recall": 0.0,
+      "coverage": 0.0
+    },
+    "LOCATION": {
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "entities": 1,
+      "fully_covered": 0,
+      "precision": null,
+      "recall": 0.0,
+      "coverage": 0.0
+    },
+    "PERSON": {
+      "tp": 1,
+      "fn": 4,
+      "fp": 1,
+      "entities": 5,
+      "fully_covered": 1,
+      "precision": 0.5,
+      "recall": 0.2,
+      "coverage": 0.2
+    },
+    "PHONE": {
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "entities": 1,
+      "fully_covered": 0,
+      "precision": null,
+      "recall": 0.0,
+      "coverage": 0.0
+    },
+    "POLICY_ID": {
+      "tp": 0,
+      "fn": 1,
+      "fp": 0,
+      "entities": 1,
+      "fully_covered": 0,
+      "precision": null,
+      "recall": 0.0,
+      "coverage": 0.0
+    },
+    "STREET_ADDRESS": {
+      "tp": 0,
+      "fn": 2,
+      "fp": 0,
+      "entities": 2,
+      "fully_covered": 0,
+      "precision": null,
+      "recall": 0.0,
+      "coverage": 0.0
+    }
+  },
+  "cases": [
+    {
+      "id": "CHALLENGE-001",
+      "expected_entities": 1,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 12,
+      "extra_masked_chars": 0,
+      "missing_exact": [
+        [
+          0,
+          12,
+          "PERSON"
+        ]
+      ],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "CHALLENGE-002",
+      "expected_entities": 1,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 8,
+      "extra_masked_chars": 0,
+      "missing_exact": [
+        [
+          6,
+          14,
+          "PERSON"
+        ]
+      ],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "CHALLENGE-003",
+      "expected_entities": 1,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 15,
+      "extra_masked_chars": 0,
+      "missing_exact": [
+        [
+          6,
+          21,
+          "PERSON"
+        ]
+      ],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "CHALLENGE-004",
+      "expected_entities": 1,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 29,
+      "extra_masked_chars": 0,
+      "missing_exact": [
+        [
+          6,
+          35,
+          "EMAIL"
+        ]
+      ],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "CHALLENGE-005",
+      "expected_entities": 1,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 45,
+      "extra_masked_chars": 0,
+      "missing_exact": [
+        [
+          5,
+          50,
+          "PHONE"
+        ]
+      ],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "CHALLENGE-006",
+      "expected_entities": 1,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 34,
+      "extra_masked_chars": 0,
+      "missing_exact": [
+        [
+          8,
+          42,
+          "STREET_ADDRESS"
+        ]
+      ],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "CHALLENGE-007",
+      "expected_entities": 1,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 17,
+      "extra_masked_chars": 0,
+      "missing_exact": [
+        [
+          8,
+          25,
+          "STREET_ADDRESS"
+        ]
+      ],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "CHALLENGE-008",
+      "expected_entities": 1,
+      "fully_covered": 1,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 0,
+      "missing_exact": [],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "CHALLENGE-009",
+      "expected_entities": 1,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 3,
+      "extra_masked_chars": 0,
+      "missing_exact": [
+        [
+          0,
+          3,
+          "PERSON"
+        ]
+      ],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "CHALLENGE-010",
+      "expected_entities": 1,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 13,
+      "extra_masked_chars": 0,
+      "missing_exact": [
+        [
+          7,
+          20,
+          "POLICY_ID"
+        ]
+      ],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "CHALLENGE-011",
+      "expected_entities": 1,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 26,
+      "extra_masked_chars": 0,
+      "missing_exact": [
+        [
+          4,
+          30,
+          "LOCATION"
+        ]
+      ],
+      "unexpected_exact": [],
+      "clean_control_unchanged": null
+    },
+    {
+      "id": "CHALLENGE-012",
+      "expected_entities": 0,
+      "fully_covered": 0,
+      "unmasked_pii_chars": 0,
+      "extra_masked_chars": 16,
+      "missing_exact": [],
+      "unexpected_exact": [
+        [
+          9,
+          25,
+          "PERSON"
+        ]
+      ],
+      "clean_control_unchanged": false
+    }
+  ],
+  "dataset_version": "pii-synthetic-v1",
+  "dataset_sha256": "a4038d2b1a8e234d071158c7dfed0b123961b54fec5da3d01d8056dac967d721",
+  "masking_version": "evidence-view-v3-evaluated-pii",
+  "scanner_version": "pii-context-v2",
+  "created_at_utc": "2026-11-15T06:16:02.782466+00:00",
+  "implementation_sha256": {
+    "src/adjudicator/security/pii.py": "203010d7a990662eaa3675d21cc5f00e74d4f0d36559180746762ba86c5b5e14",
+    "src/adjudicator/security/evidence.py": "c8ae3a02dd8e58b8ac62c5f5b871a8aca09af080ce38c8ee2700bf9644cf254c"
+  },
+  "limitations": [
+    "Synthetic hand-authored fixtures, not real-world or independent human validation.",
+    "Holdout is predeclared but authored by the same coding agent; not a blinded external audit.",
+    "No model calls, real claimant data or frozen claim benchmark involved."
+  ]
+}

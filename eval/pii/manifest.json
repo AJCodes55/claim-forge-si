@@ -1,0 +1,10 @@
+{
+  "dataset_version": "pii-synthetic-v1",
+  "sha256": "a4038d2b1a8e234d071158c7dfed0b123961b54fec5da3d01d8056dac967d721",
+  "counts": {
+    "development": 41,
+    "holdout": 41,
+    "challenge": 12
+  },
+  "protocol": "Development may guide fixes; holdout sealed before detector changes; challenges quantify unsupported formats. All misses reported."
+}
