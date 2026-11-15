@@ -143,7 +143,7 @@ uv run pytest -q tests/test_injection.py
 uv run python eval/injection/evaluate.py
 ```
 
-The 34 synthetic development examples yield three misses and one false positive; results are not a live model attack-success rate. F-015 changes evidence framing/correction versions, and a new live dev quality measurement remains pending. Recovery, executed review/resume and full sanitized traces are subsequent Phase 3 chunks.
+The 34 synthetic development examples yield three misses and one false positive; results are not a live model attack-success rate. F-015 changes evidence framing/correction versions, and a new live dev quality measurement remains pending. Recovery and explicit review/resume are implemented below; full sanitized traces remain the next Phase 3 chunk.
 
 ## Phase 3 durable execution and recovery
 
@@ -161,5 +161,17 @@ there is no force option. Identical recovery requests return their saved respons
 Unknown model usage stays unknown, and saved limits cannot reset. The status view
 omits raw replies/owner tokens; canonical results and SQLite files remain private.
 Read [docs/RECOVERY.md](docs/RECOVERY.md) for migration, accounting, commands, tests
-and limitations. Actual more-evidence execution and comprehensive shared traces are
-subsequent chunks. Final offline suite: 854 passed, two existing Windows skips.
+and limitations. Explicit more-evidence execution is documented below; comprehensive shared traces
+remain the next chunk. F-016 checkpoint: 854 passed, two existing Windows skips.
+
+## Phase 3 actual review/resume
+
+A saved REQUEST_MORE_EVIDENCE review now queues one explicit bounded continuation.
+`uv run adjudicator resume resume.json --weather-mode REPLAYED` creates a linked
+child using original remaining limits and scoped saved evidence. Completed sources
+are retained; new human context is unverified and cannot change authoritative
+invoices or tool permissions. Duplicate resume returns the saved result; interrupted
+work uses recovery without replay. Child exports identify cumulative usage and
+parent lineage separately from initial benchmark runs. See
+[docs/REVIEW_RESUME.md](docs/REVIEW_RESUME.md) for request JSON, commands, privacy,
+SQLite v2 migration and limitations. Comprehensive sanitized traces follow next.

@@ -50,6 +50,13 @@ def _validate(conn, assessment) -> None:
         raise LedgerError("assessment context contains duplicate evidence IDs")
     for evidence_id in assessment.context_evidence_ids:
         _source(get_evidence(conn, evidence_id=evidence_id, **scope), packet)
+    if assessment.fact_evidence_ids or assessment.fact_context_hash is not None:
+        from adjudicator.verification.policy import fact_context_hash
+        facts = [get_evidence(conn, evidence_id=eid, **scope) for eid in assessment.fact_evidence_ids]
+        if (any(e.kind != 'HUMAN_CLARIFICATION' or not isinstance(e.payload.get('text'), str) for e in facts)
+                or fact_context_hash(facts) != assessment.fact_context_hash
+                or len(set(assessment.fact_evidence_ids)) != len(assessment.fact_evidence_ids)):
+            raise LedgerError("assessment human facts do not match the immutable scoped context")
     for citation in assessment.finding.citations:
         if citation.location_verified:
             _verified_citation(conn, citation, assessment, packet)

@@ -102,3 +102,25 @@ After pure local preparation, `investigate_case` transactionally claims the case
 A validated candidate precedes the atomic result/review/lease closure. Known failures preserve observed active time and release/fence FAILED; cancellation charges the uncertain active interval once, invalidates ownership and marks pending attempts unknown. Expiry/takeover prevents old exception cleanup or late callbacks from overwriting newer state.
 
 `recover_case` checks its canonical action replay, current scope/version/original budgets and lease expiry in one transaction; creates a new fence, retains unknown reservations/usage, charges conservative active time and preserves saved findings/evidence/checks. It rescreens security signals, adds gaps and enters the existing review gate without any model/source call. The action response commits with result/state/closure. `execution-state` omits private replies/owner; `recover` has no force option. Full behavior, migration and remaining scope: docs/RECOVERY.md. More-evidence dispatch and comprehensive exported traces remain separate work.
+
+## 17. Human-authorized child execution (F-017)
+
+`review_case` atomically saves REQUEST_MORE_EVIDENCE, remaining allowance and a QUEUED
+ContinuationRecord. `resume_case` validates approval/version/hash/allowance, claims
+one linked child, copies scoped evidence and inherited receipts, adds human context
+and historical findings, reserves a replan and saves its lease/action. Fixed enum
+checks choose only missing source queries using saved arguments; context prose cannot
+choose tools. `run_recommendation` requires active saved approval for the continuation
+view, then `validate_policy_result` reassesses semantic facts. `_review_gate` closes
+result/execution/continuation atomically. Cancellation closes the request; explicit
+recovery uses the same review gate without external replay. New prompts/exports learn
+late supported PII with the root masking key; semantic audits bind human-context IDs
+and hashes. See REVIEW_RESUME.md for CLI, migration and benchmark boundaries.
+
+
+F-017 second stress pass: `create_execution` captures `source_input_hash` from the
+validated private source row. `validate_allowance` checks it at approval/resume and
+reconciles the immutable result, model usage/reservation receipts and counters.
+Queue/resume also bind workflow mode. The new optional ExecutionRecord field keeps
+legacy reads/recovery compatible; missing original binding blocks new continuation.
+Corrupt resume receipt JSON produces a controlled conflict without dispatch.

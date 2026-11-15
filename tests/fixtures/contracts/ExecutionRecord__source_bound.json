@@ -1,0 +1,37 @@
+{
+  "version": "execution-v1",
+  "case_id": "case-durable",
+  "run_id": "run-durable",
+  "case_version": 2,
+  "invoice_version": 1,
+  "packet_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "owner": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "fence": 1,
+  "status": "ACTIVE",
+  "heartbeat_at": 1000.0,
+  "expires_at": 1030.0,
+  "budget": {
+    "version": "durable-budget-v1",
+    "limits": {
+      "max_replans": 2,
+      "max_tool_attempts": 8,
+      "max_active_seconds": 120.0,
+      "max_tokens": 36000
+    },
+    "counters": {
+      "tool_attempts": 2,
+      "model_calls": 1,
+      "tokens_used": 0,
+      "tokens_reserved": 8000,
+      "replans": 0,
+      "active_ms": 100
+    },
+    "pending_outputs": [
+      8000
+    ],
+    "unknown_usage": false,
+    "stop_reason": null
+  },
+  "validated_result": null,
+  "source_input_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

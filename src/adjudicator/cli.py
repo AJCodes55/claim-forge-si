@@ -12,7 +12,7 @@ from pathlib import Path
 from pydantic import TypeAdapter
 
 from adjudicator.contracts.enums import ProvenanceMode, WorkflowMode
-from adjudicator.contracts.schemas import ClaimInput, PolicyChunk, ReviewAction, PolicyDeclarations
+from adjudicator.contracts.schemas import ClaimInput, PolicyChunk, ReviewAction, PolicyDeclarations, ResumeRequest
 from adjudicator.ingestion.errors import IntakeError
 from adjudicator.ingestion.intake import load_case, submit_claim
 from adjudicator.llm.client import FakeModelClient, ModelReply, OpenAICompatibleClient
@@ -24,6 +24,8 @@ from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.tools.weather import fetch_wind
 from adjudicator.workflows.investigation import investigate_case, review_case
 from adjudicator.workflows.recovery import recover_case
+from adjudicator.workflows.resume import resume_case
+from adjudicator.storage.continuations import load_continuation
 from adjudicator.storage.execution import execution_status
 
 FAKE_REPLY = '{"proposed_outcome": "READY_FOR_REVIEW", "findings": [], "unresolved_issues": []}'
@@ -69,6 +71,14 @@ def main(argv: list[str] | None = None) -> int:
     x.add_argument("--run-id", required=True)
     x.add_argument("--expected-version", type=int, required=True)
     x.add_argument("--action-id", required=True)
+    x = sub.add_parser("continuation-state", help="inspect a saved human evidence request and child lineage")
+    x.add_argument("--case-id", required=True)
+    x.add_argument("--review-action-id", required=True)
+    x = sub.add_parser("resume", help="execute one saved human request within its original remaining limits")
+    x.add_argument("request", type=Path, help="ResumeRequest JSON; no budgets, coordinates or tool arguments")
+    x.add_argument("--fake-model", action="store_true")
+    x.add_argument("--weather-mode", choices=[m.value for m in ProvenanceMode], default='REPLAYED')
+    x.add_argument("--no-policy-index", action="store_true", help="saved-context-only fixture path; no fresh policy retrieval/support")
     args = p.parse_args(argv)
     s = Settings()
 
@@ -82,6 +92,19 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "export-evidence":
             with closing(connect(s.sqlite_path)) as conn:
                 out = export_evidence(conn, case_id=args.case_id, run_id=args.run_id)
+        elif args.cmd == "continuation-state":
+            with closing(connect(s.sqlite_path)) as conn:
+                saved = load_continuation(conn, case_id=args.case_id, review_action_id=args.review_action_id)
+                out = saved.model_dump(mode='json', exclude={'approved_budget', 'review_hash', 'resume_hash'})
+        elif args.cmd == "resume":
+            request = ResumeRequest.model_validate_json(args.request.read_text(encoding="utf-8"))
+            index = None if args.no_policy_index else load_policy(s.policy_manifest_path)
+            def resumed_client():
+                return (FakeModelClient([ModelReply(ok=True, model_id='fake-model', content=FAKE_REPLY,
+                        usage={'total_tokens': 0})]) if args.fake_model else _live_client(s))
+            with closing(connect(s.sqlite_path)) as conn:
+                out = resume_case(conn, request, client_factory=resumed_client, index=index,
+                                  weather_mode=ProvenanceMode(args.weather_mode)).model_dump(mode='json')
         elif args.cmd == "execution-state":
             with closing(connect(s.sqlite_path)) as conn:
                 out = execution_status(conn, case_id=args.case_id, run_id=args.run_id)
@@ -109,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
                 decl = PolicyDeclarations.model_validate_json(args.declarations.read_text()) if args.declarations else None
                 case = submit_claim(conn, s.upload_root, claim, decl)
                 def client_factory():
-                    return (FakeModelClient([ModelReply(ok=True, model_id="fake-model", content=FAKE_REPLY)])
+                    return (FakeModelClient([ModelReply(ok=True, model_id="fake-model", content=FAKE_REPLY, usage={"total_tokens": 0})])
                             if args.fake_model else _live_client(s))
                 result = investigate_case(conn, case_id=case.case_id, run_id=run_id,
                     expected_case_version=case.version, client_factory=client_factory, index=index, chunks=chunks,

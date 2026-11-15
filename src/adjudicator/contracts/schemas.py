@@ -66,6 +66,7 @@ class SharedEvidenceExport(Contract):
     evidence: list[dict[str, Any]]
     assessments: list[dict[str, Any]]
     decisions: list[dict[str, Any]] = Field(default_factory=list)
+    lineage: dict[str, Any] | None = None
     limitations: list[str] = Field(default_factory=list)
 
 
@@ -224,7 +225,7 @@ class EvidenceEntry(Contract):
     evidence_id: EvidenceId
     case_id: Id
     run_id: Id
-    kind: Literal["POLICY_EXCERPT", "DERIVED_ARITHMETIC", "WEATHER_CONTEXT", "SECURITY_SIGNAL", "DECLARATIONS"]
+    kind: Literal["POLICY_EXCERPT", "DERIVED_ARITHMETIC", "WEATHER_CONTEXT", "SECURITY_SIGNAL", "DECLARATIONS", "HUMAN_CLARIFICATION", "PRIOR_REVIEW_FINDINGS"]
     source_ref: str
     query_or_check: str
     status: ToolStatus
@@ -420,6 +421,8 @@ class FindingSupportAssessment(Contract):
     rationale: str = Field(min_length=1, max_length=1000)
     validation_errors: list[str] = Field(default_factory=list, max_length=20)
     context_evidence_ids: list[EvidenceId] = Field(default_factory=list, max_length=12)
+    fact_evidence_ids: list[EvidenceId] = Field(default_factory=list, max_length=16)
+    fact_context_hash: Sha256 | None = None
     limitations: list[str] = Field(default_factory=list)
     counters: BudgetCounters = Field(default_factory=BudgetCounters)
     model_id: str | None = None
@@ -469,9 +472,14 @@ class ReviewAction(Contract):
     reason: str | None = Field(default=None, max_length=1000)
     followup_question: str | None = Field(default=None, max_length=500)
     submitted_at: AwareDatetime
+    followup_checks: list[CheckName] | None = Field(default=None, max_length=6)
 
     @model_validator(mode="after")
     def _decision_fields(self):
+        if self.followup_checks is not None and len(set(self.followup_checks)) != len(self.followup_checks):
+            raise ValueError("follow-up checks must be distinct")
+        if self.decision != ReviewDecision.REQUEST_MORE_EVIDENCE and self.followup_checks is not None:
+            raise ValueError("only a more-evidence request may select follow-up checks")
         if self.decision == ReviewDecision.OVERRIDE_OUTCOME and (
             self.final_outcome is None or not self.reason or len(self.reason.strip()) < 5
         ):
@@ -580,6 +588,7 @@ class ExecutionRecord(Contract):
     expires_at: float = Field(ge=0, allow_inf_nan=False)
     budget: DurableBudgetState
     validated_result: InvestigationResult | None = None
+    source_input_hash: Sha256 | None = None
 
     @model_validator(mode="after")
     def _execution_bindings(self):
@@ -608,6 +617,7 @@ class ExecutionCall(Contract):
     response: dict[str, Any] | None = Field(default=None, repr=False)
     evidence_ids: list[EvidenceId] = Field(default_factory=list, max_length=12)
     tool_attempt_id: Id | None = None
+    origin_run_id: Id | None = None
     completed_at: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
 
@@ -621,4 +631,50 @@ class ExecutionCall(Contract):
             raise ValueError("call deadline precedes its reservation")
         if (self.status == "PENDING") != (self.completed_at is None):
             raise ValueError("call completion timestamp does not match status")
+        return self
+
+
+class ResumeRequest(Contract):
+    action_id: Id
+    case_id: Id
+    parent_run_id: Id
+    review_action_id: str = Field(min_length=8, max_length=64)
+    expected_case_version: int = Field(ge=1, strict=True)
+    additional_context: str | None = Field(default=None, min_length=1, max_length=2000)
+
+    @model_validator(mode="after")
+    def _resume_input(self):
+        if self.action_id == self.review_action_id:
+            raise ValueError("resume and review action IDs must differ")
+        if self.additional_context is not None and not self.additional_context.strip():
+            raise ValueError("additional context must be nonblank")
+        return self
+
+
+class ContinuationRecord(Contract):
+    version: Literal["human-continuation-v1"] = "human-continuation-v1"
+    case_id: Id
+    parent_run_id: Id
+    child_run_id: Id
+    review_action_id: str = Field(min_length=8, max_length=64)
+    approved_case_version: int = Field(ge=1)
+    invoice_version: int = Field(ge=1)
+    packet_hash: Sha256
+    review_hash: Sha256
+    selected_checks: list[CheckName] = Field(max_length=6)
+    approved_budget: DurableBudgetState
+    status: Literal["QUEUED", "RUNNING", "DONE", "CANCELLED"]
+    resume_action_id: Id | None = None
+    resume_hash: Sha256 | None = None
+
+    @model_validator(mode="after")
+    def _continuation_binding(self):
+        if self.parent_run_id == self.child_run_id or len(set(self.selected_checks)) != len(self.selected_checks):
+            raise ValueError("invalid continuation lineage/checks")
+        if (self.resume_action_id is None) != (self.resume_hash is None):
+            raise ValueError("resume identity must be complete")
+        if self.status == "QUEUED" and (self.resume_action_id is not None or self.resume_hash is not None):
+            raise ValueError("queued request cannot have a resume identity")
+        if self.status in {"RUNNING", "DONE"} and (self.resume_action_id is None or self.resume_hash is None):
+            raise ValueError("claimed continuation needs its full resume identity")
         return self

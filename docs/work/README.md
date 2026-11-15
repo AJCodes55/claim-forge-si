@@ -26,7 +26,9 @@ Each file traces one piece of work start to finish so anyone (human or AI) can p
 
 | [F-015](F-015-injection-defenses.md) | Phase 3 injection boundaries and independent permission checks | MERGED in PR #6 |
 
-| [F-016](F-016-durable-recovery.md) | Durable budgets, fences and interruption recovery | DONE; CHECKPOINT PUSH APPROVED |
+| [F-016](F-016-durable-recovery.md) | Durable budgets, fences and interruption recovery | MERGED in PR #7 |
+
+| [F-017](F-017-review-resume.md) | Human-authorized bounded review/resume | DONE; VERIFIED CHECKPOINT PUSH AUTHORIZED |
 
 ## Template
 

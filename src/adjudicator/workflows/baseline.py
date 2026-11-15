@@ -17,7 +17,7 @@ from adjudicator.contracts.schemas import (
 )
 from adjudicator.llm.client import MAX_MODEL_TEXT_CHARS, ModelClient
 from adjudicator.tools.arithmetic import check_invoice
-from adjudicator.security.evidence import MASKING_VERSION, EvidenceMasker, make_masking_metadata, masker_for_packet
+from adjudicator.security.evidence import MASKING_VERSION, EvidenceMasker, make_masking_metadata, masker_for_packet, masker_for_view
 from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 from adjudicator.security.injection import evidence_message, packet_signals
 
@@ -266,7 +266,7 @@ def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: 
                        workflow_mode: WorkflowMode, evidence: list[EvidenceEntry],
                        questions: list[PolicyQuestionResult] | None = None,
                        max_active_seconds: int = 120, max_tokens: int = 36000,
-                       budget: RunBudget | None = None) -> InvestigationResult:
+                       budget: RunBudget | None = None, human_continuation: bool = False) -> InvestigationResult:
     """Common masked recommendation over trusted scoped evidence; source packet remains the lineage seal."""
     # The verifier depends on these seal helpers; import classification after module initialization.
     from adjudicator.verification.policy import is_policy_finding
@@ -274,7 +274,17 @@ def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: 
     verify_seal(packet)
     masker = masker_for_packet(packet, extra_identifiers={"CLAIM_ID": [case_id]})
     workflow_mode = WorkflowMode(workflow_mode)
-    if workflow_mode == WorkflowMode.ONE_PASS_BASELINE:
+    if human_continuation:
+        from adjudicator.storage.execution import current_session, assert_execution_write
+        from adjudicator.storage.continuations import continuation_for_run
+        session = current_session()
+        if session is None or (session.case_id, session.run_id) != (case_id, run_id):
+            raise ValueError("human continuation needs owned execution and saved approval")
+        approved = continuation_for_run(session.conn, case_id, run_id)
+        if approved is None or approved.status != 'RUNNING':
+            raise ValueError("human continuation has no active approved request")
+        assert_execution_write(session.conn, case_id, run_id)
+    if workflow_mode == WorkflowMode.ONE_PASS_BASELINE and not human_continuation:
         if evidence != packet.evidence or questions is not None:
             raise ValueError("baseline must use its sealed initial evidence and questions")
     elif any((entry.case_id, entry.run_id) != (case_id, run_id) for entry in evidence):
@@ -296,13 +306,17 @@ def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: 
     # References must remain usable in the model proposal contract; ambiguous privacy collisions fail closed.
     if any(masker.mask_text(eid) != eid for eid in ids):
         raise ValueError("Evidence masking identifiers conflict with evidence references")
-    user = evidence_message(masker.project({
+    view = {
         "masking_version": MASKING_VERSION,
         "claim": packet.claim_view,
         "evidence": [{"evidence_id": e.evidence_id, "kind": e.kind, "payload": _model_payload(e)} for e in evidence],
         "policy_retrieval_gaps": [{"check": q.check_name, "query": q.query, "gap": q.gap}
                                   for q in questions if q.gap],
-    }))
+    }
+    masker = masker_for_view(packet, view, extra_identifiers={"CLAIM_ID": [case_id]})
+    if any(masker.mask_text(eid) != eid for eid in ids):
+        raise ValueError("Late evidence identifiers conflict with evidence references")
+    user = evidence_message(masker.project(view))
     if budget is None:
         budget = RunBudget(max_active_seconds=max_active_seconds, max_tokens=max_tokens,
             counters=BudgetCounters(tool_attempts=len(packet.tool_attempts), tokens_used=0))
