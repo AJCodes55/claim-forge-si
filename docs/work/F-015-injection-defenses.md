@@ -1,6 +1,6 @@
 # F-015: Prompt-injection boundaries and permission tests
 
-Status: DONE; CHECKPOINT COMMIT/PUSH APPROVED 2026-11-15; PR MERGE PENDING
+Status: MERGED in PR #6 (`8f0b5d7`); prior local/push notes below are historical
 Started: 2026-11-15 · Rollback point: `d363258` (merged PR #5)
 Branch: `feature/phase3-injection-defenses`
 Plan reference: PLAN 3C–3E; SRS SEC02–SEC04

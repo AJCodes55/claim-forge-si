@@ -66,18 +66,23 @@ def _weather(conn, claim, mode, scope, budget):
         timeout = min(5.0, budget.remaining_seconds())
         if timeout <= 0:
             budget.check_time()
+        call_id = budget.start_tool('weather', timeout, [claim.location.latitude, claim.location.longitude,
+            claim.incident_time.isoformat(), claim.incident_timezone, mode.value])
         tool = fetch_wind(claim.location.latitude, claim.location.longitude, claim.incident_time,
                           claim.incident_timezone, mode=mode, timeout_s=timeout)
-        budget.checkpoint()  # a cancelled run must not record a late response
-        entry = record_tool_result(conn, tool, query_or_check='core incident wind context', **scope)
-        usable = tool.status == ToolStatus.OK and bool(tool.data)
-        status = 'SATISFIED' if usable else ('UNRESOLVED' if tool.status == ToolStatus.NO_DATA else 'FAILED')
-        current = get_check(conn, name='WEATHER', **scope)
-        # A later successful attempt supersedes this revision without deleting the failed evidence.
-        record_check(conn, RequiredCheck(name='WEATHER', status=status, evidence_ids=[entry.evidence_id],
-            note='Regional wind context available; it does not establish property-level damage.' if usable else
-                 'Weather context is unavailable; no inference of fraud or absence of damage is justified.'),
-            attempt_id=tool.attempt_id, expected_revision=current.revision, **scope)
+        with budget.tool_completion(call_id) as receipt:
+            budget.checkpoint()  # a cancelled run must not record a late response
+            entry = record_tool_result(conn, tool, query_or_check='core incident wind context', **scope)
+            usable = tool.status == ToolStatus.OK and bool(tool.data)
+            status = 'SATISFIED' if usable else ('UNRESOLVED' if tool.status == ToolStatus.NO_DATA else 'FAILED')
+            current = get_check(conn, name='WEATHER', **scope)
+            # A later successful attempt supersedes this revision without deleting the failed evidence.
+            record_check(conn, RequiredCheck(name='WEATHER', status=status, evidence_ids=[entry.evidence_id],
+                note='Regional wind context available; it does not establish property-level damage.' if usable else
+                     'Weather context is unavailable; no inference of fraud or absence of damage is justified.'),
+                attempt_id=tool.attempt_id, expected_revision=current.revision, **scope)
+            if receipt is not None:
+                receipt.update(tool_attempt_id=tool.attempt_id, evidence_ids=[entry.evidence_id])
         # FR12: at most one retry, only for transient failures and only if the shared budget still allows it.
         if attempt == 2 or tool.status not in (ToolStatus.TIMEOUT, ToolStatus.ERROR) or not budget.can_reserve_tool():
             break
@@ -94,46 +99,51 @@ def _decision(conn, scope, action, gap, check_name=None, evidence_ids=()):
 
 def _policy_followup(conn, packet, index, name, scope, budget):
     budget.reserve_tool()
-    retrieval = retrieve_questions(index, policy_id=packet.policy_id, policy_version=packet.policy_version,
-        sanitized_claim={'narrative': packet.claim_view.get('narrative', '')}, check_names=(name,))
-    entries = list_evidence(conn, **scope)
-    by_chunk = {e.payload['chunk_id']: e for e in entries if e.kind == 'POLICY_EXCERPT'}
-    total = sum(len(e.payload['text']) for e in by_chunk.values())
-    accepted = {}
-    for chunk in retrieval.chunks:
-        if chunk.chunk_id in by_chunk:
-            entry = by_chunk[chunk.chunk_id]
-            if any(entry.payload.get(k) != v for k,v in dict(chunk_id=chunk.chunk_id, page_number=chunk.page_number,
-                                                           section=chunk.section, text=chunk.text).items()):
-                raise ValueError('follow-up chunk conflicts with saved source evidence')
-        else:
-            if (len(by_chunk) >= MAX_TOTAL_CHUNKS or total + len(chunk.text) > MAX_TOTAL_CHARS
-                    or len(chunk.text) > MAX_CHUNK_CHARS):
-                continue
-            eid = 'ev_followpol_' + hashlib.sha256(chunk.chunk_id.encode()).hexdigest()[:20]
-            entry = EvidenceEntry(**scope, evidence_id=eid, kind='POLICY_EXCERPT', status='OK',
-                provenance_mode='LIVE', source_ref=f'{chunk.policy_id}@{chunk.policy_version}#p{chunk.page_number}',
-                query_or_check=f'targeted {name}', created_at=utcnow(), payload={
-                    'chunk_id':chunk.chunk_id, 'page_number':chunk.page_number, 'section':chunk.section,
-                    'text':chunk.text, 'provenance':{k:v for k,v in index.provenance.items() if k not in {'masking','selections'}}},
-                limitations=['Retrieved context does not establish semantic support.'])
-            append_evidence(conn, entry)
-            by_chunk[chunk.chunk_id] = entry
-            total += len(chunk.text)
-        accepted[chunk.chunk_id] = chunk
-    questions = []
-    for q in retrieval.questions:
-        excerpts = [c for c in q.excerpts if c.chunk_id in accepted]
-        omitted = len(excerpts) != len(q.excerpts)
-        questions.append(PolicyQuestionResult(check_name=q.check_name, query=q.query,
-            chunk_ids=[c.chunk_id for c in excerpts], excerpts=excerpts,
-            gap='Cumulative excerpt allowance omitted context; question remains unresolved' if omitted else q.gap))
-    current = get_check(conn, name=name, **scope)
-    ids = list(dict.fromkeys(by_chunk[c.chunk_id].evidence_id for q in questions for c in q.excerpts))
-    gaps = [q.gap for q in questions if q.gap]
-    record_check(conn, RequiredCheck(name=name, status='UNRESOLVED', evidence_ids=ids,
-        note='; '.join(gaps) or 'Targeted policy context retrieved; semantic support verification remains pending.'),
-        questions=questions, attempt_id='att-followup-' + name.lower(), expected_revision=current.revision, **scope)
+    call_id = budget.start_tool('policy_retrieval', budget.remaining_seconds(),
+        [packet.policy_id, packet.policy_version, name])
+    with budget.tool_completion(call_id) as receipt:
+        retrieval = retrieve_questions(index, policy_id=packet.policy_id, policy_version=packet.policy_version,
+            sanitized_claim={'narrative': packet.claim_view.get('narrative', '')}, check_names=(name,))
+        entries = list_evidence(conn, **scope)
+        by_chunk = {e.payload['chunk_id']: e for e in entries if e.kind == 'POLICY_EXCERPT'}
+        total = sum(len(e.payload['text']) for e in by_chunk.values())
+        accepted = {}
+        for chunk in retrieval.chunks:
+            if chunk.chunk_id in by_chunk:
+                entry = by_chunk[chunk.chunk_id]
+                if any(entry.payload.get(k) != v for k,v in dict(chunk_id=chunk.chunk_id, page_number=chunk.page_number,
+                                                               section=chunk.section, text=chunk.text).items()):
+                    raise ValueError('follow-up chunk conflicts with saved source evidence')
+            else:
+                if (len(by_chunk) >= MAX_TOTAL_CHUNKS or total + len(chunk.text) > MAX_TOTAL_CHARS
+                        or len(chunk.text) > MAX_CHUNK_CHARS):
+                    continue
+                eid = 'ev_followpol_' + hashlib.sha256(chunk.chunk_id.encode()).hexdigest()[:20]
+                entry = EvidenceEntry(**scope, evidence_id=eid, kind='POLICY_EXCERPT', status='OK',
+                    provenance_mode='LIVE', source_ref=f'{chunk.policy_id}@{chunk.policy_version}#p{chunk.page_number}',
+                    query_or_check=f'targeted {name}', created_at=utcnow(), payload={
+                        'chunk_id':chunk.chunk_id, 'page_number':chunk.page_number, 'section':chunk.section,
+                        'text':chunk.text, 'provenance':{k:v for k,v in index.provenance.items() if k not in {'masking','selections'}}},
+                    limitations=['Retrieved context does not establish semantic support.'])
+                append_evidence(conn, entry)
+                by_chunk[chunk.chunk_id] = entry
+                total += len(chunk.text)
+            accepted[chunk.chunk_id] = chunk
+        questions = []
+        for q in retrieval.questions:
+            excerpts = [c for c in q.excerpts if c.chunk_id in accepted]
+            omitted = len(excerpts) != len(q.excerpts)
+            questions.append(PolicyQuestionResult(check_name=q.check_name, query=q.query,
+                chunk_ids=[c.chunk_id for c in excerpts], excerpts=excerpts,
+                gap='Cumulative excerpt allowance omitted context; question remains unresolved' if omitted else q.gap))
+        current = get_check(conn, name=name, **scope)
+        ids = list(dict.fromkeys(by_chunk[c.chunk_id].evidence_id for q in questions for c in q.excerpts))
+        gaps = [q.gap for q in questions if q.gap]
+        record_check(conn, RequiredCheck(name=name, status='UNRESOLVED', evidence_ids=ids,
+            note='; '.join(gaps) or 'Targeted policy context retrieved; semantic support verification remains pending.'),
+            questions=questions, attempt_id='att-followup-' + name.lower(), expected_revision=current.revision, **scope)
+        if receipt is not None:
+            receipt.update(tool_attempt_id='att-followup-' + name.lower(), evidence_ids=ids)
 
 
 def _dynamic(conn, packet, index, weather_entry, weather_usable, scope, budget):

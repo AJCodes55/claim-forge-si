@@ -132,3 +132,11 @@ two privilege skips. The 300 correlated mutation examples retain 66 encoded miss
 permission controls are evaluated separately with detection disabled. These local
 results do not validate live model semantic robustness or provide a PDF/process
 sandbox. See docs/INJECTION_DEFENSES.md and the F-015 work record.
+
+## Durable execution foundation (F-016, local verified checkpoint)
+
+New `storage/execution.py` provides versioned private execution/call/event tables, ownership context and guarded reads; `workflows/durable.py` adds persisted budget/call boundaries and leases; `workflows/recovery.py` supplies explicit idempotent expired/failed recovery. SQLite migrates legacy v0 to additive v1 under FULL/WAL transactions; public storage composition uses savepoints. Four contract fixtures document independent execution-state versions. Current case/run/invoice/packet binding, owner/fence and lease expiry are checked inside every managed write; model/tool reservations precede I/O and completion receipts link exact attempts/evidence.
+
+Recovery preserves original limits, known usage and conservative unknown reservations/time, then returns to saved human review without repeating work. A validated candidate survives a crash before the final review commit; completed private model replies/audits remain available even before candidate creation. Binding does not advance heartbeat without charging time; failure and cancellation account their last active interval. No automatic same-step replay or controlled human continuation is claimed. Legacy runs without original budget records stay readable but cannot invent recovery allowances. Source/cache I/O and pure preparation have the explicit boundaries in docs/RECOVERY.md.
+
+Final offline check: 854 passed, two Windows privilege skips, no warnings; 59 recovery probes include real process exits, repeated races, corruption, every-writer stale callbacks and accounting seams. Signed Python 3.13.7 used the same exact lockfile versions after Windows blocked the original unsigned launcher; no policy/dependency changes. Native macOS/live endpoint quality remain pending. The broader exportable tracing and executed more-evidence workflow follow next.

@@ -94,3 +94,11 @@ redirects. `screen` inspects both individual leaves and bounded ordered values;
 PDF extraction additionally screens combined page context. Source key strings are
 checked independently and cannot enter aggregate context or diagnostic paths.
 See the separate 300-mutation report; encoded detection misses remain limitations.
+
+## 17. Durable execution and explicit interruption recovery (F-016)
+
+After pure local preparation, `investigate_case` transactionally claims the case, creates its sealed evidence/checks and stores the initial execution record/preparation receipts. It enters an `ExecutionSession` context and swaps to `DurableRunBudget`, preserving the original monotonic preparation clock. Every budget publication writes limits/counters/pending allowances plus a heartbeat; reservations insert PENDING calls before I/O. `BudgetedClient` binds the request hash/deadline, dispatches outside SQLite and atomically settles usage/private reply/receipt. The weather adapter returns outside a transaction; `tool_completion` then fences and commits its evidence/check/attempt links/counters/receipt together. Policy follow-up uses the same completion boundary for local reads. Managed storage writers check the worker context/fence/version; legacy fixture-only runs have no such record.
+
+A validated candidate precedes the atomic result/review/lease closure. Known failures preserve observed active time and release/fence FAILED; cancellation charges the uncertain active interval once, invalidates ownership and marks pending attempts unknown. Expiry/takeover prevents old exception cleanup or late callbacks from overwriting newer state.
+
+`recover_case` checks its canonical action replay, current scope/version/original budgets and lease expiry in one transaction; creates a new fence, retains unknown reservations/usage, charges conservative active time and preserves saved findings/evidence/checks. It rescreens security signals, adds gaps and enters the existing review gate without any model/source call. The action response commits with result/state/closure. `execution-state` omits private replies/owner; `recover` has no force option. Full behavior, migration and remaining scope: docs/RECOVERY.md. More-evidence dispatch and comprehensive exported traces remain separate work.

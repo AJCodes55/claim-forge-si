@@ -85,5 +85,6 @@ def test_challenge_denominators_include_every_case_regardless_of_detection_quali
 def test_location_context_does_not_learn_short_integer_as_a_global_identifier():
     from adjudicator.security.evidence import EvidenceMasker,make_masking_metadata
     m=EvidenceMasker(make_masking_metadata(texts=['latitude: 32.']))
-    assert '32' not in m.mask_text('latitude: 32.')
+    import re
+    assert re.fullmatch(r'latitude: \[LOCATION_[a-f0-9]{12}\]\.', m.mask_text('latitude: 32.'))
     assert m.mask_text('Replace 32 shingles for $32.00.')=='Replace 32 shingles for $32.00.'

@@ -1,6 +1,7 @@
 """Run-scoped check history; latest revisions supersede attempts without deleting evidence."""
 import json
 import sqlite3
+from adjudicator.storage.execution import assert_execution_write
 from typing import get_args
 
 from pydantic import TypeAdapter
@@ -100,6 +101,7 @@ def _validate_questions(conn, check, questions, entries, case_id, run_id):
 
 
 def _insert(conn, record):
+    assert_execution_write(conn, record.case_id, record.run_id)
     conn.execute('INSERT INTO required_checks VALUES (?,?,?,?,?,?)',
                  (record.case_id, record.run_id, record.check.name, record.revision, record.attempt_id,
                   json.dumps(record.model_dump(mode='json'), sort_keys=True, separators=(',', ':'))))

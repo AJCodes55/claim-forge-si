@@ -1,6 +1,7 @@
 """Append-only case/run-scoped records of trusted follow-up choices."""
 import json
 import sqlite3
+from adjudicator.storage.execution import assert_execution_write
 
 from adjudicator.contracts.schemas import WorkflowDecision
 from adjudicator.storage.db import transaction
@@ -22,6 +23,7 @@ def append_decision(conn: sqlite3.Connection, decision: WorkflowDecision) -> Wor
     """Persist application-selected action/summary, with immutable same-payload replay."""
     decision = WorkflowDecision.model_validate(decision.model_dump())
     with transaction(conn):
+        assert_execution_write(conn, decision.case_id, decision.run_id)
         load_packet(conn, case_id=decision.case_id, run_id=decision.run_id)
         _validate_scope(conn, decision, decision.case_id, decision.run_id, decision.decision_id)
         prior = conn.execute('SELECT decision_json FROM workflow_decisions '

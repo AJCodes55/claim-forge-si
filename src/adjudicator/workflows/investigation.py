@@ -1,5 +1,6 @@
 """Confirmed intake to persisted recommendation and an explicit human review gate."""
 import hashlib
+import math
 import sqlite3
 import time
 from collections.abc import Callable
@@ -19,10 +20,13 @@ from adjudicator.storage.ledger import _save_result, create_run, list_evidence, 
 from adjudicator.verification.service import validate_policy_result
 from adjudicator.workflows.baseline import build_packet, partial_result, run_mode
 from adjudicator.workflows.budget import BudgetExceeded, RunBudget
+from adjudicator.workflows.durable import DurableRunBudget, create_execution
+from adjudicator.storage.execution import assert_execution_write, current_session, execution_context, load_execution
 from adjudicator.workflows.states import transition
 
 
 def _owned(conn, started: CaseState) -> CaseState:
+    assert_execution_write(conn, started.case_id, started.run_id)
     current = load_case(conn, started.case_id)
     if (current.version, current.run_id, current.execution_state, current.confirmed_invoice_version) != (
             started.version, started.run_id, ExecutionState.INVESTIGATING, started.confirmed_invoice_version):
@@ -58,28 +62,43 @@ def _review_gate(conn, started, result):
         _save_result(conn, result)
         checks = [r.check for r in list_checks(conn, case_id=case.case_id, run_id=case.run_id)]
         evidence_ids = [e.evidence_id for e in list_evidence(conn, case_id=case.case_id, run_id=case.run_id)]
-        _save_state(conn, transition(case, ExecutionState.AWAITING_REVIEW, version=case.version + 1,
+        reviewed = _save_state(conn, transition(case, ExecutionState.AWAITING_REVIEW, version=case.version + 1,
             triage_outcome=result.triage_outcome, required_checks=checks, evidence_ids=evidence_ids,
             counters=result.counters, stop_reason=result.stop_reason,
             plan=[f"{d.action}: {d.gap}" for d in list_decisions(conn, case_id=case.case_id, run_id=case.run_id)],
             updated_at=utcnow()), case.version)
+        if current_session() is not None:
+            current_session().close('REVIEW', reviewed, result.counters)
 
 
-def _fail_owned(conn, started):
+def _fail_owned(conn, started, budget=None):
     # A concurrent cancellation/amendment wins; exception cleanup must never resurrect its old run.
     with transaction(conn):
         current = load_case(conn, started.case_id)
         if (current.version, current.run_id, current.execution_state) == (
                 started.version, started.run_id, ExecutionState.INVESTIGATING):
-            _save_state(conn, transition(current, ExecutionState.FAILED, version=current.version + 1,
-                                        triage_outcome=None, updated_at=utcnow()), current.version)
+            try:
+                assert_execution_write(conn, started.case_id, started.run_id)
+            except Conflict:
+                return  # expiry/takeover must not let exception cleanup fence a newer worker
+            # Preserve durable token/call accounting if a failed settlement
+            # rolled back, but include all process-observed active time before
+            # releasing the lease (factory/cleanup work may lack checkpoints).
+            counters = current.counters
+            if budget is not None:
+                counters = counters.model_copy(update={'active_ms': max(counters.active_ms, budget.snapshot().active_ms)})
+            failed = _save_state(conn, transition(current, ExecutionState.FAILED, version=current.version + 1,
+                                        counters=counters, triage_outcome=None, updated_at=utcnow()), current.version)
+            if current_session() is not None:
+                current_session().close('FAILED', failed, failed.counters)
 
 
 def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, expected_case_version: int,
                      client_factory: Callable[[], ModelClient], index: PolicyIndex | None = None,
                      chunks: list[PolicyChunk] | None = None, max_active_seconds: int = 120,
                      max_tokens: int = 36000, max_replans: int = 2, max_tool_attempts: int = 8, workflow_mode: WorkflowMode = WorkflowMode.ONE_PASS_BASELINE,
-                     weather_mode: ProvenanceMode = ProvenanceMode.REPLAYED) -> InvestigationResult:
+                     weather_mode: ProvenanceMode = ProvenanceMode.REPLAYED,
+                     lease_clock=None, lease_seconds: float = 30) -> InvestigationResult:
     """Run one explicit investigation mode; completed recommendations always wait for human review."""
     workflow_mode, weather_mode = WorkflowMode(workflow_mode), ProvenanceMode(weather_mode)
     case = load_case(conn, case_id)
@@ -116,35 +135,45 @@ def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, exp
         started = _save_state(conn, transition(case, ExecutionState.INVESTIGATING, version=case.version + 1,
             run_id=run_id, workflow_mode=workflow_mode, triage_outcome=None,
             stop_reason=None, counters=budget.snapshot(), updated_at=utcnow()), case.version)
-    try:
         create_run(conn, packet, case_id=case_id, run_id=run_id, workflow_mode=workflow_mode)
         initialize_checks(conn, case_id=case_id, run_id=run_id)
-        result = None
+        session = create_execution(conn, started, packet, budget, clock=lease_clock, lease_seconds=lease_seconds)
+    record = load_execution(conn, case_id=case_id, run_id=run_id)
+    durable = DurableRunBudget(session, record.budget, clock=time.monotonic)
+    # Preserve the original preparation clock without rounding away time during
+    # the handoff from the in-memory preparation batch to durable execution.
+    durable._started, durable._initial_ms = budget._started, budget._initial_ms
+    budget = durable
+    with execution_context(session):
         try:
-            budget.check_time()
-            client = client_factory()
-            result = run_mode(workflow_mode, packet, client, case_id=case_id, run_id=run_id,
-                conn=conn, claim=claim, index=index, weather_mode=weather_mode, budget=budget,
-                max_replans=max_replans, max_tool_attempts=max_tool_attempts,
-                max_active_seconds=max_active_seconds, max_tokens=max_tokens)
-            _owned(conn, started)
-            if (result.case_id, result.run_id) != (case_id, run_id):
-                raise Conflict('recommendation does not match the active case/run')
-            result = result.model_copy(update={'case_version': started.version})
-            # Option A (D-038): fixed/dynamic run the citation checker on the shared budget; baseline stays one call.
-            semantic = client if workflow_mode != WorkflowMode.ONE_PASS_BASELINE else None
-            result, _ = validate_policy_result(conn, result, index, client=semantic, budget=budget,
-                remaining_tokens=max_tokens, deadline_s=max_active_seconds)
-            budget.check_time()
-        except BudgetExceeded:
-            result = partial_result(packet, case_id=case_id, run_id=run_id, workflow_mode=workflow_mode,
-                                    budget=budget, weather=result.weather if result is not None else None)
-        result = result.model_copy(update={'case_version': started.version, 'counters': budget.snapshot()})
-        _review_gate(conn, started, result)
-        return result
-    except Exception:
-        _fail_owned(conn, started)
-        raise
+            result = None
+            try:
+                budget.check_time()
+                client = client_factory()
+                result = run_mode(workflow_mode, packet, client, case_id=case_id, run_id=run_id,
+                    conn=conn, claim=claim, index=index, weather_mode=weather_mode, budget=budget,
+                    max_replans=max_replans, max_tool_attempts=max_tool_attempts,
+                    max_active_seconds=max_active_seconds, max_tokens=max_tokens)
+                _owned(conn, started)
+                if (result.case_id, result.run_id) != (case_id, run_id):
+                    raise Conflict('recommendation does not match the active case/run')
+                result = result.model_copy(update={'case_version': started.version})
+                # Option A (D-038): fixed/dynamic run the citation checker on the shared budget; baseline stays one call.
+                semantic = client if workflow_mode != WorkflowMode.ONE_PASS_BASELINE else None
+                result, _ = validate_policy_result(conn, result, index, client=semantic, budget=budget,
+                    remaining_tokens=max_tokens, deadline_s=max_active_seconds)
+                budget.check_time()
+            except BudgetExceeded:
+                result = partial_result(packet, case_id=case_id, run_id=run_id, workflow_mode=workflow_mode,
+                                        budget=budget, weather=result.weather if result is not None else None)
+            session.finalize_undispatched(budget)
+            result = result.model_copy(update={'case_version': started.version, 'counters': budget.snapshot()})
+            result = session.save_candidate(result, budget)
+            _review_gate(conn, started, result)
+            return result
+        except Exception:
+            _fail_owned(conn, started, budget)
+            raise
 
 
 def cancel_case(conn: sqlite3.Connection, *, case_id: str, expected_case_version: int) -> CaseState:
@@ -156,8 +185,34 @@ def cancel_case(conn: sqlite3.Connection, *, case_id: str, expected_case_version
             return case  # repeat cancel is a no-op
         if case.version != expected_case_version:
             raise Conflict('stale case version')
-        return _save_state(conn, transition(case, ExecutionState.CANCELLED, version=case.version + 1,
+        cancelled = _save_state(conn, transition(case, ExecutionState.CANCELLED, version=case.version + 1,
             stop_reason=StopReason.USER_CANCELLED, updated_at=utcnow()), case.version)
+        if case.run_id is not None:
+            from adjudicator.storage.execution import event, list_calls, now, write_call, write_record
+            if conn.execute('SELECT 1 FROM run_execution WHERE case_id=? AND run_id=?',
+                            (case.case_id, case.run_id)).fetchone():
+                record = load_execution(conn, case_id=case.case_id, run_id=case.run_id)
+                at = now()
+                pending = [c for c in list_calls(conn, case_id=case.case_id, run_id=case.run_id) if c.status == 'PENDING']
+                unknown = record.budget.unknown_usage or any(c.kind == 'MODEL' for c in pending)
+                # Charge uncertain active work once, up to cancellation/lease
+                # expiry. Closed review time is zero because expiry=heartbeat.
+                # A backwards clock conservatively charges the old lease window.
+                until = record.expires_at if at < record.heartbeat_at else min(at, record.expires_at)
+                extra_ms = math.ceil(max(0, until - record.heartbeat_at) * 1000)
+                counters = record.budget.counters.model_copy(update={'tokens_used': None if unknown
+                    else record.budget.counters.tokens_used,
+                    'active_ms': record.budget.counters.active_ms + extra_ms})
+                state = record.budget.model_copy(update={'counters': counters, 'unknown_usage': unknown,
+                                                        'stop_reason': StopReason.USER_CANCELLED})
+                record = record.model_copy(update={'status': 'CANCELLED', 'fence': record.fence + 1,
+                    'case_version': cancelled.version, 'heartbeat_at': at, 'expires_at': at, 'budget': state})
+                write_record(conn, record)
+                for call in pending:
+                    write_call(conn, call.model_copy(update={'status': 'INTERRUPTED_UNKNOWN', 'completed_at': at}))
+                cancelled = _save_state(conn, cancelled.model_copy(update={'counters': counters}), cancelled.version)
+                event(conn, record, 'CANCELLED', at)
+        return cancelled
 
 
 def review_case(conn: sqlite3.Connection, action: ReviewAction) -> CaseState:

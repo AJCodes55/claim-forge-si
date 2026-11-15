@@ -1,6 +1,7 @@
 """Immutable semantic-assessment audits, separate from factual source evidence."""
 import json
 import sqlite3
+from adjudicator.storage.execution import assert_execution_write
 
 from adjudicator.contracts.schemas import FindingSupportAssessment, InvestigationResult
 from adjudicator.storage.db import transaction
@@ -59,6 +60,7 @@ def _validate(conn, assessment) -> None:
 def save_assessment(conn: sqlite3.Connection, assessment: FindingSupportAssessment) -> FindingSupportAssessment:
     assessment = FindingSupportAssessment.model_validate(assessment.model_dump())
     with transaction(conn):
+        assert_execution_write(conn, assessment.case_id, assessment.run_id)
         _validate(conn, assessment)
         prior = conn.execute("SELECT assessment_json FROM finding_assessments WHERE case_id=? AND run_id=? AND verification_id=?",
                              (assessment.case_id, assessment.run_id, assessment.verification_id)).fetchone()

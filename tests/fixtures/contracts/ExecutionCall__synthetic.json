@@ -1,0 +1,16 @@
+{
+  "version": "execution-call-v1",
+  "case_id": "case-durable",
+  "run_id": "run-durable",
+  "call_id": "call-model-001",
+  "fence": 1,
+  "kind": "MODEL",
+  "operation": "model_completion",
+  "status": "PENDING",
+  "started_at": 1000.0,
+  "deadline_at": 1020.0,
+  "reserved_output": 8000,
+  "request_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "response": null,
+  "completed_at": null
+}

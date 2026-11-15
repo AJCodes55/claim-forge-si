@@ -34,7 +34,10 @@ def load_case(conn: sqlite3.Connection, case_id: str) -> CaseState:
     row = conn.execute("SELECT state_json FROM cases WHERE case_id = ?", (case_id,)).fetchone()
     if row is None:
         raise NotFound("case not found")
-    return CaseState.model_validate_json(row[0])
+    try:
+        return CaseState.model_validate_json(row[0])
+    except ValueError:
+        raise Conflict("saved case state is incompatible or corrupt; manual recovery required") from None
 
 
 def load_draft(conn: sqlite3.Connection, case_id: str, draft_version: int) -> InvoiceDraft:

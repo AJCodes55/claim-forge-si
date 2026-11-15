@@ -373,6 +373,8 @@ A review request includes case ID, run ID, current version, reviewer identifier,
 
 ### 3H Resume without silently repeating work
 
+Durable foundation implemented locally 2026-11-15 (F-016): original limits/counters, pending calls, fenced leases, atomic completion/review and explicit interruption recovery to review without I/O. Second stress pass: 854 passed, two Windows privilege skips; checkpoint commit/push approved 2026-11-15, PR merge remains manual. This does not mark controlled more-evidence execution or comprehensive tracing complete. See `docs/RECOVERY.md`.
+
 After restart, restore completed evidence and remaining limits. Give tool attempts unique IDs and record pending/completed status. Persist a budget reservation, request start and pending attempt before I/O; commit usage, evidence, state and trace together after completion. Interruptions retain conservative reservations. Use a run lease with heartbeat and fencing token; late results cannot mutate a cancelled or superseded run. Release leases on normal exits and explicitly recover expired leases after restart. If the process stopped during a read-only call, record whether its outcome is unknown and permit a controlled retry within the budget; do not claim exactly-once external execution. Record active-time accounting conservatively so restart cannot reset limits.
 
 ### 3I Handle failures by category

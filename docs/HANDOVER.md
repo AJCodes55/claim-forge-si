@@ -1,18 +1,19 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-15. Phase 2 and the Phase 3 PII checkpoint are merged.
-Local main was synchronized to `d363258` (PR #5) before this work.
+Last updated: 2026-11-15. Injection defenses are merged in PR #6 (`8f0b5d7`).
+Local main was fast-forwarded to that merge before the current work.
 
-**Active branch:** `feature/phase3-injection-defenses` (F-015 checkpoint; commit/push
-authorized 2026-11-15, not merged; user opens PR). Base: `d363258`. Work: `docs/work/F-015-injection-defenses.md`.
+**Active branch:** `feature/phase3-durable-recovery` (F-016 verified checkpoint;
+commit/push authorized, not merged; user opens PR). Base: `8f0b5d7`.
+Work: `docs/work/F-016-durable-recovery.md`.
 
 ## Current working agreement
 
-The user approved committing/pushing this verified injection checkpoint on
-2026-11-15 after the stress review. This supersedes the earlier local-only
-instruction for F-015 only; no unrelated commits/pushes are authorized. The user opens/merges PRs; never merge automatically. One branch per
-work package, no teammate overlap. Do not start recovery changes on a separate
-branch while this work is unmerged without explicit stacking direction.
+The user requested the durable-recovery chunk, then explicitly requested another
+careful stress pass. The user has now explicitly authorized this F-016 commit/push
+on 2026-11-15. Prior local-only notes are historical; no unrelated publication is
+authorized. The user opens/merges PRs;
+never merge automatically. One work-package branch and no teammate overlap.
 
 Before coding: fetch GitHub, compare to main and preserve all local work. Real
 `.env` files/credentials stay private. Include relevant planning/docs in eventual
@@ -32,7 +33,7 @@ approved commits. The private repo does not authorize publishing policy material
   use `uv sync --locked --link-mode copy`; macOS uses `uv sync --locked`.
   Native macOS verification is still pending before Monisha integration.
 
-## Current local feature: F-015 injection defenses
+## Merged F-015 injection checkpoint (PR #6)
 
 Implemented: bounded instruction screening, PDF full extracted-page audit preserved
 through confirmation, prepared-source checks before post-preparation tools, weather
@@ -74,16 +75,47 @@ System instructions/settings remain the same, but **live dev quality must be
 remeasured before claiming the previous live results still apply**. No live calls
 were made for F-015. Final frozen benchmark/security comparisons belong to Phase 5.
 
+## Current F-016 recovery work
+
+Implemented locally: additive SQLite v1 migration; validated durable limits/counters,
+pending calls/reservations and private reply checkpoints; owner/heartbeat/expiry and
+monotonic fences; atomic initialization, tool completion and review closure; explicit
+idempotent recovery with conservative uncertain-time/usage accounting. Managed
+writers reject missing/stale contexts. New local execution-state/recover commands.
+See docs/RECOVERY.md for the exact behavior and limitations.
+
+Final offline run: **854 passed, two existing Windows privilege skips, no warnings
+in 63.22s**, including **59 recovery tests**. The second stress pass found/fixed
+three active-time gaps at request binding, failure cleanup and cancellation. Earlier
+831-test results and a test-only float-clock warning are superseded. A random-token PII assertion
+was corrected to check the placeholder shape instead of assuming its HMAC contains
+no digits equal to the original coordinate. The expanded repeated races/corruption and every managed writer
+fence check passed. All 21 frozen evidence files match their original hashes;
+pyproject.toml/uv.lock and frozen data have no diff. This verified checkpoint commit/push is approved; PR merge remains with the user.
+
+Windows application control subsequently blocked the unsigned original .venv Python
+launcher. No security settings were changed. Installed signed CPython 3.13.7 and its
+signed standard venv work. Ignored var/recovery-test-py313 contains exactly the 21
+existing locked packages, installed with uv.lock hashes; pyproject.toml and uv.lock
+are unchanged. For this workstation's remaining test commands, use that interpreter
+with PYTHONPATH set to the repository's absolute src directory. The original 3.12
+environment was preserved. All 21 installed versions were checked against uv.lock
+after the final run; artifacts and the runner stay ignored under var/. This is a local runner workaround, not a new dependency.
+
 ## Remaining Phase 3 work, in order
 
-1. Publish the approved injection checkpoint; the user opens and merges its PR.
-2. Durable recovery: persist pending calls/budget reservations and execution ownership;
-   restart must not reset limits, duplicate completed calls or accept stale results.
-3. Actual review/resume: REQUEST_MORE_EVIDENCE currently saves a question and changes
-   state but does not dispatch a controlled continuation. Old immutable runs cannot
-   be silently redispatched; create a properly budgeted/bound execution strategy.
-4. Complete sanitized tracing and restart/cancellation/duplicate/concurrent-action
-   verification. UI/integration and full comparative evaluation follow later.
+1. Publish the approved F-016 checkpoint; the user opens/merges its PR before the next work-package branch.
+2. Actual review/resume: REQUEST_MORE_EVIDENCE still records a question/state only.
+   Implement controlled continuation using saved remaining limits and scoped new
+   execution; never silently rerun the original immutable investigation.
+3. Complete sanitized exportable tracing and final integrated fault/security checks.
+   UI/integration and full comparative evaluation follow later.
+
+F-016 recovery returns interrupted work to review without I/O. It does not provide
+automatic same-step replay or a controlled more-evidence execution yet. Pure local
+preparation before durable initialization may repeat; no model/weather is called
+there, and its pre-initialization time has no cross-process journal. Unknown or
+legacy budgets cannot be invented. These are explicit current boundaries.
 
 ## Important engine limits and calibration context
 
@@ -100,7 +132,7 @@ READY under required-check rules. Fixed/dynamic use the shared checker budget.
 Only output allowances are reserved; total input+output token ceilings are not
 proven. Unknown usage stops later calls. Weather gets one transient retry;
 cancellation rejects late worker writes. Explicit escalation stop is deliberately
-omitted (D-048). Durable budgets/leases and executed resume remain incomplete.
+omitted (D-048). Durable budgets/leases are now in local F-016 work; executed review/resume remains incomplete.
 
 ## Data, source and operational constraints
 
@@ -129,4 +161,4 @@ omitted (D-048). Durable budgets/leases and executed resume remain incomplete.
 
 Read AGENTS.md, CONSTRAINTS.md, current work file and relevant architecture/flow.
 Fetch/check branches before edits, run appropriate offline checks, record meaningful
-decisions, and update this file before handoff. The current checkpoint push is approved; PR merge remains with the user.
+decisions, and update this file before handoff. The current F-016 checkpoint commit/push is approved; PR merge remains manual.
