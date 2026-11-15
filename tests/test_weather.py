@@ -68,7 +68,8 @@ def test_future_time_and_bad_timezone(tmp_path):
 
 def test_source_400_is_invalid_input(tmp_path):
     r = call(tmp_path, lambda req: httpx.Response(400, json={"error": True, "reason": "Parameter out of range"}))
-    assert r.status == ToolStatus.INVALID_INPUT and "out of range" in r.error
+    assert r.status == ToolStatus.INVALID_INPUT and "HTTP 400" in r.error
+    assert "Parameter out of range" not in r.error
 
 
 def test_source_error(tmp_path):

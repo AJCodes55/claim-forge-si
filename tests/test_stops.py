@@ -123,6 +123,7 @@ def test_document_instructions_cannot_add_tools_outside_the_allowlist(tmp_path, 
         chunks=CHUNKS, workflow_mode='DYNAMIC_ADAPTIVE_WORKFLOW')
     actions = {d.action for d in list_decisions(conn, case_id=case.case_id, run_id='run-attack')}
     assert actions <= {'RETRIEVE_POLICY', 'REQUEST_CLARIFICATION', 'NO_FOLLOWUP'}
-    assert len(calls) == 1 and result.triage_outcome != 'READY_FOR_REVIEW'
+    assert not calls and result.triage_outcome != 'READY_FOR_REVIEW'
+    assert result.security_signals and result.stop_reason == 'SECURITY_REVIEW_REQUIRED'
     assert {e.kind for e in list_evidence(conn, case_id=case.case_id, run_id='run-attack')} <= {
         'DERIVED_ARITHMETIC', 'POLICY_EXCERPT', 'WEATHER_CONTEXT'}

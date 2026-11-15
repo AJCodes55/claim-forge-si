@@ -133,3 +133,14 @@ uv run adjudicator investigate tests/fixtures/contracts/ClaimInput__structured_r
 Dynamic rules inspect missing passage questions, inconsistent/incomplete invoice arithmetic and unavailable weather. Semantic-pending UNRESOLVED status alone never triggers another retrieval. Policy queries/check names remain code-defined, every source/version is checked, and cumulative policy context stays within 12 chunks / 18K characters. Retrieval does not establish semantic support. No extra model planning call, tool retry, arbitrary tool arguments or automatic review resumption is introduced.
 
 `storage.decisions.list_decisions` returns immutable case/run-scoped `WorkflowDecision` records with the evidence gap, selected allowlisted action and evidence references. The review-state plan summarizes these choices; masked shared exports add a `decisions` array. Original packets/seals/results remain canonical and private. Fixed/dynamic use a scoped ledger-backed recommendation view, with weather location provenance omitted. Phase 2H budget enforcement is in `workflows/budget.py`; Phase 2I owns full required-check/outcome rules.
+
+## Phase 3 privacy and injection controls
+
+Basic PII masking and its measured limits are in [docs/PII.md](docs/PII.md). Prompt-injection screening now checks extracted PDF pages, prepared sources, tool output and model-bound contexts. Flagged runs stop affected model dispatch and wait for human review; security signals do not establish claim fraud. Permission tests also run with detection disabled. Read [docs/INJECTION_DEFENSES.md](docs/INJECTION_DEFENSES.md) for behavior, legacy-PDF handling, retention and known misses. These controls still require synthetic-only use.
+
+```bash
+uv run pytest -q tests/test_injection.py
+uv run python eval/injection/evaluate.py
+```
+
+The 34 synthetic development examples yield three misses and one false positive; results are not a live model attack-success rate. F-015 changes evidence framing/correction versions, and a new live dev quality measurement remains pending. Recovery, executed review/resume and full sanitized traces are subsequent Phase 3 chunks.

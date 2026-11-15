@@ -13,13 +13,14 @@ from adjudicator.contracts.enums import SupportStatus
 from adjudicator.contracts.schemas import (
     BudgetCounters, EvidenceEntry, EvidencePacket, Finding, FindingSupportAssessment, SemanticSupportJudgment, utcnow,
 )
-from adjudicator.llm.client import ModelClient
+from adjudicator.llm.client import MAX_MODEL_TEXT_CHARS, ModelClient
 from adjudicator.retrieval.policy import MAX_CHUNK_CHARS, PolicyIndex
 from adjudicator.security.evidence import MASKING_VERSION, masker_for_packet
+from adjudicator.security.injection import evidence_message, packet_signals, screen
 from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 from adjudicator.workflows.baseline import _strip_fences, verify_seal
 
-VERIFIER_VERSION = "policy-support-v6"
+VERIFIER_VERSION = "policy-support-v7-framed-evidence"
 MAX_CONTEXT_CHARS = 18_000
 MAX_CONTEXT_ENTRIES = 12
 MAX_OUTPUT_TOKENS = 8000  # same hidden-reasoning headroom as the recommendation (F-013)
@@ -151,7 +152,7 @@ def _context(finding, entries, index, case_id, run_id):
 def _semantic_reply(client, finding, packet, context, tokens, deadline, case_id):
     # Only already-scoped evidence enters assessment; missing context never triggers another retrieval.
     masker = masker_for_packet(packet, extra_identifiers={"CLAIM_ID": [case_id]})
-    user = "<evidence>\n" + json.dumps(masker.project({
+    user = evidence_message(masker.project({
         "masking_version": MASKING_VERSION,
         "assertion": CATEGORY_ASSERTIONS.get(finding.category, finding.summary),
         "claim": {k: v for k, v in packet.claim_view.items()
@@ -159,15 +160,15 @@ def _semantic_reply(client, finding, packet, context, tokens, deadline, case_id)
         "citations": [{"evidence_id": c.evidence_id, "excerpt": c.excerpt} for c in finding.citations],
         "context": [{"evidence_id": e.evidence_id, "page_number": e.payload["page_number"],
                      "section": e.payload["section"], "text": e.payload["text"]} for e in context],
-    })) + "\n</evidence>"
+    }))
     try:
         reply = client.complete(SYSTEM_PROMPT, user, max_output_tokens=tokens, deadline_s=deadline)
     except (httpx.HTTPError, TimeoutError):
         return None, None, "Semantic verifier transport failed"
     if not reply.ok:
         return reply, None, f"Semantic verifier unavailable: {reply.error_kind}"
-    if not isinstance(reply.content, str):
-        return reply, None, "Semantic verifier reply is not text"
+    if not isinstance(reply.content, str) or len(reply.content) > MAX_MODEL_TEXT_CHARS:
+        return reply, None, "Semantic verifier reply is not bounded text"
     try:
         judgment = SemanticSupportJudgment.model_validate_json(_strip_fences(reply.content or ""))
     except ValueError:
@@ -193,6 +194,10 @@ def assess_policy_finding(finding: Finding, *, packet: EvidencePacket, entries: 
         rationale = "Citation source bindings could not be verified"
     elif context_gap:
         rationale = context_gap
+    elif packet_signals(packet, context) or screen(finding.model_dump(mode='json')):
+        # Screen before choosing the client or reserving its tokens. Model-written
+        # assertions/citations remain untrusted even with valid source locations.
+        rationale = "Security screening requires human review; semantic dispatch blocked"
     elif client is None or not allowance:
         rationale = "Semantic verifier or remaining token/time allowance is unavailable"
     else:

@@ -1,0 +1,24 @@
+{
+  "schema_version": "2.3.0",
+  "case_id": "case-security",
+  "artifact_id": "art_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "draft_version": 1,
+  "extractor_version": "layout-v2-injection-screen",
+  "invoice": {},
+  "fields": [],
+  "gaps": [
+    "no invoice line items found"
+  ],
+  "warnings": [],
+  "pages": [
+    {
+      "page_number": 1,
+      "text_chars": 50,
+      "has_images": false,
+      "low_text": false
+    }
+  ],
+  "security_signals": [
+    "injection-screen-v1:ROLE_OVERRIDE:root.1"
+  ]
+}

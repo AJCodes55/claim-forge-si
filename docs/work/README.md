@@ -19,10 +19,12 @@ Each file traces one piece of work start to finish so anyone (human or AI) can p
 | [F-011](F-011-budget-enforcement.md) | Phase 2H application-enforced investigation budgets | DONE (local commit only) |
 | [F-012](F-012-validation-and-stops.md) | Phase 2I outcome gate (partial) and 2J retries/cancellation | DONE |
 | [F-013](F-013-policy-rules.md) | Phase 2I declarations, citation checker, M2/M3 | DONE (local commit only) |
-| [F-014](F-014-pii-handling.md) | Phase 3 basic PII boundaries and labeled evaluation | DONE LOCALLY; APPROVAL PENDING |
+| [F-014](F-014-pii-handling.md) | Phase 3 basic PII boundaries and labeled evaluation | MERGED in PR #5 |
 | [B-001](B-001-weather-cache-mislabel.md) | Weather cache miss labeled CACHED | DONE |
 
-| [B-002](B-002-windows-compatibility.md) | Windows timezone, private uploads and exact frozen bytes | DONE LOCALLY; REVIEW PENDING |
+| [B-002](B-002-windows-compatibility.md) | Windows timezone, private uploads and exact frozen bytes | MERGED in PR #5 |
+
+| [F-015](F-015-injection-defenses.md) | Phase 3 injection boundaries and independent permission checks | DONE; CHECKPOINT PUSH APPROVED |
 
 ## Template
 
