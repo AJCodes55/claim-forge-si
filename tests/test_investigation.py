@@ -111,7 +111,7 @@ def test_only_explicit_review_completes_and_replay_is_idempotent(env, decision, 
 
 
 def test_request_more_evidence_records_question_without_repeating_calls(env):
-    client = FakeModelClient([ModelReply(ok=True, model_id='fake', content=READY)])
+    client = FakeModelClient([ModelReply(ok=True, model_id='fake', content=READY, usage={'total_tokens': 25})])
     result = run(env, client)
     case = load_case(env[0], env[2].case_id)
     resumed = review_case(env[0], action(case, 'REQUEST_MORE_EVIDENCE', followup_question='Provide synthetic roof photographs'))

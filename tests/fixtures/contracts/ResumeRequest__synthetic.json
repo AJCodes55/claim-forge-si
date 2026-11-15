@@ -1,0 +1,8 @@
+{
+  "action_id": "resume-synthetic-001",
+  "case_id": "case-synthetic",
+  "parent_run_id": "run-parent",
+  "review_action_id": "review-synthetic-001",
+  "expected_case_version": 4,
+  "additional_context": "Synthetic inspector describes lifted shingles."
+}

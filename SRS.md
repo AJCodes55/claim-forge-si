@@ -153,3 +153,11 @@ SEC05 Upload boundary  Use server-generated artifact IDs, private storage and se
 ### Added acceptance evidence
 
 Test PDF confirmation bypass, changed-payload action replay, cross-run citation/evidence access, missing checks, unsupported semantic claims, short/mixed PDFs, stale lease callbacks and crashes at transaction/I/O boundaries. Check actual outbound prompts and exported traces for known raw identifiers. No successful unauthorized action in the declared suite is a release gate; it is not a guarantee against all future attacks.
+
+
+Implementation note (2026-11-15, F-017 local): FR08/FR11/FR18 more-evidence
+execution uses a saved approval queue and linked child run on original cumulative
+limits. Review/resume replays, cancellation, restart and conservative interruption
+accounting preserve immutable parent records. Supplemental human context never
+amends authoritative input or selects permissions. See docs/REVIEW_RESUME.md.
+Comprehensive sanitized tracing remains a separate Phase 3 acceptance gate.

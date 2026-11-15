@@ -353,7 +353,7 @@ def test_additive_migration_preserves_old_data_and_future_schema_is_rejected(tmp
     conn.execute('DROP TABLE execution_events'); conn.execute('DROP TABLE execution_calls'); conn.execute('DROP TABLE run_execution')
     conn.execute('PRAGMA user_version=0'); conn.close()
     conn = connect(path)
-    assert conn.execute('PRAGMA user_version').fetchone()[0] == 1
+    assert conn.execute('PRAGMA user_version').fetchone()[0] == 2
     assert conn.execute('SELECT COUNT(*) FROM actions').fetchone()[0] == 1
     conn.execute('PRAGMA user_version=999'); conn.close()
     with pytest.raises(ValueError, match='schema'):

@@ -69,6 +69,8 @@ def _review_gate(conn, started, result):
             updated_at=utcnow()), case.version)
         if current_session() is not None:
             current_session().close('REVIEW', reviewed, result.counters)
+        from adjudicator.storage.continuations import finish_continuation
+        finish_continuation(conn, started.case_id, started.run_id)
 
 
 def _fail_owned(conn, started, budget=None):
@@ -212,6 +214,8 @@ def cancel_case(conn: sqlite3.Connection, *, case_id: str, expected_case_version
                     write_call(conn, call.model_copy(update={'status': 'INTERRUPTED_UNKNOWN', 'completed_at': at}))
                 cancelled = _save_state(conn, cancelled.model_copy(update={'counters': counters}), cancelled.version)
                 event(conn, record, 'CANCELLED', at)
+        from adjudicator.storage.continuations import cancel_continuations
+        cancel_continuations(conn, case.case_id, case.run_id)
         return cancelled
 
 
@@ -222,7 +226,8 @@ def review_case(conn: sqlite3.Connection, action: ReviewAction) -> CaseState:
         raise ValueError('only an override may supply a final outcome')
     if action.decision == ReviewDecision.REQUEST_MORE_EVIDENCE and not action.followup_question.strip():
         raise ValueError('a nonblank follow-up question is required')
-    fingerprint = hashlib.sha256(action.model_dump_json().encode()).hexdigest()
+    from adjudicator.storage.continuations import queue_continuation, review_hash
+    fingerprint = review_hash(action)
     with transaction(conn):
         prior = conn.execute('SELECT request_hash,response_json FROM actions WHERE case_id=? AND action_id=?',
                              (action.case_id, action.action_id)).fetchone()
@@ -239,7 +244,10 @@ def review_case(conn: sqlite3.Connection, action: ReviewAction) -> CaseState:
             raise Conflict('saved recommendation does not match the case review gate')
         followup = action.decision == ReviewDecision.REQUEST_MORE_EVIDENCE
         outcome = action.final_outcome if action.decision == ReviewDecision.OVERRIDE_OUTCOME else result.triage_outcome
-        # shortcut: human-review resumption awaits budget/recovery integration; never redispatch the immutable old run here.
+        if followup:
+            queue_continuation(conn, case, action)
+        # Approval saves a durable queue; the resume service claims a child run
+        # after restart without doing external I/O in the review transaction.
         new = _save_state(conn, transition(case,
             ExecutionState.INVESTIGATING if followup else ExecutionState.COMPLETED,
             version=case.version + 1, triage_outcome=None if followup else outcome,

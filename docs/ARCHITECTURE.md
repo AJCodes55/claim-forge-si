@@ -140,3 +140,24 @@ New `storage/execution.py` provides versioned private execution/call/event table
 Recovery preserves original limits, known usage and conservative unknown reservations/time, then returns to saved human review without repeating work. A validated candidate survives a crash before the final review commit; completed private model replies/audits remain available even before candidate creation. Binding does not advance heartbeat without charging time; failure and cancellation account their last active interval. No automatic same-step replay or controlled human continuation is claimed. Legacy runs without original budget records stay readable but cannot invent recovery allowances. Source/cache I/O and pure preparation have the explicit boundaries in docs/RECOVERY.md.
 
 Final offline check: 854 passed, two Windows privilege skips, no warnings; 59 recovery probes include real process exits, repeated races, corruption, every-writer stale callbacks and accounting seams. Signed Python 3.13.7 used the same exact lockfile versions after Windows blocked the original unsigned launcher; no policy/dependency changes. Native macOS/live endpoint quality remain pending. The broader exportable tracing and executed more-evidence workflow follow next.
+
+## Human review continuation (F-017 local)
+
+SQLite v2 adds `continuation_requests`, managed by storage/continuations.py.
+workflows/resume.py claims a linked child with immutable parent evidence/results
+and inherited call receipts marked origin_run_id. The same global budget and
+execution fences protect all new work; human waiting is excluded and unknown usage
+blocks dispatch. Only approved structured checks select fixed source operations.
+Human context stays unverified, cannot amend invoice/declarations and must pass
+PII/injection boundaries. Semantic audits bind the current supplemental facts;
+prior semantic proofs remain in the parent. Shared child exports distinguish
+cumulative counters from run-local deltas. No automatic worker or benchmark-mode
+change is introduced. See REVIEW_RESUME.md; comprehensive traces follow next.
+
+
+D-059 adds an original private input digest to the additive ExecutionRecord contract.
+Exact location/time omitted from the model packet therefore still have an execution
+binding. It never enters shared exports. Continuation checks independently reconcile
+source, original result/mode and completed receipt accounting; an old execution
+without the digest cannot authorize new external work. These consistency checks
+are not a MAC or protection against an attacker rewriting all database records.

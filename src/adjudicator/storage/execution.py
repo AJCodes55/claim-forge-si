@@ -145,9 +145,40 @@ def execution_status(conn, *, case_id, run_id):
                       'output_allowance': available},
         'calls': [{'call_id': c.call_id, 'kind': c.kind, 'operation': c.operation,
                    'status': c.status, 'fence': c.fence, 'reserved_output': c.reserved_output,
-                   'evidence_ids': c.evidence_ids, 'tool_attempt_id': c.tool_attempt_id}
+                   'evidence_ids': c.evidence_ids, 'tool_attempt_id': c.tool_attempt_id, 'origin_run_id': c.origin_run_id}
                   for c in list_calls(conn, case_id=case_id, run_id=run_id)],
         'limitations': ['Checkpoint active time excludes any still-uncertain in-flight interval until recovery.',
                         'Output reservations do not establish a hard total input-plus-output token ceiling.',
                         'Private model responses are omitted; this is a trusted local operational interface.'],
     }
+
+
+CONTINUATION_MIGRATION = """
+CREATE TABLE IF NOT EXISTS continuation_requests (
+  case_id TEXT NOT NULL REFERENCES cases(case_id), parent_run_id TEXT NOT NULL,
+  child_run_id TEXT NOT NULL UNIQUE, review_action_id TEXT NOT NULL,
+  record_json TEXT NOT NULL,
+  PRIMARY KEY(case_id,review_action_id),
+  FOREIGN KEY(case_id,parent_run_id) REFERENCES evidence_runs(case_id,run_id));
+"""
+
+
+def source_input_hash(conn, case_id):
+    """Bind all validated private source fields, including exact weather arguments.
+
+    The sealed model claim view intentionally omits precise location/time. Durable
+    execution therefore needs a separate private digest to reject changed source
+    rows before a later human-authorized dispatch; this is not DB authentication.
+    """
+    import hashlib
+    from adjudicator.contracts.schemas import ClaimInput
+    row = conn.execute('SELECT claim_json FROM cases WHERE case_id=?', (case_id,)).fetchone()
+    if row is None:
+        raise Conflict('original claim input is missing')
+    try:
+        claim = ClaimInput.model_validate_json(row[0])
+    except ValueError:
+        raise Conflict('original claim input is incompatible or corrupt') from None
+    if claim.case_id != case_id:
+        raise Conflict('original claim input scope is corrupt')
+    return hashlib.sha256(claim.model_dump_json().encode()).hexdigest()

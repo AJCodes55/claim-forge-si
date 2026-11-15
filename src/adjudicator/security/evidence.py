@@ -241,3 +241,44 @@ def masker_for_packet(packet: Any, *, extra_identifiers: dict[str, list[str]] | 
     extra = _identifiers(extra_identifiers if extra_identifiers is not None else {})
     extra = {**extra, "CLAIM_ID": [*extra.get("CLAIM_ID", []), packet.source_case_id]}
     return EvidenceMasker(metadata[0], extra_identifiers=extra, public_policy_id=packet.policy_id)
+
+
+def masker_for_view(packet: Any, view: Any, *, extra_identifiers=None) -> EvidenceMasker:
+    """Discover supported identities in late evidence using the original case key.
+
+    Human follow-ups and later retrieval can introduce new contextual identities.
+    Learn them privately for bare repetitions in the same outbound/export view;
+    never rewrite the sealed packet or persist a reversible token dictionary.
+    """
+    masker_for_packet(packet)  # legacy/invalid metadata fails before discovery
+    found = _identifiers(extra_identifiers or {})
+    nodes = chars = 0
+    def walk(value, depth=0):
+        nonlocal nodes, chars
+        nodes += 1
+        if nodes > 20_000 or depth > 20:
+            raise ValueError('PII discovery allowance')
+        if isinstance(value, str):
+            chars += len(value)
+            if chars > 1_000_000:
+                raise ValueError('PII discovery allowance')
+            for span in detect_spans(value):
+                raw = value[span.start:span.end]
+                if span.label == 'LOCATION' and len(raw) < 3:
+                    continue
+                group = found.setdefault(span.label, [])
+                if raw not in group:
+                    group.append(raw)
+        elif isinstance(value, dict):
+            for key, child in value.items():
+                walk(key, depth + 1); walk(child, depth + 1)
+        elif isinstance(value, list):
+            for child in value:
+                walk(child, depth + 1)
+        elif value is not None and not isinstance(value, (int, float, bool)):
+            raise ValueError('PII discovery requires JSON')
+    try:
+        walk(view)
+        return masker_for_packet(packet, extra_identifiers=_identifiers(found))
+    except Exception:
+        raise PIIRedactionError('PII discovery failed; manual handling required') from None

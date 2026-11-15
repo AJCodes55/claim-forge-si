@@ -11,7 +11,7 @@ from adjudicator.ingestion.errors import Conflict
 from adjudicator.llm.client import MAX_MODEL_TEXT_CHARS
 from adjudicator.ingestion.intake import _save_state, load_case
 from adjudicator.storage.db import transaction
-from adjudicator.storage.execution import event, list_calls, load_execution, now, write_call, write_record
+from adjudicator.storage.execution import event, list_calls, load_execution, now, source_input_hash, write_call, write_record
 from adjudicator.workflows.budget import BudgetExceeded, RunBudget
 
 
@@ -156,7 +156,7 @@ class ExecutionSession:
         event(self.conn, updated, status, at)
 
 
-def create_execution(conn, started, packet, budget, *, clock=None, lease_seconds=30):
+def create_execution(conn, started, packet, budget, *, clock=None, lease_seconds=30, inherited_calls=None):
     at = now(clock)
     state = DurableBudgetState(limits=ExecutionLimits(max_replans=budget.max_replans,
         max_tool_attempts=budget.max_tool_attempts, max_active_seconds=budget.max_active_seconds,
@@ -164,14 +164,20 @@ def create_execution(conn, started, packet, budget, *, clock=None, lease_seconds
     record = ExecutionRecord(case_id=started.case_id, run_id=started.run_id,
         case_version=started.version, invoice_version=started.confirmed_invoice_version,
         packet_hash=packet.packet_hash, owner=uuid.uuid4().hex, fence=1, status='ACTIVE',
-        heartbeat_at=at, expires_at=at + lease_seconds, budget=state)
+        heartbeat_at=at, expires_at=at + lease_seconds, budget=state,
+        source_input_hash=source_input_hash(conn, started.case_id))
     conn.execute('INSERT INTO run_execution VALUES (?,?,?,?,?)',
                  (record.case_id, record.run_id, record.fence, record.owner, record.model_dump_json()))
-    for attempt in packet.tool_attempts:
-        write_call(conn, ExecutionCall(case_id=record.case_id, run_id=record.run_id,
-            call_id=attempt.attempt_id, fence=1, kind='TOOL', operation='preparation', status='COMPLETED',
-            started_at=at, deadline_at=at, completed_at=at, reserved_output=0,
-            tool_attempt_id=attempt.attempt_id, evidence_ids=[attempt.evidence_id] if attempt.evidence_id else []), insert=True)
+    if inherited_calls is not None:
+        for call in inherited_calls:
+            write_call(conn, call.model_copy(update={'case_id': record.case_id, 'run_id': record.run_id,
+                'fence': 1, 'origin_run_id': call.origin_run_id or call.run_id}), insert=True)
+    else:
+        for attempt in packet.tool_attempts:
+            write_call(conn, ExecutionCall(case_id=record.case_id, run_id=record.run_id,
+                call_id=attempt.attempt_id, fence=1, kind='TOOL', operation='preparation', status='COMPLETED',
+                started_at=at, deadline_at=at, completed_at=at, reserved_output=0,
+                tool_attempt_id=attempt.attempt_id, evidence_ids=[attempt.evidence_id] if attempt.evidence_id else []), insert=True)
     # The exact same snapshot must be visible through both case and execution.
     _save_state(conn, started.model_copy(update={'counters': state.counters}), started.version)
     event(conn, record, 'ACQUIRED', at)

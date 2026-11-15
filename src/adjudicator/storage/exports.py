@@ -2,14 +2,14 @@
 import sqlite3
 
 from adjudicator.contracts.schemas import SharedEvidenceExport
-from adjudicator.security.evidence import masker_for_packet
+from adjudicator.security.evidence import masker_for_packet, masker_for_view
 from adjudicator.storage.decisions import list_decisions
 from adjudicator.storage.assessments import list_assessments
 from adjudicator.storage.ledger import list_evidence, load_packet, load_result
 
 # Shared exports omit private configuration and precise weather-request locations at any depth.
 _PRIVATE_KEYS = frozenset({
-    'masking', 'identifiers', 'key', 'packet_hash', 'finding_key', 'location',
+    'masking', 'identifiers', 'key', 'packet_hash', 'finding_key', 'fact_context_hash', 'location',
     'latitude', 'longitude', 'lat', 'lon', 'lng', 'coordinates', 'grid_cell',
     'requested_location', 'requested_location_rounded', 'resolved_location',
 })
@@ -36,12 +36,28 @@ def export_evidence(conn: sqlite3.Connection, *, case_id: str, run_id: str) -> d
     extraction_version = next((attempt.provenance.get('extraction_version')
                                for attempt in packet.tool_attempts
                                if attempt.tool_name == 'policy_retrieval'), None)
-    view = masker.project(_public({
+    raw_view = _public({
         'result': result.model_dump(mode='json'),
         'evidence': [entry.model_dump(mode='json') for entry in evidence],
         'assessments': [assessment.model_dump(mode='json') for assessment in assessments],
         'decisions': [d.model_dump(mode='json') for d in list_decisions(conn, **scope)],
-    }))
+    })
+    from adjudicator.storage.continuations import continuation_for_run
+    continuation = continuation_for_run(conn, case_id, run_id)
+    if continuation is not None:
+        before = continuation.approved_budget.counters
+        after = result.counters
+        raw_view['lineage'] = {
+            'parent_run_id': continuation.parent_run_id,
+            'review_action_id': continuation.review_action_id,
+            'kind': 'HUMAN_AUTHORIZED_CONTINUATION',
+            'counters_are_cumulative': True,
+            'run_local_counters': {name: (getattr(after, name) - getattr(before, name)
+                if getattr(after, name) is not None and getattr(before, name) is not None else None)
+                for name in ('model_calls', 'tool_attempts', 'replans', 'tokens_used', 'tokens_reserved', 'active_ms')},
+        }
+    masker = masker_for_view(packet, raw_view, extra_identifiers={'CLAIM_ID': [case_id]})
+    view = masker.project(raw_view)
     # This hash identifies the private source packet; it does not authenticate the transformed view.
     envelope = SharedEvidenceExport(
         format='adjudicator-shared-evidence-v1', masking_version=packet.sanitizer_version,
@@ -55,4 +71,7 @@ def export_evidence(conn: sqlite3.Connection, *, case_id: str, run_id: str) -> d
             'Policy source excerpts remain private educational material; this export does not authorize publication.',
         ],
     )
-    return envelope.model_dump(mode='json')
+    shared = envelope.model_dump(mode='json')
+    if continuation is None:
+        shared.pop('lineage', None)
+    return shared

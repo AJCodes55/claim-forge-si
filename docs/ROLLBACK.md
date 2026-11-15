@@ -49,3 +49,11 @@ Add a row whenever a phase or risky feature lands green.
 - **Frozen dataset files:** restoring them from `43f23cb` must make `test_frozen_files_unchanged` pass again; never "fix" the test instead.
 - **Schema changes:** roll back `contracts/schemas.py` together with `tests/fixtures/contracts/` and any stored `var/` data written with the new schema (delete `var/` dev data only after confirming it is disposable).
 - **A leaked secret:** reverting is not enough; rotate the key first, then remove it from history with explicit permission.
+
+## F-017 review/resume rollback
+
+Known-good code before F-017: `fa15caf` (PR #7). SQLite is now v2 and old v1
+code intentionally rejects it. Restore a corresponding private pre-migration DB
+backup when reverting code, or use a separate disposable test DB. Do not strip
+tables/change the version stamp on a live database. User approval is required for
+any actual rollback/deletion; this entry records a recovery path only.
