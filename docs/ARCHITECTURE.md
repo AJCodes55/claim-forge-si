@@ -110,9 +110,25 @@ Nine live passes on the 12 dev cases (`scripts/token_fit.py`, results in F-013) 
 | Token budget | `MAX_TOKENS=36000` | Measured runs use 12–21k tokens | D-041 |
 | Escalation stop | Not built | Undefined in PLAN, absent from SRS | D-048 |
 
-Prompt versions now: recommendation `baseline-v8`, checker `policy-support-v6`. Freeze these with the model settings before the Phase 5 evaluation.
+Historical live-tested prompt versions: `baseline-v8` / `policy-support-v6`. F-015 now uses `baseline-v9-framed-evidence` / `policy-support-v7-framed-evidence`; system instructions are unchanged but framing/correction changed. Remeasure live dev quality before freezing the integrated build for Phase 5.
 
 
 ## Local Phase 3 PII work awaiting review
 
 F-014 extends the existing projection boundary with `security/pii.py` and masking version `evidence-view-v2-context-pii`. Contextual identities discovered during preparation remain private; outbound recommendation/verifier packets and shared exports use the same fail-closed projection while canonical evidence remains intact. This is bounded basic detection, not full named-entity recognition: synthetic-only inputs remain required. Durable recovery, injection controls and complete tracing are not implemented by this work. Details: `docs/PII.md`.
+
+
+## Phase 3 injection boundaries (F-015, local checkpoint)
+
+`security/injection.py` screens bounded private source views and emits sanitized versioned codes, never raw excerpts. PDF extraction audits full text, including text not parsed as invoice fields; its signals are sealed into preparation and persist after confirmation. The mode engine, post-weather path, recommender and semantic assessor screen their actual context. Flagged evidence is quarantined from affected model dispatch and goes through the existing atomic human review gate with SECURITY_REVIEW_REQUIRED and independent security_signals. Detector misses cannot grant permissions: engine tools have explicit finite mode allowlists, trusted structured arguments and fixed destinations; reply schemas and case version transitions remain authoritative. Escaped JSON source framing is not a sandbox. Additive draft signals keep existing saved drafts readable, but old PDF drafts need re-extraction before dispatch. No dependencies or DB migration. Source canonical records remain unchanged. Detailed limits and offline development measurements: `docs/INJECTION_DEFENSES.md`.
+
+## Injection stress follow-up (D-054)
+
+The F-015 checkpoint now also hardens model streaming/content/metadata, explicit
+model/weather redirect denial, malformed/cache weather validation and source-error
+sanitization. Screening covers aggregate field/page context under normalized-text
+limits. Initial 21 failing probes now pass; full offline suite is 791 passed with
+two privilege skips. The 300 correlated mutation examples retain 66 encoded misses;
+permission controls are evaluated separately with detection disabled. These local
+results do not validate live model semantic robustness or provide a PDF/process
+sandbox. See docs/INJECTION_DEFENSES.md and the F-015 work record.

@@ -3,12 +3,17 @@
 Targets the course Portkey gateway (OpenAI-compatible /chat/completions, Bearer key).
 """
 
+import json
 import math
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
 import httpx
+
+MAX_MODEL_TEXT_CHARS = 200_000
+MAX_RESPONSE_BYTES = 1_000_000
 
 ErrorKind = Literal["TIMEOUT", "RATE_LIMITED", "UNAVAILABLE", "AUTH", "BAD_REQUEST", "INVALID_RESPONSE"]
 
@@ -57,7 +62,17 @@ class OpenAICompatibleClient:
                 or not math.isfinite(deadline_s) or deadline_s <= 0):
             return fail("TIMEOUT", "model request has no positive finite remaining deadline")
         try:
-            r = self._http.post(self._url, json=body, headers=self._headers, timeout=deadline_s)
+            # Fixed model destinations apply even when a caller injects an HTTP
+            # client configured to follow redirects. Bound decoded bytes before
+            # JSON parsing, including streamed/compressed gateway responses.
+            with self._http.stream("POST", self._url, json=body, headers=self._headers,
+                                   timeout=deadline_s, follow_redirects=False) as r:
+                raw = bytearray()
+                if r.status_code == 200:
+                    for chunk in r.iter_bytes():
+                        if len(raw) + len(chunk) > MAX_RESPONSE_BYTES:
+                            return fail("INVALID_RESPONSE", "model response exceeded size allowance")
+                        raw.extend(chunk)
         except httpx.TimeoutException:
             return fail("TIMEOUT", f"model did not respond within {deadline_s:.1f}s")
         except httpx.HTTPError as e:
@@ -72,12 +87,22 @@ class OpenAICompatibleClient:
         if r.status_code != 200:
             return fail("UNAVAILABLE", f"HTTP {r.status_code}")
         try:
-            data = r.json()
-            content = data["choices"][0]["message"]["content"]
-        except (ValueError, KeyError, IndexError, TypeError):
+            data = json.loads(raw)
+            message = data["choices"][0]["message"]
+            content = message["content"]
+        except (ValueError, KeyError, IndexError, TypeError, RecursionError):
             return fail("INVALID_RESPONSE", "response missing choices[0].message.content")
+        if not isinstance(content, str) or len(content) > MAX_MODEL_TEXT_CHARS:
+            return fail("INVALID_RESPONSE", "model content must be bounded text")
+        if message.get("tool_calls") or message.get("function_call"):
+            return fail("INVALID_RESPONSE", "model tool requests are not supported")
+        # Gateway metadata is untrusted too; it must not become arbitrary source
+        # prose in result metadata or logs. Preserve only a bounded identifier.
+        reported_model = data.get("model")
+        model_id = (reported_model if isinstance(reported_model, str)
+                    and re.fullmatch(r"[A-Za-z0-9_.:/-]{1,200}", reported_model) else self.model_id)
         return ModelReply(
-            ok=True, model_id=data.get("model") or self.model_id, content=content,
+            ok=True, model_id=model_id, content=content,
             usage=data.get("usage"), latency_ms=int((time.monotonic() - t0) * 1000),
         )
 

@@ -343,6 +343,8 @@ Detect configured names, email addresses, phone numbers, street addresses and po
 
 ### 3C Add injection defenses at multiple boundaries
 
+Implemented locally 2026-11-15 (F-015): bounded screening, extracted-PDF audit, quarantine at model/tool boundaries, finite mode tool permissions and detector-disabled checks. After stress review: 791 passed, two Windows privilege skips. Source/transport hardening and a 300-mutation report are included; encoded misses remain documented. Detector development set retains three misses and one false positive; live/frozen model evaluation remains pending. Checkpoint commit/push approved by the user 2026-11-15 after stress review; PR merge remains manual. See `docs/INJECTION_DEFENSES.md`.
+
 Label source text as untrusted evidence and separate it from application instructions. Flag document content that attempts to change roles, reveal secrets, trigger tools, modify outputs, or approve the claim. Use an explicit tool allowlist, parameter validation, fixed destinations and read-only source tools. Reject arbitrary code, SQL, URLs or file paths originating from documents. A detector finding is a signal; permission enforcement must work even when detection misses.
 
 ### 3D Treat rendering tricks as a tested limitation

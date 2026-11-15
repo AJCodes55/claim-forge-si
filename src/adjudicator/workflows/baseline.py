@@ -15,13 +15,14 @@ from adjudicator.contracts.schemas import (
     Finding, FindingCategory, InvestigationResult, InvoicePayload, PolicyChunk, PolicyCitation,
     PolicyCitationProposal, PolicyDeclarations, PolicyQuestionResult, ToolResult,
 )
-from adjudicator.llm.client import ModelClient
+from adjudicator.llm.client import MAX_MODEL_TEXT_CHARS, ModelClient
 from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.security.evidence import MASKING_VERSION, EvidenceMasker, make_masking_metadata, masker_for_packet
 from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
+from adjudicator.security.injection import evidence_message, packet_signals
 
-PROMPT_VERSION = "baseline-v8"
-# shortcut: no PII scanner yet (Phase 3); only synthetic, pre-sanitized fixtures may be run.
+PROMPT_VERSION = "baseline-v9-framed-evidence"
+# shortcut: contextual PII/injection detection is fallible; synthetic-only use remains.
 SANITIZER_VERSION = MASKING_VERSION
 MAX_OUTPUT_TOKENS = 8000  # gpt-5-nano spent all of 4000 on hidden reasoning in 20/23 live calls (F-013)
 MATERIAL_USD = Decimal("1.00")  # docs/labeling_guidelines.md M1
@@ -236,6 +237,23 @@ def partial_result(packet: EvidencePacket, *, case_id: str, run_id: str, workflo
         stop_reason=budget.reason, counters=budget.snapshot(), prompt_version=PROMPT_VERSION)
 
 
+def security_review_result(packet: EvidencePacket, *, case_id: str, run_id: str,
+                           workflow_mode: WorkflowMode, budget: RunBudget,
+                           signals: list[str]) -> InvestigationResult:
+    """Quarantine source instructions without equating an attack with claim fraud.
+
+    No model or source-selected action is dispatched. Deterministic M1/M2 rules
+    remain authoritative; human review receives the original private evidence.
+    """
+    unresolved = [*packet.arithmetic.unresolved,
+                  "Security screening requires human review; untrusted instructions were not dispatched to the model."]
+    return InvestigationResult(case_id=case_id, run_id=run_id, case_version=1, workflow_mode=workflow_mode,
+        packet_hash=packet.packet_hash, findings=[], arithmetic=packet.arithmetic,
+        triage_outcome=decide_outcome(packet.arithmetic, unresolved, [m for m in [rule_m2(packet)] if m]),
+        unresolved_issues=unresolved, security_signals=signals, stop_reason=StopReason.SECURITY_REVIEW_REQUIRED,
+        counters=budget.snapshot(), prompt_version=PROMPT_VERSION)
+
+
 def _model_payload(entry: EvidenceEntry) -> dict:
     # Weather locations remain private; only measured context, status and limitations enter the model view.
     if entry.kind == "WEATHER_CONTEXT":
@@ -267,17 +285,24 @@ def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: 
                   for attempt in packet.tool_attempts if attempt.tool_name == "policy_retrieval"
                   for selection in attempt.provenance.get("selections", [])]
                  if questions is None else questions)
+    # Also protects direct callers and entries added by retrieval/weather.
+    signals = packet_signals(packet, evidence, questions)
+    if signals:
+        budget = budget or RunBudget(max_tokens=max_tokens, max_active_seconds=max_active_seconds,
+            counters=BudgetCounters(tool_attempts=len(packet.tool_attempts), tokens_used=0))
+        return security_review_result(packet, case_id=case_id, run_id=run_id,
+            workflow_mode=workflow_mode, budget=budget, signals=signals)
     ids = {e.evidence_id for e in evidence}
     # References must remain usable in the model proposal contract; ambiguous privacy collisions fail closed.
     if any(masker.mask_text(eid) != eid for eid in ids):
         raise ValueError("Evidence masking identifiers conflict with evidence references")
-    user = "<evidence>\n" + json.dumps(masker.project({
+    user = evidence_message(masker.project({
         "masking_version": MASKING_VERSION,
         "claim": packet.claim_view,
         "evidence": [{"evidence_id": e.evidence_id, "kind": e.kind, "payload": _model_payload(e)} for e in evidence],
         "policy_retrieval_gaps": [{"check": q.check_name, "query": q.query, "gap": q.gap}
                                   for q in questions if q.gap],
-    }), indent=1) + "\n</evidence>"
+    }))
     if budget is None:
         budget = RunBudget(max_active_seconds=max_active_seconds, max_tokens=max_tokens,
             counters=BudgetCounters(tool_attempts=len(packet.tool_attempts), tokens_used=0))
@@ -305,6 +330,10 @@ def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: 
             stop = StopReason.MODEL_INVALID_OUTPUT if reply.error_kind == "INVALID_RESPONSE" else StopReason.MODEL_UNAVAILABLE
             errors.append(f"model call failed: {reply.error_kind}: {reply.error}")
             break
+        if not isinstance(reply.content, str) or len(reply.content) > MAX_MODEL_TEXT_CHARS:
+            stop = StopReason.MODEL_INVALID_OUTPUT
+            errors.append("model reply is not bounded text; human review required")
+            break
         try:
             rec = ModelRecommendation.model_validate_json(_strip_fences(reply.content or ""))
             stop = StopReason.CHECKS_COMPLETED
@@ -312,9 +341,14 @@ def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: 
         except ValidationError as e:
             stop = StopReason.MODEL_INVALID_OUTPUT
             errors.append(f"model output failed schema validation (attempt {attempt}): {e.error_count()} error(s)")
-            # Field paths and messages only; the rejected values are not echoed back.
-            detail = "\n".join(f"{'.'.join(map(str, err['loc']))}: {err['msg']}"[:200]
-                               for err in e.errors(include_input=False, include_url=False)[:10])
+            # Retain useful contract paths, but unknown field names are model-
+            # controlled. Replace them with a fixed marker and never echo values.
+            allowed_fields = (ModelRecommendation.model_fields.keys() | ModelFinding.model_fields.keys()
+                              | PolicyCitationProposal.model_fields.keys())
+            detail = json.dumps({"schema_errors": [
+                {"type": err['type'], "path": [part if type(part) is int or part in allowed_fields
+                                              else "unknown_field" for part in err['loc']]}
+                for err in e.errors(include_input=False, include_url=False)[:10]]})
         # PLAN 2I: one bounded correction inside the shared budget; the baseline keeps its single call (FR16).
         if attempt == 2 or workflow_mode == WorkflowMode.ONE_PASS_BASELINE:
             break

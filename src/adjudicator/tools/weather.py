@@ -7,6 +7,7 @@ committed fixtures only; a missing fixture is ERROR, never a silent live call.
 
 import hashlib
 import json
+import math
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -30,6 +31,41 @@ LIMITATIONS = [
     "Modeled reanalysis on a regional grid, not a station observation.",
     "Regional wind values cannot prove or disprove property-level roof damage; missing or low values are never evidence of fraud.",
 ]
+
+
+def _valid_response(value) -> bool:
+    """Validate untrusted live/cache/replay data before arithmetic or projection.
+
+    Never coerce source strings into numbers or allow truncated zip results to
+    masquerade as complete weather. Additional source fields remain unused.
+    """
+    if not isinstance(value, dict):
+        return False
+    hourly = value.get('hourly') if value.get('hourly') is not None else {}
+    units = value.get('hourly_units') if value.get('hourly_units') is not None else {}
+    if not isinstance(hourly, dict) or not isinstance(units, dict):
+        return False
+    arrays = [hourly.get(key, []) for key in ('time', 'wind_speed_10m', 'wind_gusts_10m')]
+    if any(not isinstance(a, list) or len(a) > 10_000 for a in arrays):
+        return False
+    if len({len(a) for a in arrays}) != 1:
+        return False
+    def finite(number):
+        try:
+            return type(number) in (int, float) and math.isfinite(number)
+        except OverflowError:
+            return False
+    if any(not finite(t) for t in arrays[0]) or any(a >= b for a, b in zip(arrays[0], arrays[0][1:])):
+        return False
+    for numbers, key in zip(arrays[1:], ('wind_speed_10m', 'wind_gusts_10m')):
+        if any(n is not None and (not finite(n) or n < 0) for n in numbers):
+            return False
+        if any(n is not None for n in numbers) and units.get(key) not in ('mp/h', 'mph'):
+            return False
+    for key in ('latitude', 'longitude', 'elevation'):
+        if value.get(key) is not None and not finite(value[key]):
+            return False
+    return True
 
 
 def fetch_wind(
@@ -76,7 +112,10 @@ def fetch_wind(
     if mode in (ProvenanceMode.CACHED, ProvenanceMode.REPLAYED):
         path = (fixture_dir if mode == ProvenanceMode.REPLAYED else cache_dir) / f"{key}.json"
         if path.is_file():
-            stored = json.loads(path.read_text())
+            try:
+                stored = json.loads(path.read_text())
+            except (OSError, ValueError, RecursionError):
+                return result(ToolStatus.ERROR, error="stored weather record could not be read")
         elif mode == ProvenanceMode.REPLAYED:
             return result(ToolStatus.ERROR, error=f"no replay fixture for query key {key[:12]}")
 
@@ -88,6 +127,9 @@ def fetch_wind(
         cache_dir.mkdir(parents=True, exist_ok=True)
         (cache_dir / f"{key}.json").write_text(json.dumps(stored, indent=1))
 
+    if (not isinstance(stored, dict) or not _valid_response(stored.get('response'))
+            or not isinstance(stored.get('retrieved_at'), str) or len(stored['retrieved_at']) > 64):
+        return result(ToolStatus.ERROR, error="weather record failed source validation")
     resp = stored["response"]
     hourly, units = resp.get("hourly") or {}, resp.get("hourly_units") or {}
     lo, hi = start.timestamp(), end.timestamp()
@@ -119,20 +161,23 @@ def _fetch(params: dict, client: httpx.Client | None, timeout_s: float):
     own = client is None
     client = client or httpx.Client()
     try:
-        with client.stream("GET", ARCHIVE_URL, params=params, timeout=timeout_s) as r:
+        with client.stream("GET", ARCHIVE_URL, params=params, timeout=timeout_s, follow_redirects=False) as r:
             body = b""
             for chunk in r.iter_bytes():
                 body += chunk
                 if len(body) > MAX_RESPONSE_BYTES:
                     return None, (ToolStatus.ERROR, "response exceeded size limit")
         if r.status_code == 400:
-            reason = _json(body).get("reason", "bad request")
-            return None, (ToolStatus.INVALID_INPUT, f"source rejected query: {str(reason)[:200]}")
+            # Source error prose can contain identifiers or instructions. Report
+            # only the application-owned status; never echo the remote body.
+            return None, (ToolStatus.INVALID_INPUT, "source rejected query (HTTP 400); check parameter values")
         if r.status_code != 200:
             return None, (ToolStatus.ERROR, f"source HTTP {r.status_code}")
         payload = _json(body)
         if not payload:
             return None, (ToolStatus.ERROR, "source returned invalid JSON")
+        if not _valid_response(payload):
+            return None, (ToolStatus.ERROR, "weather response failed source validation")
         return {"source_version": SOURCE_VERSION, "retrieved_at": datetime.now(UTC).isoformat(), "params": params, "response": payload}, None
     except httpx.TimeoutException:
         return None, (ToolStatus.TIMEOUT, f"source did not respond within {timeout_s}s")
@@ -147,5 +192,5 @@ def _json(body: bytes) -> dict:
     try:
         value = json.loads(body)
         return value if isinstance(value, dict) else {}
-    except ValueError:
+    except (ValueError, RecursionError):
         return {}

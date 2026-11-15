@@ -10,12 +10,27 @@ from adjudicator.llm.client import ModelClient
 from adjudicator.retrieval.policy import MAX_CHUNK_CHARS, PolicyIndex
 from adjudicator.retrieval.questions import MAX_TOTAL_CHARS, MAX_TOTAL_CHUNKS, retrieve_questions
 from adjudicator.security.evidence import masker_for_packet
+from adjudicator.security.injection import packet_signals
 from adjudicator.storage.checks import get_check, list_checks, record_check
 from adjudicator.storage.decisions import append_decision
 from adjudicator.storage.ledger import LedgerConflict, append_evidence, list_evidence, load_packet, record_tool_result
 from adjudicator.tools.weather import fetch_wind
-from adjudicator.workflows.baseline import decide_outcome, is_material, run_baseline, run_recommendation, verify_seal
+from adjudicator.workflows.baseline import decide_outcome, is_material, run_baseline, run_recommendation, security_review_result, verify_seal
 from adjudicator.workflows.budget import BudgetExceeded, RunBudget
+
+
+# Post-preparation tools are mode-specific. Source/model text never enters a
+# generic dispatcher, destination selector or tool-argument parser.
+MODE_TOOL_ALLOWLIST = {
+    WorkflowMode.ONE_PASS_BASELINE: frozenset(),
+    WorkflowMode.FIXED_SEQUENCE_CONTROL: frozenset({'weather'}),
+    WorkflowMode.DYNAMIC_ADAPTIVE_WORKFLOW: frozenset({'weather', 'policy_retrieval'}),
+}
+
+
+def authorize_tool(mode: WorkflowMode, tool_name: str) -> None:
+    if tool_name not in MODE_TOOL_ALLOWLIST[WorkflowMode(mode)]:
+        raise ValueError('source tool is not permitted in this workflow mode')
 
 
 def _context(conn, packet, claim, mode, scope):
@@ -146,6 +161,7 @@ def _dynamic(conn, packet, index, weather_entry, weather_usable, scope, budget):
         else:
             _decision(conn, scope, 'RETRIEVE_POLICY', 'A required policy question has missing or omitted source context.',
                       name, record.check.evidence_ids)
+            authorize_tool(WorkflowMode.DYNAMIC_ADAPTIVE_WORKFLOW, 'policy_retrieval')
             _policy_followup(conn, packet, index, name, scope, budget)
             budget.check_time()
             extra_tools += 1
@@ -200,12 +216,22 @@ def run_engine(mode: WorkflowMode, packet: EvidencePacket, client: ModelClient, 
     tool = None
     try:
         budget.check_time()
+        signals = packet_signals(packet)
+        if signals:
+            return security_review_result(packet, case_id=case_id, run_id=run_id,
+                workflow_mode=mode, budget=budget, signals=signals)
         if mode == WorkflowMode.ONE_PASS_BASELINE:
             return run_baseline(packet, client, case_id=case_id, run_id=run_id,
                 max_active_seconds=max_active_seconds, max_tokens=max_tokens, budget=budget)
+        authorize_tool(mode, 'weather')
         tool, weather_entry, usable = _weather(conn, claim, ProvenanceMode(weather_mode), scope, budget)
         # Preserve a completed response before observing expiry; it must not fund another call.
         budget.check_time()
+        signals = packet_signals(packet, list_evidence(conn, **scope))
+        if signals:
+            result = security_review_result(packet, case_id=case_id, run_id=run_id,
+                workflow_mode=mode, budget=budget, signals=signals)
+            return result.model_copy(update={'weather': tool.model_dump(mode='json')})
         gaps = []
         if mode == WorkflowMode.DYNAMIC_ADAPTIVE_WORKFLOW:
             _, _, gaps = _dynamic(conn, packet, index, weather_entry, usable, scope, budget)

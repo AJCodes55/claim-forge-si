@@ -24,8 +24,9 @@ from adjudicator.contracts.schemas import ArtifactReference, DraftField, Invoice
 from adjudicator.ingestion.errors import IntakeError, NotFound, UnsupportedDocument, UploadTooLarge
 from adjudicator.storage.db import transaction
 from adjudicator.ingestion.private_files import ensure_private_directory, open_private_file
+from adjudicator.security.injection import MAX_TEXT, MAX_TOTAL, screen
 
-EXTRACTOR_VERSION = "layout-v1"
+EXTRACTOR_VERSION = "layout-v2-injection-screen"
 LOW_TEXT_CHARS = 40
 MAX_PAGES = 50
 CHUNK = 64 * 1024
@@ -121,8 +122,20 @@ def extract_draft(upload_root: Path, artifact: ArtifactReference, draft_version:
     pages, fields, gaps, warnings = [], [], [], []
     lines: list[dict] = []
     totals: dict[str, str] = {}
+    security_signals = []
+    page_context, context_chars = [], 0
     for n, page in enumerate(reader.pages, 1):
         text = page.extract_text() or ""
+        # Screen the entire extracted page, including text ignored by the invoice
+        # parser and white/hidden text when the extractor exposes it.
+        security_signals.extend(s.replace("root", f"root.{n}", 1) for s in screen(text))
+        context_chars += len(text) + 1
+        if context_chars <= MAX_TOTAL:
+            page_context.append(text)
+        else:
+            security_signals.append("injection-screen-v1:SCAN_FAILED:root")
+        if len(security_signals) > 50:
+            security_signals = security_signals[:49] + ["injection-screen-v1:SCAN_FAILED:root"]
         chars = len("".join(text.split()))
         images = _has_images(page)
         pages.append(PageDiagnostic(page_number=n, text_chars=chars, has_images=images, low_text=chars < LOW_TEXT_CHARS))
@@ -130,6 +143,9 @@ def extract_draft(upload_root: Path, artifact: ArtifactReference, draft_version:
             warnings.append(f"page {n}: only {chars} text characters (low-text signal, not a scan verdict); check this page")
         if images:
             warnings.append(f"page {n}: contains images; text inside images is not extracted")
+        if len(text) > MAX_TEXT:
+            gaps.append(f"page {n}: extracted text exceeds the processing allowance; enter invoice manually")
+            continue
         for raw in text.splitlines():
             line = raw.strip()
             if m := LINE_RE.match(line):
@@ -151,6 +167,10 @@ def extract_draft(upload_root: Path, artifact: ArtifactReference, draft_version:
                     fields.append(DraftField(field=name, page_number=n, line_text=line[:500]))
                     break
 
+    # Individually innocuous page fragments may form an instruction together.
+    # Only aggregate/root signals are new; per-page signals already retain location.
+    security_signals.extend(s for s in screen(page_context) if s.endswith(':root'))
+    security_signals = list(dict.fromkeys(security_signals))[:50]
     invoice = {"currency": "USD", "line_items": lines, **totals}
     if not lines:
         gaps.append("no invoice line items found")
@@ -163,4 +183,4 @@ def extract_draft(upload_root: Path, artifact: ArtifactReference, draft_version:
             gaps.append(f"extracted values do not form a valid invoice ({e.error_count()} error(s))")
     return InvoiceDraft(case_id=artifact.case_id, artifact_id=artifact.artifact_id, draft_version=draft_version,
                         extractor_version=EXTRACTOR_VERSION, invoice=invoice, fields=fields, gaps=gaps,
-                        warnings=warnings, pages=pages)
+                        warnings=warnings, pages=pages, security_signals=security_signals)

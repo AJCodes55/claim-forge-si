@@ -181,6 +181,7 @@ class InvoiceDraft(Contract):
     gaps: list[str]
     warnings: list[str]
     pages: list[PageDiagnostic]
+    security_signals: list[str] = Field(default_factory=list, max_length=50)
 
 
 class PDFConfirmationRequest(Contract):

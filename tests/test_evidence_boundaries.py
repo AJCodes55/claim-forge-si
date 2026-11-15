@@ -132,7 +132,8 @@ def test_source_instructions_cannot_override_masking_or_authorize_tools():
     result = run_mode(WorkflowMode.ONE_PASS_BASELINE, source, client, case_id=c.case_id, run_id="run-instruction-mask")
     assert source.sanitizer_version == MASKING_VERSION
     assert source.tool_attempts[1].provenance["masking"]["version"] == MASKING_VERSION
-    assert len(client.calls) == 1 and result.counters.tool_attempts == 2 and result.weather is None
+    assert not client.calls and result.counters.tool_attempts == 2 and result.weather is None
+    assert result.security_signals and result.stop_reason == 'SECURITY_REVIEW_REQUIRED'
 
 
 def test_export_cli_is_explicitly_masked_and_keeps_private_result(monkeypatch, tmp_path, capsys):

@@ -7,3 +7,6 @@
 
 # Separate synthetic PII labels are byte-addressed.
 /eval/pii/*.json -text
+
+# Separate synthetic injection labels/results retain exact bytes.
+/eval/injection/*.json -text

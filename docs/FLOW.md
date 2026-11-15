@@ -78,3 +78,19 @@ For each proposed citation: try the cited evidence ID first; `resolve_quote` und
 ## 14. Basic PII projection (Phase 3, F-014 local work)
 
 `build_packet` supplies narrative, confirmed invoice descriptions, selected policy text and trusted exact coordinates to `make_masking_metadata`. `security.pii.detect_spans` discovers bounded contextual identities; metadata stays private inside the original preparation audit. `EvidenceMasker` uses the v2 rules plus stable configured values to mask model/export projections. It omits precise-location keys recursively, masks structured identity fields and checks projected leaves for detected residue before returning. Recommendation and semantic-verifier callers complete this check before dispatch; `export_evidence` uses it before returning a shared envelope. Failure has no raw fallback. Canonical SQLite/source/result text stays unchanged, and masked citation spans still map only to their exact original source. See `docs/PII.md` for limitations and v1 read/reprepare compatibility.
+
+## 15. Injection screening and quarantine (Phase 3, F-015)
+
+PDF `extract_draft` screens every extracted page before parsing invoice lines and saves sanitized codes in `InvoiceDraft.security_signals`. Investigation copies the current draft audit into sealed preparation provenance; a legacy unscreened draft produces UNSCREENED_PDF. `run_engine` screens the packet before post-preparation tools, checks the mode allowlist at each dispatch, and screens recorded weather before adaptive follow-ups. `run_recommendation` checks the complete scoped view again (including follow-up policy/questions) before PII projection and `evidence_message`. A flagged source returns `security_review_result`: no affected model call, SECURITY_REVIEW_REQUIRED, codes and unresolved manual handling, plus preserved deterministic M1/M2 behavior. Existing validation and the atomic review gate save it as AWAITING_REVIEW; export/restart retain signals. The semantic assessor screens source context/model assertions before choosing a client/reserving tokens and stays UNKNOWN when blocked. Correction prompts include only allowlisted contract paths and Pydantic error types; unknown keys are fixed markers. No source/model content becomes a dispatcher action or review approval. See `docs/INJECTION_DEFENSES.md` and `eval/injection/README.md`; full durable recovery and sanitized tracing remain pending.
+
+## 16. Stress-tested transport and source validation (F-015, D-054)
+
+`OpenAICompatibleClient.complete` disables redirects, streams a bounded response,
+validates bounded text and rejects tool requests/unsafe metadata before returning a
+reply. Recommendation/verifier also check replaceable-client content. Weather
+validates live/cache/replay structures and finite aligned measurements before
+aggregation, returns generic errors without source-prose echo, and disables
+redirects. `screen` inspects both individual leaves and bounded ordered values;
+PDF extraction additionally screens combined page context. Source key strings are
+checked independently and cannot enter aggregate context or diagnostic paths.
+See the separate 300-mutation report; encoded detection misses remain limitations.

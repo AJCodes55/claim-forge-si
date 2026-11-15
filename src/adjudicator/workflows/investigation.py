@@ -7,7 +7,7 @@ from collections.abc import Callable
 from adjudicator.contracts.enums import ExecutionState, ProvenanceMode, ReviewDecision, StopReason, WorkflowMode
 from adjudicator.contracts.schemas import CaseState, InvestigationResult, PolicyChunk, ReviewAction, utcnow
 from adjudicator.ingestion.errors import Conflict
-from adjudicator.ingestion.intake import _save_state, investigation_inputs, load_case, load_declarations
+from adjudicator.ingestion.intake import _save_state, investigation_inputs, load_case, load_declarations, load_draft
 from adjudicator.llm.client import ModelClient
 from adjudicator.retrieval.policy import PolicyIndex
 from adjudicator.retrieval.questions import retrieve_questions
@@ -30,7 +30,7 @@ def _owned(conn, started: CaseState) -> CaseState:
     return current
 
 
-def _packet(claim, invoice, index, chunks, declarations=None):
+def _packet(claim, invoice, index, chunks, declarations=None, ingestion_security_signals=()):
     if index is not None and chunks is not None:
         raise ValueError('choose indexed policy or explicit fixture chunks, not both')
     if index is None:
@@ -44,6 +44,8 @@ def _packet(claim, invoice, index, chunks, declarations=None):
         provenance = {**index.provenance, 'queries': [q.query for q in retrieval.questions],
                       'chunk_ids': [c.chunk_id for c in chunks],
                       'selections': [q.model_dump(mode='json') for q in retrieval.questions]}
+    if ingestion_security_signals:
+        provenance = {**provenance, 'ingestion_security_signals': list(ingestion_security_signals)}
     return build_packet(claim, chunks, invoice, policy_provenance=provenance, declarations=declarations)
 
 
@@ -98,7 +100,12 @@ def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, exp
     # Shared preparation is a local two-operation batch: reserve its minimum before either operation starts.
     budget.reserve_tool()
     budget.reserve_tool()
-    packet = _packet(claim, invoice, index, chunks, load_declarations(conn, case_id))
+    # Confirmation changes invoice values, not the full-document security audit.
+    # Old drafts need re-extraction; absent screening must not imply clean text.
+    draft = load_draft(conn, case_id, case.draft_version) if case.draft_version is not None else None
+    ingestion_signals = (draft.security_signals if draft and draft.extractor_version == 'layout-v2-injection-screen'
+                         else ['injection-screen-v1:UNSCREENED_PDF:root'] if draft else [])
+    packet = _packet(claim, invoice, index, chunks, load_declarations(conn, case_id), ingestion_signals)
     masker_for_packet(packet)  # unsupported privacy preparation must fail before client creation
     with transaction(conn):
         case = load_case(conn, case_id)
