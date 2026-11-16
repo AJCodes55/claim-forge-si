@@ -66,6 +66,8 @@ def event(conn, record, kind, at):
         raise ValueError('invalid execution event')
     conn.execute('INSERT INTO execution_events(case_id,run_id,fence,event_type,at) VALUES (?,?,?,?,?)',
                  (record.case_id, record.run_id, record.fence, kind, at))
+    from adjudicator.storage.traces import execution_trace
+    execution_trace(conn, record, kind, at)
 
 
 def list_calls(conn, *, case_id, run_id):

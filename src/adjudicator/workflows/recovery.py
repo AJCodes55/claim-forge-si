@@ -87,6 +87,8 @@ def recover_case(conn, *, case_id, run_id, expected_case_version, recovery_id, l
         write_record(conn, recovered)
         for call in pending:
             write_call(conn, call.model_copy(update={'status': 'INTERRUPTED_UNKNOWN', 'completed_at': at}))
+            from adjudicator.storage.traces import call_trace
+            call_trace(conn,recovered,call.model_copy(update={'status':'INTERRUPTED_UNKNOWN','completed_at':at}),'CALL_UNKNOWN',at)
         session = ExecutionSession(conn, recovered, clock=lease_clock)
         with execution_context(session):
             packet = load_packet(conn, case_id=case_id, run_id=run_id)

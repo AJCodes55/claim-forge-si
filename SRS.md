@@ -161,3 +161,12 @@ limits. Review/resume replays, cancellation, restart and conservative interrupti
 accounting preserve immutable parent records. Supplemental human context never
 amends authoritative input or selects permissions. See docs/REVIEW_RESUME.md.
 Comprehensive sanitized tracing remains a separate Phase 3 acceptance gate.
+
+
+Implementation note (2026-11-15, F-018 local): persistence/SEC01/03/04 and
+FR15/18 traces use code-only typed events with opaque IDs, atomic append/head
+storage and validated consistent read export. Exact arguments/raw prose are
+omitted in favor of fixed argument policies/check enums; unknown time, token use
+and pricing remain explicit. Missing legacy history is not backfilled. See
+docs/TRACING.md. Live course-model validation and remaining release gates are
+pending; finite offline tests do not establish production security or quality.

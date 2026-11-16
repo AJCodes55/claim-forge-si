@@ -13,6 +13,7 @@ from adjudicator.ingestion.intake import _save_state, load_case
 from adjudicator.storage.db import transaction
 from adjudicator.storage.execution import event, list_calls, load_execution, now, source_input_hash, write_call, write_record
 from adjudicator.workflows.budget import BudgetExceeded, RunBudget
+from adjudicator.storage.traces import append_trace, call_trace, model_context
 
 
 class ExecutionSession:
@@ -78,6 +79,8 @@ class ExecutionSession:
             _save_state(self.conn, case.model_copy(update={'counters': snapshot.counters}), case.version)
             if kind or snapshot.pending_outputs != record.budget.pending_outputs:
                 event(self.conn, updated, 'RESERVED' if kind else 'CHECKPOINT', at)
+            if kind:
+                call_trace(self.conn, updated, call, 'CALL_RESERVED', at)
 
     def pending(self, kind):
         matches = [c for c in list_calls(self.conn, case_id=self.case_id, run_id=self.run_id)
@@ -105,6 +108,12 @@ class ExecutionSession:
             # when recovery charges from heartbeat through lease expiry.
             write_record(self.conn, record.model_copy(update={
                 'expires_at': max(record.expires_at, at + deadline_s + 5)}))
+            call = self.pending(kind)
+            fields = {'argument_policy': 'MASKED_EVIDENCE', 'prompt_version':model_context(request[0])} if kind=='MODEL' else {
+                'argument_policy':'SAVED_WEATHER_LOCATION_TIME' if operation=='weather' else 'BOUND_POLICY_CHECK'}
+            if operation=='policy_retrieval' and isinstance(request,list) and len(request)==3:
+                fields['check_name']=request[2]
+            call_trace(self.conn, record, call, 'CALL_DISPATCHED', at, **fields)
             return call.call_id
 
     def save_candidate(self, result, budget):
@@ -133,7 +142,9 @@ class ExecutionSession:
                      if c.status == 'PENDING' and c.request_hash is None]
             if not calls:
                 return
+            completed=[]
             for call in calls:
+                completed.append(call.model_copy(update={'status':'COMPLETED', 'response':{'dispatch':'NOT_STARTED'}, 'completed_at':now(self.clock)}))
                 write_call(self.conn, call.model_copy(update={'status': 'COMPLETED',
                     'response': {'dispatch': 'NOT_STARTED'}, 'completed_at': now(self.clock)}))
                 if call.kind == 'MODEL':
@@ -141,6 +152,9 @@ class ExecutionSession:
                         raise Conflict('unstarted model reservation does not match the saved budget')
                     budget._pending = ()
             self.persist(budget)
+            current=self.assert_owned()
+            for call in completed:
+                call_trace(self.conn,current,call,'CALL_COMPLETED',now(self.clock))
 
     def close(self, status, case, counters):
         # Caller owns the state/result transaction. Do not renew after a status
@@ -165,7 +179,7 @@ def create_execution(conn, started, packet, budget, *, clock=None, lease_seconds
         case_version=started.version, invoice_version=started.confirmed_invoice_version,
         packet_hash=packet.packet_hash, owner=uuid.uuid4().hex, fence=1, status='ACTIVE',
         heartbeat_at=at, expires_at=at + lease_seconds, budget=state,
-        source_input_hash=source_input_hash(conn, started.case_id))
+        source_input_hash=source_input_hash(conn, started.case_id),trace_version="trace-event-v1")
     conn.execute('INSERT INTO run_execution VALUES (?,?,?,?,?)',
                  (record.case_id, record.run_id, record.fence, record.owner, record.model_dump_json()))
     if inherited_calls is not None:
@@ -181,6 +195,14 @@ def create_execution(conn, started, packet, budget, *, clock=None, lease_seconds
     # The exact same snapshot must be visible through both case and execution.
     _save_state(conn, started.model_copy(update={'counters': state.counters}), started.version)
     event(conn, record, 'ACQUIRED', at)
+    for call in list_calls(conn,case_id=record.case_id,run_id=record.run_id):
+        if call.origin_run_id is None:
+            call_trace(conn,record,call,'PREPARATION_COMPLETED',at,argument_policy='LOCAL_PREPARATION')
+    from adjudicator.storage.checks import list_checks
+    for saved in list_checks(conn,case_id=record.case_id,run_id=record.run_id):
+        append_trace(conn,record.case_id,record.run_id,'CHECK_SNAPSHOT',at,
+            refs={'evidence_refs':saved.check.evidence_ids},check_name=saved.check.name,
+            check_status=saved.check.status,counters=state.counters,fence=record.fence)
     return ExecutionSession(conn, record, clock=clock, lease_seconds=lease_seconds)
 
 
@@ -230,6 +252,8 @@ class DurableRunBudget(RunBudget):
                 else 'INTERRUPTED_UNKNOWN', 'response': response, 'completed_at': at}))
             record = load_execution(self.session.conn, case_id=self.session.case_id, run_id=self.session.run_id)
             event(self.session.conn, record, 'CALL_COMPLETED' if reply is not None else 'CALL_UNKNOWN', at)
+            call_trace(self.session.conn, record, call.model_copy(update={'status':'COMPLETED' if reply is not None else 'INTERRUPTED_UNKNOWN',
+                'response':response,'completed_at':at}),'CALL_COMPLETED' if reply is not None else 'CALL_UNKNOWN',at)
         if failure is not None:
             raise failure
 
@@ -252,3 +276,5 @@ class DurableRunBudget(RunBudget):
             write_call(self.session.conn, call.model_copy(update={'status': 'COMPLETED', 'completed_at': at, **receipt}))
             record = load_execution(self.session.conn, case_id=self.session.case_id, run_id=self.session.run_id)
             event(self.session.conn, record, 'CALL_COMPLETED', at)
+            call_trace(self.session.conn,record,call.model_copy(update={'status':'COMPLETED','completed_at':at,**receipt}),
+                'CALL_COMPLETED',at)

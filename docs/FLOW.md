@@ -124,3 +124,26 @@ reconciles the immutable result, model usage/reservation receipts and counters.
 Queue/resume also bind workflow mode. The new optional ExecutionRecord field keeps
 legacy reads/recovery compatible; missing original binding blocks new continuation.
 Corrupt resume receipt JSON produces a controlled conflict without dispatch.
+
+
+## 18. Persistent sanitized trace (F-018 local)
+
+Execution journal events invoke storage.traces.execution_trace inside the original
+transaction. Durable reservations, bound dispatch, completions, unknown recovery/
+cancellation and preparation/check snapshots append strict events. Managed check,
+decision and assessment writers append code-only observations under their existing
+fence checks. review_case appends HUMAN_REVIEW atomically with action/state/queue.
+No-op replay adds no event. Payload IDs become keyed opaque refs before storage;
+there is no prose/details channel. run_traces plus run_trace_heads commit together.
+export_trace uses one bounded read snapshot, validates scope/order/chain/head and
+summary accounting, and emits the standalone SharedTraceExport via export-trace CLI.
+Unknown usage/cost and missing legacy history stay explicit. See TRACING.md.
+
+
+F-018 second stress pass: create_execution stores the original trace-version marker;
+RUN_STARTED signs numeric limits. append_trace authenticates typed original/tail
+rows and the head before adding events. export_trace rejects missing native
+history/marker and reconciles signed lifecycle/limits and pending reservations,
+not only token/call totals. Genuine pre-trace legacy recovery stays partial.
+A failed trace head write after a model reply rolls back the completion journal;
+recovery marks its consumption unknown and never repeats the external call.

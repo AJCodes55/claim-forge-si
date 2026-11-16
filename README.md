@@ -174,4 +174,19 @@ invoices or tool permissions. Duplicate resume returns the saved result; interru
 work uses recovery without replay. Child exports identify cumulative usage and
 parent lineage separately from initial benchmark runs. See
 [docs/REVIEW_RESUME.md](docs/REVIEW_RESUME.md) for request JSON, commands, privacy,
-SQLite v2 migration and limitations. Comprehensive sanitized traces follow next.
+SQLite v2 migration and limitations. Sanitized tracing is implemented locally below; live course-model validation remains pending.
+
+
+## Phase 3 sanitized trace export
+
+```bash
+uv run adjudicator export-trace --case-id CASE-ID --run-id RUN-ID > trace.json
+```
+
+The standalone event artifact contains opaque references, code-defined steps,
+review/state changes, call/check/support events, versions, timing, usage and stop
+reasons. It omits raw prompts/replies, human prose, credentials and coordinates.
+Counters distinguish inherited history from local work; unavailable pricing/usage
+and old missing history stay explicit. See [docs/TRACING.md](docs/TRACING.md) for
+contracts, SQLite v3 migration, CLI, privacy and integration limits. Verification
+is offline/synthetic; live course-managed gpt-5-nano validation remains pending.

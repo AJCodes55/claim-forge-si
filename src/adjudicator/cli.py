@@ -56,6 +56,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--chunks", type=Path, help="explicit fixture override: JSON list of PolicyChunk; default retrieves the pinned policy")
     b.add_argument("--fake-model", action="store_true", help="offline canned reply; output is labeled fake-model")
     b.add_argument("--declarations", type=Path, help="PolicyDeclarations JSON saved with the claim (policy period, deductible)")
+    t = sub.add_parser("export-trace", help="emit a code-only sanitized trace for one case/run")
+    t.add_argument("--case-id", required=True)
+    t.add_argument("--run-id", required=True)
     e = sub.add_parser("export-evidence", help="emit a masked shared view of one stored case/run")
     e.add_argument("--case-id", required=True)
     e.add_argument("--run-id", required=True)
@@ -89,6 +92,10 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "weather-check":
             out = fetch_wind(args.lat, args.lon, datetime.fromisoformat(args.time), args.tz,
                              mode=ProvenanceMode(args.mode) if args.mode else s.weather_mode).model_dump(mode="json")
+        elif args.cmd == "export-trace":
+            from adjudicator.storage.traces import export_trace
+            with closing(connect(s.sqlite_path)) as conn:
+                out = export_trace(conn, case_id=args.case_id, run_id=args.run_id)
         elif args.cmd == "export-evidence":
             with closing(connect(s.sqlite_path)) as conn:
                 out = export_evidence(conn, case_id=args.case_id, run_id=args.run_id)

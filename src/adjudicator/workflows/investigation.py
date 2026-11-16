@@ -212,6 +212,8 @@ def cancel_case(conn: sqlite3.Connection, *, case_id: str, expected_case_version
                 write_record(conn, record)
                 for call in pending:
                     write_call(conn, call.model_copy(update={'status': 'INTERRUPTED_UNKNOWN', 'completed_at': at}))
+                    from adjudicator.storage.traces import call_trace
+                    call_trace(conn,record,call.model_copy(update={'status':'INTERRUPTED_UNKNOWN','completed_at':at}),'CALL_UNKNOWN',at)
                 cancelled = _save_state(conn, cancelled.model_copy(update={'counters': counters}), cancelled.version)
                 event(conn, record, 'CANCELLED', at)
         from adjudicator.storage.continuations import cancel_continuations
@@ -253,6 +255,10 @@ def review_case(conn: sqlite3.Connection, action: ReviewAction) -> CaseState:
             version=case.version + 1, triage_outcome=None if followup else outcome,
             stop_reason=None if followup else case.stop_reason,
             review_history=[*case.review_history, action], updated_at=utcnow()), case.version)
+        from adjudicator.storage.traces import append_trace
+        append_trace(conn,case.case_id,case.run_id,'HUMAN_REVIEW',time.time(),
+            refs={'action_ref':action.action_id},review_decision=action.decision,
+            state_from=case.execution_state,state_to=new.execution_state,case_version=new.version,counters=new.counters)
         conn.execute('INSERT INTO actions VALUES (?,?,?,?)',
                      (action.case_id, action.action_id, fingerprint, new.model_dump_json()))
         return new

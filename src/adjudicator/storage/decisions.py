@@ -36,6 +36,9 @@ def append_decision(conn: sqlite3.Connection, decision: WorkflowDecision) -> Wor
             return decision
         conn.execute('INSERT INTO workflow_decisions VALUES (?,?,?,?)',
                      (decision.case_id, decision.run_id, decision.decision_id, encoded))
+        from adjudicator.storage.traces import managed_trace
+        managed_trace(conn,decision.case_id,decision.run_id,'DECISION_SELECTED',
+            refs={'evidence_refs':decision.evidence_ids},decision_action=decision.action,check_name=decision.check_name)
     return decision
 
 

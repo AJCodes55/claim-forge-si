@@ -161,3 +161,25 @@ binding. It never enters shared exports. Continuation checks independently recon
 source, original result/mode and completed receipt accounting; an old execution
 without the digest cannot authorize new external work. These consistency checks
 are not a MAC or protection against an attacker rewriting all database records.
+
+
+## Sanitized tracing (F-018 local)
+
+SQLite v3 adds append-only application trace rows and per-run head records. Typed
+TraceEvent/SharedTraceExport contracts restrict payloads to enums, numeric metrics
+and keyed opaque references; raw prompts, replies, arguments and human prose have
+no field. The original private case/run columns route records; they are not shared.
+Lifecycle/call/check/decision/support/review writes and trace appends share their
+transactions, including recovery and cancellation. Head-anchored keyed chaining
+detects independent event deletion/mutation; it does not authenticate a hostile DB.
+Exports are bounded consistent read snapshots, check counters against receipts and
+terminal events, distinguish inherited vs local calls and native vs partial legacy
+coverage, and preserve unknown time/usage/pricing. See docs/TRACING.md for limits.
+
+
+D-062 adds an original execution trace marker and signed initial limits. Native
+history loss cannot silently become legacy coverage; genuine old executions remain
+partial. Writers authenticate first/tail rows and head, while export validates the
+full chain and reconciles lifecycle, limits, pending reservations and counters.
+Native export contracts require an original start/limits/current counters. See
+TRACING.md for the two explicitly unexecuted Windows file-symlink fixture checks.
