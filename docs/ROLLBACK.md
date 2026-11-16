@@ -57,3 +57,12 @@ code intentionally rejects it. Restore a corresponding private pre-migration DB
 backup when reverting code, or use a separate disposable test DB. Do not strip
 tables/change the version stamp on a live database. User approval is required for
 any actual rollback/deletion; this entry records a recovery path only.
+
+
+## F-018 sanitized trace rollback
+
+Known-good code before F-018: 490eee1 (merged PR #8). SQLite upgrades to v3.
+Before opening a working DB keep its private pre-v3 backup. Rolling code back
+requires that matching backup or a separate disposable DB; never drop trace
+tables/change the version stamp to force a live DB into old code. This records
+a rollback path only; no database deletion or rollback has been performed.

@@ -375,11 +375,10 @@ A review request includes case ID, run ID, current version, reviewer identifier,
 
 Durable foundation is merged in PR #7 (`fa15caf`): original limits/counters,
 pending calls, fenced leases, atomic completion/review and explicit recovery to
-review without I/O. F-017 implements explicit human-authorized child resume locally:
+review without I/O. F-017 (merged PR #8) implements explicit human-authorized child resume:
 atomic approval/claim, immutable parent, cumulative inherited accounting, controlled
 missing-source work and unverified supplemental context. See `docs/RECOVERY.md`
-and `docs/REVIEW_RESUME.md`. No F-017 commit/push yet; comprehensive sanitized
-tracing remains the next chunk.
+and `docs/REVIEW_RESUME.md`. F-018 adds sanitized tracing locally below.
 
 After restart, restore completed evidence and remaining limits. Give tool attempts unique IDs and record pending/completed status. Persist a budget reservation, request start and pending attempt before I/O; commit usage, evidence, state and trace together after completion. Interruptions retain conservative reservations. Use a run lease with heartbeat and fencing token; late results cannot mutate a cancelled or superseded run. Release leases on normal exits and explicitly recover expired leases after restart. If the process stopped during a read-only call, record whether its outcome is unknown and permit a controlled retry within the budget; do not claim exactly-once external execution. Record active-time accounting conservatively so restart cannot reset limits.
 
@@ -388,6 +387,11 @@ After restart, restore completed evidence and remaining limits. Give tool attemp
 Invalid input needs correction; NO_DATA needs uncertainty; transient timeout/error allows at most one retry within global limits; unavailable model service produces a saved unresolved case. Use a run-scoped execution lease plus case-version checks to prevent concurrent execution. Namespace evidence, attempts, counters, reviews and traces by run ID. Benchmark modes use separate cloned cases/runs linked only by source_case_id; never query a previous mode's ledger. Cancellation persists and prevents later callbacks from completing the case. Save failure evidence without losing successful earlier checks.
 
 ### 3J Add structured observability
+
+F-018 implements this locally with strict code-only events, opaque references,
+atomic append/head persistence, consistent validated export snapshots and explicit
+unknown/legacy accounting. See docs/TRACING.md. No commit/push yet; live
+course-managed gpt-5-nano validation remains pending before Phase 3 sign-off.
 
 Trace event ID, case/run ID, state transition, tool attempt, sanitized arguments, status, evidence IDs, model/prompt version, timestamps, latency, usage and stop reason. Store concise decision summaries rather than hidden reasoning. Separate active workflow time from human waiting time. Include export filters so evaluation traces remain shareable.
 

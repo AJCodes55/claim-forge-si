@@ -589,6 +589,7 @@ class ExecutionRecord(Contract):
     budget: DurableBudgetState
     validated_result: InvestigationResult | None = None
     source_input_hash: Sha256 | None = None
+    trace_version: Literal["trace-event-v1"] | None = None
 
     @model_validator(mode="after")
     def _execution_bindings(self):
@@ -677,4 +678,79 @@ class ContinuationRecord(Contract):
             raise ValueError("queued request cannot have a resume identity")
         if self.status in {"RUNNING", "DONE"} and (self.resume_action_id is None or self.resume_hash is None):
             raise ValueError("claimed continuation needs its full resume identity")
+        return self
+
+
+TraceRef = Annotated[str, Field(pattern=r"^[a-z]+_[a-f0-9]{24}$")]
+
+
+class TraceEvent(Contract):
+    version: Literal["trace-event-v1"] = "trace-event-v1"
+    sequence: int = Field(ge=1)
+    case_ref: TraceRef
+    run_ref: TraceRef
+    kind: Literal["RUN_STARTED", "PREPARATION_COMPLETED", "CALL_RESERVED", "CALL_DISPATCHED",
+        "CALL_COMPLETED", "CALL_UNKNOWN", "CHECKPOINT", "RECOVERED", "REVIEW_READY", "FAILED",
+        "CANCELLED", "HUMAN_REVIEW", "CHECK_RECORDED", "CHECK_SNAPSHOT", "DECISION_SELECTED", "SUPPORT_ASSESSED"]
+    at: float = Field(ge=0, allow_inf_nan=False)
+    workflow_mode: WorkflowMode
+    limits: ExecutionLimits | None = None
+    counters: BudgetCounters | None = None
+    stop_reason: StopReason | None = None
+    state_from: ExecutionState | None = None
+    state_to: ExecutionState | None = None
+    review_decision: ReviewDecision | None = None
+    case_version: int | None = Field(default=None, ge=1)
+    action_ref: TraceRef | None = None
+    parent_run_ref: TraceRef | None = None
+    call_ref: TraceRef | None = None
+    origin_run_ref: TraceRef | None = None
+    attempt_ref: TraceRef | None = None
+    evidence_refs: list[TraceRef] = Field(default_factory=list, max_length=128)
+    check_name: CheckName | None = None
+    check_status: CheckStatus | None = None
+    support_status: SupportStatus | None = None
+    decision_action: Literal["RETRIEVE_POLICY", "REQUEST_CLARIFICATION", "NO_FOLLOWUP"] | None = None
+    operation: Literal["model_completion", "source_tool", "weather", "policy_retrieval", "preparation"] | None = None
+    argument_policy: Literal["MASKED_EVIDENCE", "SAVED_WEATHER_LOCATION_TIME", "BOUND_POLICY_CHECK", "LOCAL_PREPARATION"] | None = None
+    call_status: Literal["PENDING", "COMPLETED", "INTERRUPTED_UNKNOWN"] | None = None
+    dispatch_state: Literal["NOT_STARTED", "BOUND"] | None = None
+    reserved_output: int | None = Field(default=None, ge=0)
+    tokens_used: int | None = Field(default=None, ge=0, strict=True)
+    usage_known: bool | None = None
+    duration_ms: int | None = Field(default=None, ge=0)
+    inherited_calls: int | None = Field(default=None, ge=0)
+    model: Literal["gpt-5-nano", "gpt-5-nano-2025-08-07", "fake", "fake-model", "fake-verifier", "OTHER"] | None = None
+    model_ref: TraceRef | None = None
+    prompt_version: Literal["baseline-v9-framed-evidence", "policy-support-v8-human-context", "OTHER"] | None = None
+    fence: int | None = Field(default=None, ge=1)
+
+
+class SharedTraceExport(Contract):
+    format: Literal["adjudicator-shared-trace-v1"] = "adjudicator-shared-trace-v1"
+    case_ref: TraceRef
+    run_ref: TraceRef
+    workflow_mode: WorkflowMode
+    coverage: Literal["NATIVE", "PARTIAL_LEGACY"]
+    status: Literal["ACTIVE", "REVIEW", "FAILED", "CANCELLED", "LEGACY"]
+    limits: ExecutionLimits | None = None
+    counters: BudgetCounters | None = None
+    run_local_counters: BudgetCounters | None = None
+    unknown_usage: bool | None = None
+    pending_output_reservations: list[int] = Field(default_factory=list)
+    stop_reason: StopReason | None = None
+    parent_run_ref: TraceRef | None = None
+    inherited_calls: int = Field(ge=0)
+    events: list[TraceEvent] = Field(max_length=4096)
+    cost_usd: None = None
+    pricing_status: Literal["UNKNOWN"] = "UNKNOWN"
+    limitations: list[str]
+
+    @model_validator(mode="after")
+    def _native_snapshot(self):
+        if self.coverage=="NATIVE" and (
+                not self.events or self.events[0].kind!="RUN_STARTED"
+                or self.limits is None or self.counters is None or self.status=="LEGACY"
+                or self.events[0].limits!=self.limits):
+            raise ValueError("native trace needs its original run start, limits and current counters")
         return self

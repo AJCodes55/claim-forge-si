@@ -105,6 +105,10 @@ def _insert(conn, record):
     conn.execute('INSERT INTO required_checks VALUES (?,?,?,?,?,?)',
                  (record.case_id, record.run_id, record.check.name, record.revision, record.attempt_id,
                   json.dumps(record.model_dump(mode='json'), sort_keys=True, separators=(',', ':'))))
+    from adjudicator.storage.traces import managed_trace
+    managed_trace(conn,record.case_id,record.run_id,'CHECK_RECORDED',
+        refs={'evidence_refs':record.check.evidence_ids,'attempt_ref':record.attempt_id},
+        check_name=record.check.name,check_status=record.check.status)
 
 
 def _initial(conn, packet, entries, name, case_id, run_id):

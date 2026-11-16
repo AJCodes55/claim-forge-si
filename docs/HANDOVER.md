@@ -1,17 +1,17 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-15. Durable recovery is merged in PR #7 (`fa15caf`,
-feature commit `e75058f`). Local main was fast-forwarded before this work.
+Last updated: 2026-11-15. F-017 is merged in PR #8 (`490eee1`, feature b9de3e8).
+Local main was fast-forwarded to that merge before this work.
 
-**Active branch:** `feature/phase3-review-resume` (F-017 verified checkpoint; commit/push authorized, not merged;
-user opens the PR). Base: `fa15caf`. Work: `docs/work/F-017-review-resume.md`.
+**Active branch:** `feature/phase3-sanitized-tracing` (F-018 verified checkpoint; commit/push explicitly authorized,
+not merged; user opens the PR). Base: `490eee1`. Work: `docs/work/F-018-sanitized-tracing.md`.
 
 ## Current working agreement
 
-The user confirmed PR #7 merged, requested actual review/resume, then explicitly
-requested a second independent stress pass, then explicitly authorized this
-F-017 commit/push. Scope is the verified feature branch checkpoint only. The user opens/merges
-PRs; never merge automatically. One work-package branch and no teammate overlap.
+User requested sanitized tracing, then a second independent stress pass and an
+explanation of the two Windows test skips. The user has now explicitly authorized
+this verified F-018 commit/push. Publish the feature branch checkpoint only.
+The user opens/merges PRs; no automatic PR/merge. No teammate overlap.
 
 Before coding: fetch GitHub, compare to main and preserve all local work. Real
 `.env` files/credentials stay private. Include relevant planning/docs in eventual
@@ -124,16 +124,46 @@ CLI use. Earlier F-017 baseline: **899 passed, two Windows skips in 84.21s**; th
 superseded by the 927-test second stress pass above.
 No dependencies, live model/weather calls or frozen workflows were used.
 
+## Current F-018 sanitized tracing work
+
+Second stress pass: eight saved-state fault probes failed and were fixed. Native
+trace markers/signed initial limits prevent silent downgrade; append first/tail
+authentication and lifecycle/pending-reservation reconciliation reject inconsistent
+data. Twenty-one new stress scenarios include five review races and a head-write
+failure after a model reply. Final second stress regression: **988 passed, two Windows file-symlink skips,
+no warnings in 90.55s**. See F-018 and D-062.
+
+Windows skips are exactly two real file-symlink fixtures denied with WinError 1314.
+Junction/traversal/exclusive/ACL tests run. Do not change OS settings or mock them
+as passing. A Mac teammate or permitted Windows session can execute the two named
+tests in TRACING.md; native macOS validation remains pending.
+
+Strict TraceEvent/SharedTraceExport contracts and SQLite v3 trace/head tables now
+record code-only events atomically with lifecycle/call/check/decision/support and
+review changes. IDs use opaque keyed refs; no raw prose/prompts/replies/credentials
+or coordinates enter payloads. export-trace validates bounded scope/order/integrity,
+head and accounting under a consistent read snapshot. Unknown cost/usage/latency,
+inherited history and partial legacy coverage remain explicit. Read TRACING.md.
+
+Thirty-seven trace scenarios and two contract fixtures cover modes/verifier,
+continuations, replay, real process exits, cancellation, concurrency, atomic faults,
+privacy/metadata canaries, corrupt encodings/head/summary and migration. First full
+offline checkpoint: **966 passed, two Windows skips in 100.69s**; superseded
+by the 988-test second stress pass above. All 21 frozen hashes match; dependencies/lockfile are unchanged.
+No live endpoints, staging, commits or pushes. F-018 work file records details.
+
 ## Remaining Phase 3 work, in order
 
-1. F-017 is verified and ready for an explicitly approved checkpoint; PR merge is manual.
-2. Complete sanitized exportable tracing and final integrated fault/security checks.
-3. Hand off to UI/integration, then full comparative evaluation. No teammate overlap.
+1. F-018 second stress pass is verified locally; checkpoint only after explicit user approval.
+2. Run a controlled live synthetic end-to-end course-managed gpt-5-nano validation
+   with local credentials, then address observed failures before Phase 3 sign-off.
+3. Final integration/handoff notes; Monisha owns subsequent UI/demo and evaluation.
 
-Recovery itself still performs no I/O. Continuation is explicit and human-authorized;
-there is no automatic same-step replay. Pure local preparation before initial durable
-initialization may repeat without a cross-process time journal. Unknown/legacy
-allowance cannot be invented. See RECOVERY.md for the unchanged boundaries.
+F-017 merged in PR #8. Recovery itself performs no I/O; continuation is explicit.
+Pure preparation before original durable ownership remains outside a cross-process
+journal. Legacy budgets/input bindings cannot be invented. Trace migration is v3;
+restore the matching pre-v3 private DB backup for rollback to pre-trace code.
+F-018 commit/push is now explicitly authorized. PR creation/merge remains with the user.
 
 ## Important engine limits and calibration context
 
@@ -179,7 +209,7 @@ omitted (D-048). Durable budgets/leases are merged; F-017 adds explicit human-au
 
 Read AGENTS.md, CONSTRAINTS.md, current work file and relevant architecture/flow.
 Fetch/check branches before edits, run appropriate offline checks, record meaningful
-decisions, and update this file before handoff. This F-017 checkpoint commit/push is explicitly authorized. PR merge remains manual.
+decisions, and update this file before handoff. F-017 is merged; F-018 is local only, with no commit/push authorization.
 
 
 Checkpoint note: this authorization covers F-017 source, tests and related planning/
@@ -187,3 +217,9 @@ Markdown/handoff documents. User opens/merges PR; no PR creation or merge author
 All 927 tests were offline with fake model replies; no live gpt-5-nano call was made.
 Live synthetic validation through the course-managed gpt-5-nano endpoint remains
 pending before Phase 3 sign-off. Real credentials stay only in local .env, never Git.
+
+
+F-018 publication authorization: the user explicitly requested commit and push
+after the 988-pass/two-Windows-skip stress result. Include related planning, docs
+and tests; exclude .env/private runtime data. Live course-managed gpt-5-nano
+validation remains pending. Prior local-only/no-push notes describe earlier states.

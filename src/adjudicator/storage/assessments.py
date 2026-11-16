@@ -77,6 +77,11 @@ def save_assessment(conn: sqlite3.Connection, assessment: FindingSupportAssessme
             return assessment
         conn.execute("INSERT INTO finding_assessments VALUES (?,?,?,?,?)", (assessment.case_id, assessment.run_id,
                      assessment.verification_id, assessment.finding_key, _canonical(assessment)))
+        from adjudicator.storage.traces import managed_trace
+        managed_trace(conn,assessment.case_id,assessment.run_id,'SUPPORT_ASSESSED',
+            refs={'evidence_refs':list(dict.fromkeys([*assessment.context_evidence_ids,*assessment.fact_evidence_ids]))},
+            support_status=assessment.support_status,prompt_version=assessment.verifier_version
+                if assessment.verifier_version=='policy-support-v8-human-context' else 'OTHER')
     return assessment
 
 

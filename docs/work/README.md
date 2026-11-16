@@ -28,7 +28,9 @@ Each file traces one piece of work start to finish so anyone (human or AI) can p
 
 | [F-016](F-016-durable-recovery.md) | Durable budgets, fences and interruption recovery | MERGED in PR #7 |
 
-| [F-017](F-017-review-resume.md) | Human-authorized bounded review/resume | DONE; VERIFIED CHECKPOINT PUSH AUTHORIZED |
+| [F-017](F-017-review-resume.md) | Human-authorized bounded review/resume | MERGED in PR #8 |
+
+| [F-018](F-018-sanitized-tracing.md) | Sanitized persistent event traces | DONE; VERIFIED CHECKPOINT PUSH AUTHORIZED |
 
 ## Template
 
