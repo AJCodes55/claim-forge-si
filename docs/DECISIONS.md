@@ -163,3 +163,23 @@ a new UI dependency or incorporating the deferred dataset importer. Offline brow
 fault probes plus 1078 passing Python checks/21 progress Node checks verify this
 checkpoint; no live model-quality claim or DB migration. User authorized checkpoint commit
 after the final burst/out-of-order stress checks passed.
+
+
+**D-069 · 2026-11-16 · Save human approval independently of explicit continuation dispatch.**
+F-023 reuses review/continuation/resume/recovery APIs in the shared progress
+session so mutations cannot race intake navigation/start/cancel. Reviewer identity,
+finite decision fields, explicit inspect/confirm and saved case/run/version bind
+new actions. Original body/action/timestamp survives unknown responses for explicit
+retry even after state advances. Read saved lineage after reload without dispatch;
+context-only resume requires actual new text. Show unknown/exhausted/safety allowance
+as blocked; server receipts/source hashes/clock remain authoritative. Recovery
+never replays calls. Drafts remain private in memory, with discard/stale-state
+handling. Reject: automatic resume on approval/reload, resetting counters, accepting
+historical reviews, hiding unknown usage, treating reviewer labels as authentication,
+or extending arbitrary tools through human prose. No dependency/schema change.
+
+F-023 final gap review: refresh dirty-draft controls immediately on input and close
+obsolete confirmation summaries explicitly when saved scope/version changes.
+A polling/loading indicator alone does not invalidate a correctly bound draft.
+The same pure scope check guards submission; renderer events independently verify
+no stale review/recovery dispatch. Do not leave an old dialog with a cleared action.

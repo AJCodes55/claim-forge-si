@@ -20,7 +20,8 @@ def test_only_named_packaged_ui_assets_are_exposed_with_csp(tmp_path, index):
     with TestClient(create_app(settings(tmp_path), index=index), base_url=BASE) as client:
         for path, media in [('/', 'text/html'), ('/ui/styles.css', 'text/css'),
                             ('/ui/app.mjs', 'text/javascript'), ('/ui/intake.mjs', 'text/javascript'),
-                            ('/ui/progress-state.mjs', 'text/javascript'), ('/ui/progress-view.mjs', 'text/javascript')]:
+                            ('/ui/progress-state.mjs', 'text/javascript'), ('/ui/progress-view.mjs', 'text/javascript'),
+                            ('/ui/review-state.mjs', 'text/javascript'), ('/ui/review-view.mjs', 'text/javascript')]:
             response = client.get(path)
             assert response.status_code == 200
             assert response.headers['content-type'].startswith(media)

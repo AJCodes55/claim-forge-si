@@ -458,6 +458,12 @@ Render execution state, completed checks, pending evidence, stop reason and the 
 
 ### 4D Implement review and resume controls
 
+F-023 implements the local review/resume/recovery UI on feature/phase4-review-resume-ui,
+based on merged PR #13 / efd1c2a. Explicit version-bound inspect/confirm, saved
+approval without dispatch, same-action retry and historical read-only behavior;
+see docs/REVIEW_UI.md and docs/work/F-023-review-resume-ui.md for checks/limits.
+Checkpoint commit/push authorized after final review; 4E-J integration is next.
+
 Only show valid actions for the current saved state. Bind each submission to case/version and action ID; disable repeated clicks while pending, while still relying on backend idempotency. Require an override reason. After restart or page refresh, load persisted state and evidence rather than restarting automatically. Distinguish completed review from a request for further investigation.
 
 ### 4E Integrate progressively

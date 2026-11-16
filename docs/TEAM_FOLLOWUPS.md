@@ -27,5 +27,5 @@ remain unchanged. Validate sources and synthetic status before any live use.
 The current design is a functional local prototype. The user expects to revisit
 visual design later. Preserve completed backend controls, validation, exact invoice
 values, error recovery, accessibility and state/version binding during redesign.
-Progress/evidence functionality is the next implementation chunk; triage review/
-resume controls and final integration/evaluation remain separate subsequent work.
+Progress/evidence and review/resume controls have local implementation checkpoints;
+final integration/evaluation remains separate subsequent work.

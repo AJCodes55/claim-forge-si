@@ -1,7 +1,7 @@
 # Local API and durable run management (F-020)
 
 Phase 4 Chunk 1 wraps the existing workflow services. F-021 now adds the
-[local intake UI](INTAKE_UI.md) at `/`; F-022 adds the [progress/evidence UI](PROGRESS_UI.md); review controls follow separately. Use synthetic claims only. This is a trusted local prototype: it has
+[local intake UI](INTAKE_UI.md) at `/`; F-022 adds the [progress/evidence UI](PROGRESS_UI.md); F-023 adds [human review/resume/recovery controls](REVIEW_UI.md). Use synthetic claims only. This is a trusted local prototype: it has
 loopback/same-origin controls, not a multi-user authentication or hosting system.
 Private case detail/result endpoints are for the local operator; use the existing
 masked evidence and code-only trace exports when sharing project evidence.

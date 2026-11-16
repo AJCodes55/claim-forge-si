@@ -1,3 +1,4 @@
+import {mountReview} from './review-view.mjs';
 import {ProgressSession, modes, runOptions, currentSelection, canStart, canCancel, shouldPoll} from './progress-state.mjs';
 
 const $ = id => document.getElementById(id);
@@ -48,17 +49,20 @@ export function mountInvestigation(callbacks) {
   let exportBusy = false, optionSignature = '', sourceView = null, cancelTarget = null;
   const session = new ProgressSession({...callbacks, changed:render});
   session.s.pageVisible = !document.hidden;
+  const review = mountReview(session);
   function sourceButton(id) {
     const button = node('button', 'Source: ' + id, 'source-button'); button.type = 'button';
     button.addEventListener('click', () => loadSources(id)); return button;
   }
   function render(s) {
     if (!s.case) return;
+    review.render(s);
     $('progress-environment').textContent = `New work uses ${s.config?.offline ? 'fake-model (offline wiring demo)' : s.config?.model_id || 'the configured course model'} · weather ${s.config?.weather_mode || 'not recorded'}. Saved results retain their own provenance.`;
     $('progress-error').hidden = !s.error; $('progress-error').textContent = s.error || '';
     $('progress-notice').hidden = !s.notice; $('progress-notice').textContent = s.notice || '';
     $('progress-uncertain').hidden = !s.uncertain;
-    $('progress-retry').textContent = s.uncertain?.kind === 'cancel' ? 'Retry the same cancellation' : 'Retry the same start request';
+    const retryNames={cancel:'cancellation',start:'start request',review:'human review',resume:'continuation request',recover:'recovery'};
+    $('progress-retry').textContent = 'Retry the same ' + (retryNames[s.uncertain?.kind] || 'saved action');
     $('progress-retry').disabled = s.mutating;
     $('start-investigation').disabled = !canStart(s);
     $('start-investigation').textContent = s.mutating && !s.selection.runId ? 'Saving request…' : 'Start investigation →';
@@ -229,8 +233,11 @@ export function mountInvestigation(callbacks) {
     });
   }
   $('progress-refresh').addEventListener('click', () => session.refresh({manual:true}));
-  $('progress-run').addEventListener('change', () => session.select($('progress-run').value));
-  $('progress-current').addEventListener('click', () => session.select(session.s.active?.run_id || session.s.case.run_id));
+  $('progress-run').addEventListener('change', () => {
+    const target=$('progress-run').value; $('progress-run').value=session.s.selection.runId || '';
+    callbacks.guardChanges(() => session.select(target));
+  });
+  $('progress-current').addEventListener('click', () => callbacks.guardChanges(() => session.select(session.s.active?.run_id || session.s.case.run_id)));
   $('progress-older').addEventListener('click', () => session.refresh({older:true}));
   $('start-investigation').addEventListener('click', () => session.start($('workflow-mode').value));
   $('progress-retry').addEventListener('click', () => session.retry());

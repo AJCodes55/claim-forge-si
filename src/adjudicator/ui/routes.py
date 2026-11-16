@@ -11,6 +11,8 @@ def install_ui(app):
         '/ui/intake.mjs': ('intake.mjs', 'text/javascript'),
         '/ui/app.mjs': ('app.mjs', 'text/javascript'),
         '/ui/progress-state.mjs': ('progress-state.mjs', 'text/javascript'),
+        '/ui/review-state.mjs': ('review-state.mjs', 'text/javascript'),
+        '/ui/review-view.mjs': ('review-view.mjs', 'text/javascript'),
         '/ui/progress-view.mjs': ('progress-view.mjs', 'text/javascript'),
     }
     headers = {
