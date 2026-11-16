@@ -14,13 +14,15 @@
     <div class="brand"><span class="brand-mark" aria-hidden="true">A<span></span></span><span>Adjudicator<small>CLAIM REVIEW WORKSPACE</small></span></div>
     <div class="environment"><span class="status-dot" aria-hidden="true"></span><span id="environment">Connecting to local server…</span></div>
   </header>
-  <main id="main" class="workspace">
+  <main id="main" class="workspace" tabindex="-1">
     <div class="page-heading"><div><p class="eyebrow">HOMEOWNERS / WIND DAMAGE</p><h1>A clear start for every claim.</h1><p class="intro">Capture the claim, verify the invoice, and keep the evidence ready for review.</p></div><button id="new-claim" type="button" class="button secondary" disabled>＋ New claim</button></div>
     <ol class="steps" aria-label="Intake steps"><li class="active"><span>01</span> Claim details</li><li><span>02</span> Invoice &amp; verification</li><li><span>03</span> Saved for investigation</li></ol>
+    <div class="view-switch" role="group" aria-label="Workspace view"><button id="intake-view" type="button" aria-pressed="true">Claim intake</button><button id="investigation-view" type="button" aria-pressed="false" disabled>Investigation &amp; evidence</button></div>
     <div class="columns">
       <div class="primary-column">
         <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
         <section id="errors" class="error-panel" role="alert" tabindex="-1" hidden><h2 id="error-title">Check your input</h2><p id="error-description"></p><ul id="error-list"></ul></section>
+        <div id="intake-content">
         <div id="reconcile-panel" class="notice warning" hidden><p id="reconcile-message">The response was interrupted. Your values are still here. Check the saved case before trying again.</p><button id="check-saved" type="button" class="button secondary">Check saved claim</button></div>
         <form id="claim-form" novalidate autocomplete="off">
           <fieldset id="claim-fields" disabled>
@@ -74,6 +76,31 @@
           </fieldset>
           <footer class="form-footer"><div><strong id="save-caption">Save the claim first.</strong><small id="save-hint">Investigation starts only through a separate explicit action.</small></div><button id="save-claim" class="button primary" type="submit" disabled>Save claim <span aria-hidden="true">→</span></button><button id="confirm-invoice" class="button primary" type="button" hidden>Confirm invoice <span aria-hidden="true">→</span></button></footer>
         </form>
+        </div>
+        <section id="investigation-content" aria-labelledby="investigation-heading" hidden>
+          <section class="card">
+            <div class="section-title"><div><p class="eyebrow">03 / INVESTIGATION</p><h2 id="investigation-heading">Progress &amp; evidence</h2></div><button id="progress-refresh" type="button" class="button secondary">Refresh</button></div>
+            <p id="progress-environment" class="hint"></p>
+            <div id="progress-error" class="notice warning" role="alert" hidden></div>
+            <div id="progress-notice" class="notice" role="status" hidden></div>
+            <div id="progress-uncertain" class="notice warning" hidden><p>The last response is uncertain. Retry the same saved request to recover its receipt.</p><button id="progress-retry" type="button" class="button secondary">Retry the same request</button></div>
+            <div class="start-controls"><label class="field">Mode for new investigation<select id="workflow-mode"><option value="DYNAMIC_ADAPTIVE_WORKFLOW">Bounded dynamic workflow</option><option value="FIXED_SEQUENCE_CONTROL">Fixed-sequence control</option><option value="ONE_PASS_BASELINE">One-pass baseline</option></select></label><button id="start-investigation" type="button" class="button primary" disabled>Start investigation →</button></div>
+            <p id="progress-start-help" class="hint">Save and confirm intake before starting. Opening this view never starts work.</p>
+            <div class="run-controls"><label class="field">Saved run<select id="progress-run" disabled><option value="">No run selected</option></select></label><button id="progress-current" type="button" class="small-button" hidden>View current run</button><button id="progress-older" type="button" class="small-button" hidden>Load older runs</button></div>
+            <p id="progress-polling" class="hint" role="status" aria-live="polite"></p>
+            <dl id="progress-status" class="status-grid"></dl>
+            <button id="cancel-investigation" type="button" class="button secondary danger-button" hidden>Cancel investigation</button>
+          </section>
+          <section class="card"><div class="section-title"><h2>Required checks</h2><span class="tag neutral">Saved revisions</span></div><div id="progress-checks"></div></section>
+          <section class="card"><div class="section-title"><h2>Usage &amp; limits</h2><span class="tag neutral">Checkpoint values</span></div><dl id="progress-budget" class="status-grid"></dl><p class="hint">Active time excludes human waiting. In-flight usage may be uncertain. Token reservations do not prove a hard input-plus-output ceiling; cost is not priced here.</p><details><summary>Saved call statuses</summary><div id="progress-calls"></div></details></section>
+          <section id="progress-result" class="card" hidden><p class="eyebrow">SAVED WORKFLOW RECOMMENDATION</p><h2 id="recommendation-title"></h2><p id="recommendation-context" class="muted"></p><p id="human-decision" class="notice" hidden></p><div id="progress-issues"></div><div id="progress-findings"></div>
+            <h3 class="result-heading">Deterministic invoice arithmetic</h3><div id="progress-arithmetic"></div>
+            <h3 class="result-heading">Weather context</h3><div id="progress-weather"></div>
+            <div class="export-controls"><button id="view-evidence" type="button" class="button secondary">Inspect saved sources</button><button id="download-evidence" type="button" class="button secondary">Download masked evidence</button><button id="download-trace" type="button" class="button secondary">Download sanitized trace</button></div>
+            <p class="hint">Exports retain source limitations. Policy excerpts remain private educational material; downloading is not permission to publish them.</p>
+          </section>
+          <section id="progress-evidence" class="card" hidden><h2>Saved source evidence</h2><p class="hint">A successful source/tool response is not by itself proof of policy coverage. Quoted source location and semantic support are separate checks.</p><div id="evidence-entries"></div></section>
+        </section>
       </div>
       <aside class="sidebar" aria-label="Intake context and saved cases">
         <section class="card context-card"><p class="eyebrow">YOUR WORKSPACE</p><h2 id="context-title">New claim</h2><div id="case-context"><p class="muted">Your claim will be saved locally. A human remains responsible for every decision.</p></div><button id="load-example" class="button secondary full" type="button" disabled>Use a synthetic example</button><p id="example-note" class="tiny">Example values are synthetic and editable. No model call is made.</p></section>
@@ -83,7 +110,8 @@
     </div>
     <footer class="page-footer"><span>Adjudicator · Course project prototype</span><span>Local workspace / Synthetic data only</span></footer>
   </main>
-  <dialog id="discard-dialog" aria-labelledby="discard-title"><h2 id="discard-title">Leave these unsaved changes?</h2><p>The current edits are only in this page. Continuing will discard them.</p><div class="dialog-actions"><button id="keep-editing" type="button" class="button secondary">Keep editing</button><button id="discard-changes" type="button" class="button primary">Discard and continue</button></div></dialog>
+  <dialog id="discard-dialog" aria-labelledby="discard-title"><h2 id="discard-title">Leave these unsaved changes?</h2><p id="discard-message">The current edits are only in this page. Continuing will discard them.</p><div class="dialog-actions"><button id="keep-editing" type="button" class="button secondary">Keep editing</button><button id="discard-changes" type="button" class="button primary">Discard and continue</button></div></dialog>
+  <dialog id="cancel-dialog" aria-labelledby="cancel-title"><h2 id="cancel-title">Cancel this investigation?</h2><p>Further work will stop. An in-flight call may still consume usage; saved evidence will be kept.</p><div class="dialog-actions"><button id="keep-running" type="button" class="button secondary">Keep running</button><button id="confirm-cancel" type="button" class="button primary">Cancel investigation</button></div></dialog>
   <noscript><p class="notice">Enable JavaScript to use claim intake. No claim was submitted.</p></noscript>
 </body>
 </html>

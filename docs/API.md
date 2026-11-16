@@ -1,7 +1,7 @@
 # Local API and durable run management (F-020)
 
 Phase 4 Chunk 1 wraps the existing workflow services. F-021 now adds the
-[local intake UI](INTAKE_UI.md) at `/`; progress/review screens follow separately. Use synthetic claims only. This is a trusted local prototype: it has
+[local intake UI](INTAKE_UI.md) at `/`; F-022 adds the [progress/evidence UI](PROGRESS_UI.md); review controls follow separately. Use synthetic claims only. This is a trusted local prototype: it has
 loopback/same-origin controls, not a multi-user authentication or hosting system.
 Private case detail/result endpoints are for the local operator; use the existing
 masked evidence and code-only trace exports when sharing project evidence.
@@ -161,3 +161,17 @@ passes without adding the unapproved alternative dependency.
 Verification uses synthetic contracts and generated PDFs, injected fake clients,
 replayed weather, simultaneous requests, real OS process exits/restarts and a real
 loopback Uvicorn server. No frozen core/attack workflows or live APIs are needed.
+
+
+## F-022 additive discovery projections
+
+GET `/api/cases/{case_id}/jobs?limit=20&offset=0` returns api-v1, case_id,
+items/limit/offset/has_more plus active (QUEUED/RUNNING or null) independently of
+that page. Limit 1–100; offset >=0. Missing case is 404. It reconciles proven saved
+completion only; it never dispatches/replays/reclaims. No private command body,
+request hash, worker identity or configuration fingerprint is exposed.
+ApiJobResponse gains optional workflow_mode for original INVESTIGATE receipts
+(null on RESUME); run results remain authoritative for recorded continuation mode.
+Run execution status gains nullable stop_reason from its saved budget. A normal
+review boundary can have no budget-stop reason; result/case reasons remain
+separate, not inferred. No DB migration or dependency changes.

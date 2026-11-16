@@ -86,3 +86,11 @@ four literal routes and optional CaseDetail artifact metadata; no database schem
 or existing claim/invoice migration changes. Reverting this feature removes the
 screen while preserving API/CLI and saved cases at SQLite v4. This is a recovery
 note only, not authorization for rollback/deletion of files or databases.
+
+
+## F-022 progress/evidence rollback
+
+Known-good base: 5d0ebde (merged intake PR #12). New UI modules/literal asset routes,
+case job discovery and optional public receipt/status projections only; SQLite v4
+and private saved data remain unchanged. Reverting this feature restores intake
+plus API/CLI functionality. No rollback/deletion is authorized or performed.

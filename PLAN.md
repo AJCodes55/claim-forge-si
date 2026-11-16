@@ -447,6 +447,13 @@ Support mutually exclusive structured entry and PDF upload. Upload bytes through
 
 ### 4C Show progress and evidence
 
+F-022 implemented and verified locally on feature/phase4-progress-evidence-ui,
+based on PR #12 / 5d0ebde; checkpoint commit authorized after final stress pass. Explicit start/cancel, durable queued
+job discovery, scoped polling/history/reload and sanitized evidence/results are
+verified with 1078 passing offline Python checks and real browser fault probes.
+See docs/PROGRESS_UI.md and docs/work/F-022-progress-evidence-ui.md. 4D remains next;
+dataset import/design polish remain deferred team tasks.
+
 Render execution state, completed checks, pending evidence, stop reason and the difference between a recommendation and a human decision. Findings link to policy page/section/excerpt, expected versus stated arithmetic and weather provenance/limitations. Label cached or replayed evidence. Avoid displaying raw model reasoning or implying a fraud probability.
 
 ### 4D Implement review and resume controls

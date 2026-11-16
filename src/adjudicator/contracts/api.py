@@ -92,6 +92,7 @@ class ApiJobRecord(Contract):
 
 
 class ApiJobResponse(Contract):
+    workflow_mode: WorkflowMode | None = None
     version: Literal['api-v1'] = 'api-v1'
     job_id: Id
     case_id: Id
@@ -104,6 +105,16 @@ class ApiJobResponse(Contract):
     status_url: str
     case_url: str
     result_url: str
+
+
+class CaseJobPage(Contract):
+    version: Literal['api-v1'] = 'api-v1'
+    case_id: Id
+    active: ApiJobResponse | None = None
+    items: list[ApiJobResponse] = Field(max_length=100)
+    limit: int = Field(ge=1, le=100)
+    offset: int = Field(ge=0)
+    has_more: bool
 
 
 class CaseDetail(Contract):

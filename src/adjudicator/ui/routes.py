@@ -10,6 +10,8 @@ def install_ui(app):
         '/ui/styles.css': ('styles.css', 'text/css'),
         '/ui/intake.mjs': ('intake.mjs', 'text/javascript'),
         '/ui/app.mjs': ('app.mjs', 'text/javascript'),
+        '/ui/progress-state.mjs': ('progress-state.mjs', 'text/javascript'),
+        '/ui/progress-view.mjs': ('progress-view.mjs', 'text/javascript'),
     }
     headers = {
         'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; "
@@ -20,7 +22,7 @@ def install_ui(app):
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
     }
     # A factory closes over the literal resource name. No route parameter can
-    # become a filesystem path; only these four files enter the response.
+    # become a filesystem path; only these literal files enter the response.
     def endpoint(name, media_type):
         def resource():
             return Response(files('adjudicator.ui').joinpath(name).read_bytes(),

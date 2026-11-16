@@ -146,3 +146,20 @@ One entry per meaningful decision: what, why, what was rejected, and its status.
 
 
 **D-067 · 2026-11-16 · Local intake is an explicit saved/confirmed boundary, with exact-value error recovery.** F-021 uses packaged plain HTML/CSS/ES modules with no new dependency, four literal asset routes and same-origin CSP/text-node rendering. Keep one invoice mode, pinned server policy, financial decimal strings, null-versus-zero meaning, original statements/mismatches, required PDF human review and correction notes. A saved CaseDetail gains only scoped artifact metadata so hash/size/pages remain visible after refresh. Loading saved intake is read-only and never dispatches work. Freeze mutations while pending/uncertain, reconcile create acknowledgements against original claim/declarations, and reuse identical confirmation action/body on retry; require an explicit discard before replacing unsaved edits. No browser persistent claim storage, model calls, raw file mount, arithmetic autofill or automatic investigation. Rejected: floating-point financial conversion, automatically switching modes/IDs on failures, silently overwriting form edits with a conflicting saved case, treating extraction as authoritative, rebuilding approval after a timeout or adding a frontend framework solely for this small screen. Real browser and test-only post-commit-503 fixture verify one create/confirmation and zero model-call journals; wheel includes UI resources. Remaining UI/evaluation and macOS checks stay separate.
+
+
+**D-068 · 2026-11-16 · Progress reads discover durable jobs but never dispatch work.**
+F-022 adds a scoped bounded job history with an independent active receipt so a
+QUEUED first run survives page reload before evidence/execution exists. Keep
+original workflow mode visible on receipts and saved stop reason in execution
+projections. Serial read polling, abort/generation fences and explicit version-bound
+mutation retries prevent stale screens/unknown replies from restarting work. Show
+case, request and execution separately; keep recommendation, human action, source
+location and semantic support distinct. Reuse masked/code-only exports, decimal
+strings, recorded weather/counter uncertainty and literal same-origin assets.
+Rejected: poll-triggered starts/resumes, new action IDs after unknown responses,
+fake progress percentages, fabricated semantic support, raw prompts/call journals,
+a new UI dependency or incorporating the deferred dataset importer. Offline browser
+fault probes plus 1078 passing Python checks/21 progress Node checks verify this
+checkpoint; no live model-quality claim or DB migration. User authorized checkpoint commit
+after the final burst/out-of-order stress checks passed.
