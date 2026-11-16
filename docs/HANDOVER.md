@@ -1,38 +1,43 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-16. F-021 intake checkpoint merged in PR #12 (5d0ebde).
+Last updated: 2026-11-16. F-022 merged in PR #13 (efd1c2a).
 
-**Active branch:** feature/phase4-progress-evidence-ui (F-022 authorized checkpoint; unmerged, no PR yet).
-Base/rollback: 5d0ebde. Work: docs/work/F-022-progress-evidence-ui.md.
+**Active branch:** feature/phase4-review-resume-ui (F-023 approved checkpoint; unmerged, no PR yet).
+Base/rollback: efd1c2a. Work: docs/work/F-023-review-resume-ui.md.
 
 ## Current working agreement
 
-User confirmed intake merge and authorized the next progress/evidence UI chunk.
-Fresh GitHub fetch verified PR #12 and checkpoint a81949c in main; local main was
-fast-forwarded and this feature branch created from it. Preserve existing frozen
-file status flags; they have no content delta. User authorized stress testing followed by the checkpoint commit; push this
-completed feature under the standing feature handoff agreement. No new dependencies are needed.
+User authorized starting review/resume UI. Fresh fetch confirmed progress PR #13
+merged (efd1c2a, contains 173e211); local main was fast-forwarded and F-023 branch
+created. F-023 is implemented/verified; user explicitly authorized commit/push
+after final gap checks. PR merge remains a separate user action. Preserve existing frozen-file status flags: 21 hashes
+match and content diff is empty. No dependency/API/schema/DB migration changes.
 
-F-022 scope: explicit start/cancel, queued-job discovery, selected-run reload,
-serial scoped progress polling, checks/counters/failures, saved findings/citations,
-arithmetic/weather context and existing sanitized evidence/trace exports. Keep
-recommendation distinct from human decisions and current versus historical runs.
-No auto-start on page load, hidden model reasoning or client budget controls.
-Human review/resume/recovery UI remains next, then integration/demo readiness.
+Review/override/request-more use explicit current version/run inspect/confirmation;
+saved approval stays separate from explicit resume. Reload only reads lineage;
+unknown responses retry identical action/body/timestamp. Original cumulative
+budgets and unknown reservations persist. Expired/failed work recovers to review
+without model/source I/O. Historical runs remain read-only, unsaved drafts are
+protected and stale/concurrent reviews reject. See docs/REVIEW_UI.md and F-023.
 
-F-022 is implemented and verified locally: 1078 Python tests passed, two existing
-Windows skips and one existing Starlette/httpx compatibility warning; 37 intake
-and 21 progress Node checks. Real browser normal/delayed/lost-start/cancel-ack,
-queued reload, invalid bookmarks, masked sources/trace and responsive checks pass.
-Wheel includes all six assets; 21 frozen hashes match. See docs/PROGRESS_UI.md and
-F-022 work file for evidence/limits. No live/paid or frozen workflow runs. Human
-review/resume/recovery UI is the next work package, after this checkpoint is merged.
+Verification: full offline suite 1079 passed, two existing Windows symlink skips
+and one existing Starlette/httpx warning (175.42 s). 15 review, 21 progress and 37
+intake Node checks run in the suite. Real browser normal/lost-ack/reload/competing
+reviewer/failure recovery/historical child flows verified. One accept receipt and
+one approved child job; only two original parent/child model dispatches (inherited
+audit rows are copies). Failed model call remains INTERRUPTED_UNKNOWN after
+recovery and blocks new automated continuation. Wheel includes all eight assets.
+No live/paid or frozen benchmark workflows. Native macOS remains pending.
 
-F-021 verified 1074 Python tests/two Windows skips/one compatibility warning,
-37 Node checks and real browser intake/lost-ack flows. F-020 API is merged in PR #11.
-UI design polish/dataset importer remain deferred team work. Course-managed
-gpt-5-nano is the sole live model; all implementation checks stay offline on
-isolated synthetic databases. No working DB/.env/frozen workflows touched.
+Local offline preview: http://127.0.0.1:8765/ refreshed with new routes. Temporary
+8769 QA fixture stopped after checks; private DB/screenshots stay ignored in var/.
+User can save a synthetic example and explicitly investigate to reach review.
+Live mode still uses each teammate's ignored .env and course gpt-5-nano only.
+
+Remaining: Phase 4 integration/release gate next; deferred teammate case picker/UI
+polish; Phase 5 three-mode protocol/accuracy/grounding/latency/resources; Phase 5
+PII/injection/recovery evaluation; report/slides/demo/reproducibility handoff.
+Prior checkpoints: F-020 API PR #11; F-021 intake PR #12; F-022 progress PR #13.
 
 ## Deferred team work
 
@@ -283,7 +288,7 @@ regressions, versioned synthetic detector evidence and relevant docs. Exclude re
 historical authorization. Source/model uncertainty remains; no full quality or
 security sign-off is implied. No extra live calls are necessary for publication.
 
-## F-022 final stress pass and remaining work
+## Historical F-022 stress pass and planned remaining work
 
 User authorized commit after the last stress check (2026-11-16). 50-click start,
 retry and cancellation bursts preserve one job and original mutation bodies;
@@ -302,3 +307,20 @@ Six practical remaining chunks (not six new formal phases):
 6. Phase 5 final report, slides, demo rehearsal and teammate reproducibility handoff.
 Core/attack runs only through the frozen evaluation harness. Native macOS and
 live gpt-5-nano checks remain explicit integration/evaluation requirements.
+
+## Final gap review (2026-11-16)
+
+Found and fixed two UI lifetime issues: editing now immediately refreshes discard
+controls; a changed saved case/run/version closes an obsolete confirmation with
+an explanation rather than leaving a confirm button with no prepared action.
+The same scope predicate guards submission. Read-only polling alone keeps a valid
+confirmation. Added direct renderer-event tests with a minimal DOM double (no new
+dependency), alongside state/race/retry tests: 15 review checks pass. Real browser
+verified immediate discard/reset and refreshed completed state; no console errors.
+Scoped dialog dismissal is covered by renderer tests for review and recovery.
+Proof stays ignored: var/review-gap-preview/draft-controls.jpg. No live calls,
+commits or pushes; user approval remains required for this checkpoint.
+
+Final post-fix full offline rerun: **1079 passed, 2 existing skips, 1 existing warning in 194.17 s**. Reviewed wheel matches source; local preview healthy and 21 frozen hashes unchanged. No files staged, committed or pushed.
+
+Checkpoint publication authorized by user: commit/push the completed F-023 branch, including planning/handoff docs, excluding environment files and private runtime data. No PR merge authorized.

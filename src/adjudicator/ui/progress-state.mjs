@@ -1,5 +1,6 @@
 /* Saved-run state machine. Reads never dispatch; mutation retries keep their identity. */
 import {idPattern} from './intake.mjs';
+import {canReview, canResume, canRecover, validContinuation, confirmationMatches} from './review-state.mjs';
 
 export const modes = {
   ONE_PASS_BASELINE:'One-pass baseline', FIXED_SEQUENCE_CONTROL:'Fixed-sequence control',
@@ -43,7 +44,9 @@ export function canStart(s) {
 }
 export function canCancel(s) {
   if (!s.healthy || s.loading || s.mutating || s.uncertain || !currentSelection(s)) return false;
-  return (activeJob(s.active) && s.active.run_id === s.selection.runId)
+  return (s.case.execution_state==='INVESTIGATING' && s.continuation?.status==='QUEUED'
+      && s.continuation.parent_run_id===s.selection.runId && s.case.run_id===s.selection.runId)
+    || (activeJob(s.active) && s.active.run_id === s.selection.runId)
     || (s.case.execution_state === 'INVESTIGATING' && s.status?.execution?.status === 'ACTIVE'
         && s.case.run_id === s.selection.runId);
 }
@@ -57,12 +60,12 @@ export function shouldPoll(s) {
 
 export class ProgressSession {
   constructor({api, changed = () => {}, caseChanged = () => {}, busyChanged = () => {},
-    selected = () => {}, makeId = () => 'start-' + crypto.randomUUID(),
+    selected = () => {}, makeId = () => 'action-' + crypto.randomUUID(),
     schedule = (fn, delay) => setTimeout(fn, delay), unschedule = timer => clearTimeout(timer)}) {
     Object.assign(this, {api, changed, caseChanged, busyChanged, selected, makeId, schedule, unschedule});
     this.generation = 0; this.timer = null; this.reader = null;
     this.s = {visible:false, pageVisible:true, case:null, config:null, selection:{runId:null, jobId:null},
-      active:null, jobs:[], runs:[], status:null, checks:[], result:null, evidence:null,
+      active:null, jobs:[], runs:[], status:null, checks:[], result:null, evidence:null, continuation:null, reviewDirty:false,
       loading:false, mutating:false, uncertain:null, healthy:false, error:null, notice:'', failures:0,
       more:false, historyOffset:0};
   }
@@ -75,7 +78,7 @@ export class ProgressSession {
     this.stopReads(); this.generation++; this.busyChanged(false);
     const {visible, pageVisible} = this.s;
     this.s = {...this.s, visible, pageVisible, case:detail?.state || null, config, selection,
-      active:null, jobs:[], runs:[], status:null, checks:[], result:null, evidence:null,
+      active:null, jobs:[], runs:[], status:null, checks:[], result:null, evidence:null, continuation:null, reviewDirty:false,
       loading:false, mutating:false, uncertain:null, healthy:false, error:null, notice:'', failures:0,
       more:false, historyOffset:0};
     this.emit();
@@ -96,7 +99,7 @@ export class ProgressSession {
     if (this.s.mutating || this.s.uncertain || !idPattern.test(runId)) return;
     this.stopReads(); this.generation++;
     this.s.selection = {runId, jobId:null}; this.s.loading = false;
-    this.s.status = null; this.s.result = null; this.s.evidence = null; this.s.checks = [];
+    this.s.status = null; this.s.result = null; this.s.evidence = null; this.s.checks = []; this.s.continuation = null;
     this.s.error = null; this.s.failures = 0; this.s.healthy = false;
     this.selected(this.s.selection); this.emit(); return this.refresh();
   }
@@ -163,12 +166,20 @@ export class ProgressSession {
           detail = await get(base); scoped(detail.state, caseId); scoped(detail.claim, caseId);
         }
       }
+      let continuation = null;
+      // Human approval is saved independently of dispatch. Reload only its finite
+      // lineage projection, including when the selected run is its saved child.
+      const approval = [...(detail.state.review_history || [])].reverse().find(action =>
+        action.decision === 'REQUEST_MORE_EVIDENCE' && (action.run_id === runId || detail.state.run_id === runId));
+      if (approval && runId) {
+        continuation = validContinuation(await get(`${base}/continuations/${encodeURIComponent(approval.action_id)}`), caseId, approval, runId);
+      }
       if (!valid()) return;
       // Do not carry terminal-job states backward from an earlier jobs read.
       if (status?.job) jobs = [status.job, ...jobs.filter(job => job.job_id !== status.job.job_id)];
       let active = page.active;
       if (active && status?.job?.job_id === active.job_id) active = activeJob(status.job) ? status.job : null;
-      Object.assign(this.s, {case:detail.state, active, jobs, runs, status, checks, result,
+      Object.assign(this.s, {case:detail.state, active, jobs, runs, status, checks, result, continuation,
         selection:{runId, jobId:status?.job?.job_id || jobId}, healthy:true, error:null, failures:0,
         historyOffset:older ? offset : this.s.historyOffset,
         more:older ? page.has_more || runs.length >= offset + 20
@@ -197,6 +208,15 @@ export class ProgressSession {
     if (!canCancel(this.s)) return;
     return this.sendMutation({kind:'cancel', body:{case_id:this.s.case.case_id, expected_case_version:this.s.case.version}});
   }
+  async submitPrepared(attempt) {
+    const {kind,body}=attempt;
+    const allowed=kind==='review' ? canReview(this.s) : kind==='resume' ? canResume(this.s) : kind==='recover' ? canRecover(this.s) : false;
+    if (!allowed || !confirmationMatches(this.s, attempt)) {
+      this.s.notice='The saved state changed while confirmation was open. Refresh and inspect it before acting.';
+      this.emit(); return;
+    }
+    return this.sendMutation(structuredClone(attempt));
+  }
   retry() {
     if (!this.s.uncertain || this.s.mutating) return;
     return this.sendMutation(this.s.uncertain);
@@ -207,18 +227,26 @@ export class ProgressSession {
     this.stopReads(); this.s.loading = false; this.s.mutating = true; this.s.error = null;
     this.busyChanged(true); this.emit();
     try {
-      const path = `/api/cases/${encodeURIComponent(caseId)}/${attempt.kind === 'start' ? 'investigations' : 'cancel'}`;
+      const endpoints={start:'investigations',cancel:'cancel',review:'reviews',resume:'resume',recover:'recover'};
+      const path = `/api/cases/${encodeURIComponent(caseId)}/${endpoints[attempt.kind]}`;
       const value = await this.api(path, {method:'POST', body:attempt.body});
       if (generation !== this.generation) return;
       scoped(value, caseId);
-      if (attempt.kind === 'start') {
-        if (!idPattern.test(value.run_id) || !idPattern.test(value.job_id) || value.operation !== 'INVESTIGATE') throw new Error('Invalid start receipt.');
+      if (['start','resume'].includes(attempt.kind)) {
+        if (!idPattern.test(value.run_id) || !idPattern.test(value.job_id) || value.operation !== (attempt.kind==='resume' ? 'RESUME' : 'INVESTIGATE')) throw new Error('Invalid start receipt.');
         this.s.selection = {runId:value.run_id, jobId:value.job_id};
         this.s.active = activeJob(value) ? value : null;
-        this.s.status = null; this.s.result = null; this.s.evidence = null; this.s.checks = [];
-        this.s.notice = 'Investigation request saved. A workflow result still requires human review.';
+        this.s.status = null; this.s.result = null; this.s.evidence = null; this.s.checks = []; this.s.continuation = null;
+        this.s.notice = attempt.kind==='resume' ? 'Approved continuation request saved. Original cumulative limits remain in force.' : 'Investigation request saved. A workflow result still requires human review.';
         this.selected(this.s.selection);
+      } else if (attempt.kind==='review') {
+        this.s.reviewDirty=false;
+        this.s.notice=attempt.body.decision==='REQUEST_MORE_EVIDENCE' ? 'Evidence request approved and saved. No continuation was dispatched; inspect its saved plan and explicitly resume.' : 'Human review saved. The original workflow recommendation remains unchanged.';
+      } else if (attempt.kind==='recover') {
+        scoped(value,caseId,attempt.body.run_id);
+        this.s.notice='Interrupted work recovered to human review without replaying calls. Usage uncertainty and original limits are preserved.';
       } else this.s.notice = 'Cancellation saved. In-flight usage may remain unknown; saved evidence is retained.';
+      this.s.reviewDirty = false;
       this.s.uncertain = null;
     } catch (error) {
       if (generation !== this.generation) return;

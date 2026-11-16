@@ -99,6 +99,25 @@
             <div class="export-controls"><button id="view-evidence" type="button" class="button secondary">Inspect saved sources</button><button id="download-evidence" type="button" class="button secondary">Download masked evidence</button><button id="download-trace" type="button" class="button secondary">Download sanitized trace</button></div>
             <p class="hint">Exports retain source limitations. Policy excerpts remain private educational material; downloading is not permission to publish them.</p>
           </section>
+          <section id="human-review" class="card" aria-labelledby="review-heading">
+            <p class="eyebrow">04 / HUMAN REVIEW</p><h2 id="review-heading">Review &amp; continuation</h2>
+            <p id="review-state-help" class="muted"></p><p id="review-error" class="error-summary" role="alert" hidden></p>
+            <div id="review-history"></div><button id="review-discard" type="button" class="button secondary" hidden>Discard draft and load current state</button>
+            <form id="review-form" novalidate hidden><fieldset id="review-fields"><legend>Human triage decision</legend>
+              <label class="field">Reviewer ID<input id="review-reviewer" maxlength="64" autocomplete="off"></label>
+              <label class="field">Decision<select id="review-decision"><option value="">Choose a decision</option><option value="ACCEPT_RECOMMENDATION">Accept recommendation</option><option value="OVERRIDE_OUTCOME">Override triage outcome</option><option value="REQUEST_MORE_EVIDENCE">Request more evidence</option></select></label>
+              <div id="review-override" hidden><label class="field">Final triage outcome<select id="review-outcome"><option value="">Choose an outcome</option><option value="READY_FOR_REVIEW">Ready for human review</option><option value="NEEDS_INFORMATION">Needs information</option><option value="FLAGGED_FOR_INVESTIGATION">Flagged for investigation</option></select></label><label class="field">Override reason<textarea id="review-reason" maxlength="1000" rows="3"></textarea></label></div>
+              <div id="review-followup" hidden><p id="review-allowance" class="hint"></p><label class="field">Follow-up question<textarea id="review-question" maxlength="500" rows="3"></textarea></label><label class="field">Bounded follow-up plan<select id="review-plan"><option value="AUTO">Derive from saved unresolved checks</option><option value="SELECT">Select unsatisfied checks</option><option value="CONTEXT">New context only; no source re-fetch</option></select></label><div id="review-checks" class="review-checks" hidden></div><p class="hint">The question is untrusted context. It cannot select arbitrary tools, alter the invoice or reset budgets.</p></div>
+              <label class="check-field"><input id="review-confirmed" type="checkbox">I inspected the saved recommendation, evidence and limitations.</label>
+              <button id="review-submit" type="submit" class="button primary">Inspect review before saving</button>
+              <p class="hint">This records human triage, not a coverage approval or payment. Requesting evidence saves approval only; continuation is a separate explicit action.</p>
+            </fieldset></form>
+            <div id="continuation-panel" hidden><h3>Saved evidence request</h3><dl id="continuation-state" class="status-grid"></dl><p id="continuation-question" class="muted"></p><p id="continuation-help" class="hint"></p>
+              <fieldset id="resume-fields"><legend>Explicit controlled continuation</legend><label class="field">New supporting context (required for context-only work)<textarea id="resume-context" maxlength="2000" rows="3"></textarea></label><label class="check-field"><input id="resume-confirmed" type="checkbox">Use this saved approval and its original remaining limits.</label><button id="resume-submit" type="button" class="button primary">Inspect continuation before starting</button></fieldset>
+              <button id="continuation-open" type="button" class="button secondary" hidden>Inspect saved child run</button>
+            </div>
+            <div id="recovery-panel" hidden><h3>Recover interrupted work</h3><p>Return expired or failed execution to human review without replaying calls. Unknown usage and original reservations remain. The server validates its own lease clock; recovery cannot take a live worker.</p><button id="recover-submit" type="button" class="button secondary">Inspect recovery before saving</button></div>
+          </section>
           <section id="progress-evidence" class="card" hidden><h2>Saved source evidence</h2><p class="hint">A successful source/tool response is not by itself proof of policy coverage. Quoted source location and semantic support are separate checks.</p><div id="evidence-entries"></div></section>
         </section>
       </div>
@@ -112,6 +131,7 @@
   </main>
   <dialog id="discard-dialog" aria-labelledby="discard-title"><h2 id="discard-title">Leave these unsaved changes?</h2><p id="discard-message">The current edits are only in this page. Continuing will discard them.</p><div class="dialog-actions"><button id="keep-editing" type="button" class="button secondary">Keep editing</button><button id="discard-changes" type="button" class="button primary">Discard and continue</button></div></dialog>
   <dialog id="cancel-dialog" aria-labelledby="cancel-title"><h2 id="cancel-title">Cancel this investigation?</h2><p>Further work will stop. An in-flight call may still consume usage; saved evidence will be kept.</p><div class="dialog-actions"><button id="keep-running" type="button" class="button secondary">Keep running</button><button id="confirm-cancel" type="button" class="button primary">Cancel investigation</button></div></dialog>
+  <dialog id="review-action-dialog" aria-labelledby="review-action-title"><h2 id="review-action-title">Confirm saved-state action</h2><p id="review-action-summary"></p><p class="hint">This action is bound to the displayed saved case version and run. A changed version will be rejected.</p><div class="dialog-actions"><button id="review-action-back" type="button" class="button secondary" autofocus>Go back</button><button id="review-action-confirm" type="button" class="button primary">Confirm action</button></div></dialog>
   <noscript><p class="notice">Enable JavaScript to use claim intake. No claim was submitted.</p></noscript>
 </body>
 </html>

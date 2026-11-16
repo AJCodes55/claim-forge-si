@@ -226,3 +226,17 @@ Case/run changes abort/fence obsolete reads; stale results never replace the new
 selection. Render recommendation/human record separately -> masked source cards
 and explicit sanitized export downloads. No human review/resume control yet.
 See PROGRESS_UI.md; six literal packaged assets, no private files mounted.
+
+
+## Phase 4 human review/resume screen (F-023)
+
+Current verified result -> draft decision/reviewer/acknowledgement -> inspect
+case/version/run -> explicit POST reviews -> read saved case/continuation lineage.
+Accept/reasoned override -> COMPLETED, immutable recommendation still visible.
+Evidence request -> QUEUED approval only -> explicit context/acknowledgement ->
+inspect -> POST resume -> saved child job -> existing scoped polling/result flow.
+Reload reads saved approval/child; never creates another mutation. Unknown replies
+-> explicit identical request retry; changed saved state -> reject stale draft.
+Expired/failed execution -> inspect -> explicit POST recover -> review without
+redispatch, preserving unknown usage. Existing cancel also closes queued approvals.
+Review/continuation views use two more literal packaged modules (eight assets).

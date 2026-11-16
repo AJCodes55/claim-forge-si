@@ -8,7 +8,7 @@ const form = $('claim-form');
 let config = null, detail = null, dirty = false, busy = false, uploaded = null;
 let attemptedConfirmation = null, uncertain = null, deferred = null;
 let page = 0, hasNext = false, view = 'intake', progressBusy = false, listGeneration = 0;
-const investigation = mountInvestigation({api, caseChanged:syncCase, selected:writeLocation,
+const investigation = mountInvestigation({api, caseChanged:syncCase, selected:writeLocation, guardChanges,
   busyChanged:value => { progressBusy = value; updateView(); }});
 const pageSize = 6;
 const commonIds = ['case-id', 'incident-time', 'incident-timezone', 'latitude', 'longitude', 'narrative',
@@ -326,7 +326,7 @@ async function task(action) {
 
 function guardChanges(action) {
   if (busy || progressBusy) return;
-  if (!dirty && !uncertain && !investigation.s.uncertain) return action();
+  if (!dirty && !uncertain && !investigation.s.uncertain && !investigation.s.reviewDirty) return action();
   $('discard-message').textContent = investigation.s.uncertain
     ? 'The investigation request may already be saved or running. Leaving discards only this page’s retry reference; it does not cancel saved work. Returning will inspect saved state.'
     : 'The current edits are only in this page. Continuing will discard them.';
@@ -441,7 +441,7 @@ $('check-saved').addEventListener('click', () => task(async () => {
 }));
 $('keep-editing').addEventListener('click', () => { deferred = null; $('discard-dialog').close(); writeLocation(); });
 $('discard-changes').addEventListener('click', () => {
-  const action = deferred; deferred = null; $('discard-dialog').close(); if (action) action();
+  const action = deferred; deferred = null; investigation.s.reviewDirty=false; $('discard-dialog').close(); if (action) action();
 });
 $('discard-dialog').addEventListener('cancel', () => { deferred = null; writeLocation(); });
 
@@ -460,7 +460,7 @@ document.querySelector('.skip-link').addEventListener('click', event => {
   event.preventDefault(); $('main').focus(); $('main').scrollIntoView({block:'start'});
 });
 
-window.addEventListener('beforeunload', event => { if (dirty || uncertain || investigation.s.uncertain) { event.preventDefault(); event.returnValue = ''; } });
+window.addEventListener('beforeunload', event => { if (dirty || uncertain || investigation.s.uncertain || investigation.s.reviewDirty) { event.preventDefault(); event.returnValue = ''; } });
 
 
 function writeLocation(selection = investigation.s.selection) {

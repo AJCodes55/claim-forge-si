@@ -94,3 +94,11 @@ Known-good base: 5d0ebde (merged intake PR #12). New UI modules/literal asset ro
 case job discovery and optional public receipt/status projections only; SQLite v4
 and private saved data remain unchanged. Reverting this feature restores intake
 plus API/CLI functionality. No rollback/deletion is authorized or performed.
+
+
+## F-023 review/resume UI rollback
+
+Known-good base: efd1c2a (merged PR #13). Only UI modules, literal routes and shared
+UI session are extended; existing API/service and SQLite v4 data remain unchanged.
+Reverting restores progress/intake screens plus CLI/HTTP review/resume/recovery.
+This note authorizes no rollback, deletion or data rewrite.

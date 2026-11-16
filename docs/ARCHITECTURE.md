@@ -220,3 +220,14 @@ the existing local CSP boundary. GET case jobs is paginated with independent
 active receipt, receipt mode is optional and execution status adds saved stop
 reason; no new DB schema or dependency. Existing masked evidence/code-only trace
 services remain the sharing boundary. Details and limits: PROGRESS_UI.md.
+
+
+## Phase 4 human-action screen (F-023)
+
+`ui/review-state.mjs` defines pure client gates/builders for typed finite human
+review/continuation/recovery; backend services retain final authority. Packaged
+`review-view.mjs` owns memory-only drafts, inspect/confirm dialogs, recorded review
+history, lineage and explicit resume/recovery controls. ProgressSession reuses its
+mutation fence and original-request retry for all actions; refresh additionally
+loads scoped continuation lineage without dispatch. App guards dirty review drafts
+alongside intake state. No schema migration, new API or dependency. See REVIEW_UI.md.
