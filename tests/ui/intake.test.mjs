@@ -1,0 +1,159 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {InputError, buildInvoice, buildSubmission, claimFields, buildConfirmation,
+  confirmationAttempt, submissionMatches, validDate, issuesFromApi, validatePdf} from '../../src/adjudicator/ui/intake.mjs';
+
+const config = {policy_id:'HO3_TX_WIND_V1', policy_version:'2026.1', upload_max_bytes:10485760};
+const invoice = () => ({line_items:[{line_id:'L1', description:'Synthetic roof repair', quantity:'4',
+  unit:'square', unit_price:'250.0000', stated_amount:'1000.00'}], stated_subtotal:'1000.00', tax_rate:'0',
+  stated_tax_amount:'0.00', discount_amount:'', discount_timing:'', stated_total:'1000.00'});
+const raw = () => ({case_id:'ui-case-001', incident_time:'2024-05-28T17:00:00-05:00',
+  incident_timezone:'America/Chicago', latitude:'32.78', longitude:'-96.8', narrative:'SYNTHETIC: Wind lifted shingles.',
+  input_mode:'STRUCTURED_ENTRY', invoice:invoice(), declarations_enabled:false});
+const draft = () => ({state:{case_id:'ui-case-001', version:2, execution_state:'AWAITING_INPUT_CONFIRMATION',
+  artifact_id:'art_'+'a'.repeat(32), draft_version:1}, draft:{artifact_id:'art_'+'a'.repeat(32), draft_version:1,
+  invoice:buildInvoice(invoice()), gaps:[]}});
+function hasIssue(fn, path) { assert.throws(fn, error => error instanceof InputError && error.issues.some(i => i.path === path)); }
+
+test('financial values remain exact strings and blank remains distinct from zero', () => {
+  const input = invoice();
+  const body = buildInvoice(input);
+  assert.equal(body.line_items[0].unit_price, '250.0000');
+  assert.equal(body.stated_total, '1000.00');
+  assert.equal(body.discount_amount, null);
+  assert.equal(body.tax_rate, '0');
+  assert.deepEqual(input, invoice());
+});
+
+test('a stated arithmetic mismatch is preserved for deterministic investigation', () => {
+  const input = invoice(); input.line_items[0].stated_amount = '999.99';
+  const output = buildInvoice(input);
+  assert.equal(output.line_items[0].stated_amount, '999.99');
+  assert.equal(output.stated_total, '1000.00');
+});
+
+for (const value of ['-1', '1e3', '1,000', '1.001', 'NaN', 'Infinity', ' 1.00', '1.00 ', '', '10000000000.00']) {
+  test(`reject unrepresentable money ${JSON.stringify(value)} without mutating it`, () => {
+    const input = invoice(); input.stated_total = value;
+    hasIssue(() => buildInvoice(input), 'invoice.stated_total');
+    assert.equal(input.stated_total, value);
+  });
+}
+for (const value of ['0', '0.0000', '-1', '1.00001']) {
+  test(`reject invalid quantity ${value}`, () => {
+    const input = invoice(); input.line_items[0].quantity = value;
+    hasIssue(() => buildInvoice(input), 'invoice.line_items.0.quantity');
+  });
+}
+for (const value of ['1.000001', '8.25', '0.0000001', '-0.1']) {
+  test(`reject invalid fractional tax rate ${value}`, () => {
+    const input = invoice(); input.tax_rate = value;
+    hasIssue(() => buildInvoice(input), 'invoice.tax_rate');
+  });
+}
+
+test('zero rates, zero unit prices and upper permitted amounts are accepted', () => {
+  const input = invoice(); input.stated_total = '9999999999.99'; input.tax_rate = '1.000000';
+  input.line_items[0].unit_price = '0.0000';
+  assert.equal(buildInvoice(input).stated_total, '9999999999.99');
+});
+test('missing unit remains unknown, duplicate line IDs conflict, maximum lines are bounded', () => {
+  const input = invoice(); input.line_items[0].unit = '';
+  assert.equal(buildInvoice(input).line_items[0].unit, null);
+  input.line_items.push({...input.line_items[0]});
+  hasIssue(() => buildInvoice(input), 'invoice.line_items.1.line_id');
+  input.line_items = Array.from({length:101}, (_, i) => ({...invoice().line_items[0], line_id:'L'+i}));
+  hasIssue(() => buildInvoice(input), 'invoice.line_items');
+});
+test('structured and PDF submission are exclusive and policy comes from config', () => {
+  const input = raw(); input.policy_id = 'untrusted-policy'; input.artifact_id = 'untrusted-path';
+  const structured = buildSubmission(input, config);
+  assert.equal(structured.claim.policy_id, config.policy_id);
+  assert.ok(!('artifact_id' in structured.claim));
+  input.input_mode = 'PDF_UPLOAD';
+  const pdf = buildSubmission(input, config, {case_id:input.case_id, artifact_id:'art_'+'a'.repeat(32)});
+  assert.ok(!('invoice' in pdf.claim));
+  assert.equal(pdf.claim.artifact_id, 'art_'+'a'.repeat(32));
+  hasIssue(() => buildSubmission(input, config, {case_id:'other-case', artifact_id:'art_'+'a'.repeat(32)}), 'file');
+  hasIssue(() => buildSubmission(input, config, {case_id:input.case_id, artifact_id:'../../.env'}), 'file');
+});
+test('policy availability, mode and identifiers fail closed', () => {
+  hasIssue(() => buildSubmission(raw(), null), 'policy');
+  const input = raw(); input.input_mode = 'auto';
+  hasIssue(() => buildSubmission(input, config), 'input_mode');
+  input.case_id = '../../other'; hasIssue(() => claimFields(input, config), 'case_id');
+});
+for (const time of ['2024-05-28T17:00:00', '2024-02-30T17:00:00Z', '2024-05-28T25:00:00Z', '2024-05-28T17:60:00Z']) {
+  test(`reject invalid calendar/offset timestamp ${time}`, () => {
+    const input = raw(); input.incident_time = time;
+    hasIssue(() => claimFields(input, config), 'incident_time');
+  });
+}
+test('calendar checks preserve leap dates and early years', () => {
+  assert.equal(validDate('2024-02-29'), true); assert.equal(validDate('2023-02-29'), false);
+  assert.equal(validDate('0001-01-01'), true); assert.equal(validDate('2024-00-01'), false);
+});
+test('coordinate bounds, unknown timezone and declaration dates are explicit errors', () => {
+  const input = raw(); input.latitude = '91'; input.longitude = ''; input.incident_timezone = 'Synthetic/Invalid';
+  hasIssue(() => claimFields(input, config), 'latitude');
+  hasIssue(() => claimFields(input, config), 'longitude');
+  hasIssue(() => claimFields(input, config), 'incident_timezone');
+  const declared = raw(); declared.declarations_enabled = true;
+  declared.declarations = {policy_period_start:'2024-01-01', policy_period_end:'2024-01-01'};
+  hasIssue(() => claimFields(declared, config), 'declarations.policy_period_end');
+});
+test('optional declarations never substitute unknown money with zero', () => {
+  const input = raw(); input.declarations_enabled = true;
+  input.declarations = {policy_period_start:'2024-01-01', policy_period_end:'2025-01-01', coverage_a_limit:'', deductible_all_perils:'0.00'};
+  const result = claimFields(input, config);
+  assert.equal(result.declarations.coverage_a_limit, null);
+  assert.equal(result.declarations.deductible_all_perils, '0.00');
+});
+test('confirmation requires current scope/version, notes for edits/gaps, no financial rewriting', () => {
+  const saved = draft(); const changed = invoice(); changed.stated_total = '999.99';
+  hasIssue(() => buildConfirmation(saved, changed, ''), 'discrepancy_note');
+  assert.equal(buildConfirmation(saved, changed, 'Synthetic correction reviewed.').confirmed_invoice.stated_total, '999.99');
+  const clean = buildConfirmation(saved, invoice(), '');
+  assert.equal(clean.expected_case_version, 2); assert.equal(clean.discrepancy_note, null);
+  saved.draft.gaps.push('missing original tax');
+  hasIssue(() => buildConfirmation(saved, invoice(), ''), 'discrepancy_note');
+  saved.state.draft_version = 2;
+  hasIssue(() => buildConfirmation(saved, invoice(), 'Filled gap.'), 'confirmation');
+});
+test('confirmation keeps one action ID for identical retry and uses a new ID only for changed body', () => {
+  const body = buildConfirmation(draft(), invoice(), '');
+  const first = confirmationAttempt(null, body, () => 'confirm-first-001');
+  const retry = confirmationAttempt(first, structuredClone(body), () => assert.fail('retry generated a new action'));
+  assert.equal(first, retry);
+  const changed = confirmationAttempt(first, {...body, discrepancy_note:'Edited note'}, () => 'confirm-second-001');
+  assert.equal(changed.body.action_id, 'confirm-second-001');
+  assert.equal(first.body.action_id, 'confirm-first-001');
+});
+test('lost-save reconciliation accepts only the same input, including declarations and decimal meaning', () => {
+  const body = buildSubmission(raw(), config);
+  const saved = {state:{case_id:body.claim.case_id}, claim:{...structuredClone(body.claim), schema_version:'2.3.0'}, declarations:null};
+  saved.claim.invoice.line_items[0].unit_price = '250';
+  assert.equal(submissionMatches(body, saved), true);
+  saved.claim.invoice.stated_total = '1000.01'; assert.equal(submissionMatches(body, saved), false);
+  saved.claim.invoice.stated_total = '1000.00'; saved.claim.narrative += ' Changed';
+  assert.equal(submissionMatches(body, saved), false);
+});
+test('PDF reconciliation cannot accept a different artifact or claim scope', () => {
+  const input = raw(); input.input_mode = 'PDF_UPLOAD';
+  const body = buildSubmission(input, config, {case_id:input.case_id, artifact_id:'art_'+'b'.repeat(32)});
+  const saved = {state:{case_id:input.case_id}, claim:structuredClone(body.claim)};
+  assert.equal(submissionMatches(body, saved), true);
+  saved.claim.artifact_id = 'art_'+'c'.repeat(32); assert.equal(submissionMatches(body, saved), false);
+});
+test('error locations map to financial fields without reflecting rejected values', () => {
+  const output = issuesFromApi({issues:[{location:['body','claim','location','latitude'], code:'INVALID_VALUE', input:'PRIVATE'},
+    {location:['body','confirmed_invoice','line_items',0,'quantity'], code:'REQUIRED'}]});
+  assert.equal(output[0].path, 'latitude'); assert.equal(output[1].path, 'invoice.line_items.0.quantity');
+  assert.ok(!JSON.stringify(output).includes('PRIVATE'));
+});
+test('client PDF size/name guards cover empty, oversized, wrong-extension and exact-limit files', () => {
+  for (const file of [null, {name:'x.pdf',size:0}, {name:'x.pdf',size:10485761}, {name:'x.txt',size:20}]) {
+    hasIssue(() => validatePdf(file, config.upload_max_bytes), 'file');
+  }
+  assert.doesNotThrow(() => validatePdf({name:'SYNTHETIC.PDF',size:10485760}, config.upload_max_bytes));
+});

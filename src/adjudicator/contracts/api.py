@@ -5,7 +5,7 @@ from pydantic import AwareDatetime, Field, model_validator
 
 from adjudicator.contracts.enums import WorkflowMode, ProvenanceMode
 from adjudicator.contracts.schemas import (
-    Contract, Id, Sha256, ClaimInput, PolicyDeclarations, ExecutionLimits,
+    Contract, Id, Sha256, ClaimInput, PolicyDeclarations, ExecutionLimits, ArtifactReference,
 )
 
 
@@ -114,6 +114,7 @@ class CaseDetail(Contract):
     declarations: PolicyDeclarations | None = None
     draft: 'InvoiceDraft | None' = None
     confirmed_invoice: 'InvoicePayload | None' = None
+    artifact: ArtifactReference | None = None
 
 
 from adjudicator.contracts.schemas import (

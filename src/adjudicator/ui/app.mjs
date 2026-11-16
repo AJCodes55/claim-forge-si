@@ -1,0 +1,444 @@
+import {InputError, idPattern, buildSubmission, claimFields, buildConfirmation, confirmationAttempt,
+  submissionMatches, issuesFromApi, validatePdf, invoiceValues} from './intake.mjs';
+
+const $ = id => document.getElementById(id);
+const form = $('claim-form');
+let config = null, detail = null, dirty = false, busy = false, uploaded = null;
+let attemptedConfirmation = null, uncertain = null, deferred = null;
+let page = 0, hasNext = false;
+const pageSize = 6;
+const commonIds = ['case-id', 'incident-time', 'incident-timezone', 'latitude', 'longitude', 'narrative',
+  'period-start', 'period-end', 'coverage-limit', 'deductible'];
+const totals = {stated_subtotal:'stated-subtotal', tax_rate:'tax-rate', stated_tax_amount:'stated-tax',
+  discount_amount:'discount-amount', discount_timing:'discount-timing', stated_total:'stated-total'};
+const states = {AWAITING_INPUT_CONFIRMATION:'Awaiting invoice confirmation', VALIDATED:'Intake validated',
+  INVESTIGATING:'Investigation in progress', AWAITING_REVIEW:'Awaiting human review',
+  COMPLETED:'Human review completed', CANCELLED:'Cancelled', FAILED:'Needs recovery', RECEIVED:'Received'};
+
+function node(tag, value, className) {
+  const element = document.createElement(tag);
+  if (value != null) element.textContent = String(value);
+  if (className) element.className = className;
+  return element;
+}
+
+class ApiFailure extends Error {
+  constructor(value, status) { super('Request was not accepted.'); this.value = value; this.status = status; }
+}
+
+async function api(path, {method = 'GET', body, file} = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), file ? 45000 : 20000);
+  try {
+    const options = {method, signal:controller.signal, credentials:'same-origin', cache:'no-store',
+      headers:{Accept:'application/json'}};
+    if (file) { const data = new FormData(); data.append('file', file); options.body = data; }
+    else if (body !== undefined) { options.headers['Content-Type'] = 'application/json'; options.body = JSON.stringify(body); }
+    const response = await fetch(path, options);
+    let value;
+    try { value = await response.json(); }
+    catch { throw new ApiFailure({code:'INVALID_RESPONSE', message:'The server returned an unreadable response. Your input has been kept.'}, response.status); }
+    if (!response.ok) throw new ApiFailure(value, response.status);
+    return value;
+  } finally { clearTimeout(timer); }
+}
+
+function clearErrors() {
+  $('errors').hidden = true;
+  $('error-list').replaceChildren();
+  for (const input of document.querySelectorAll('[aria-invalid]')) input.removeAttribute('aria-invalid');
+}
+
+function showError(error) {
+  clearErrors();
+  let issues = [];
+  $('error-title').textContent = 'Your changes are still here';
+  if (error instanceof InputError) {
+    $('error-description').textContent = 'Review these fields before continuing.';
+    issues = error.issues;
+  } else if (error instanceof ApiFailure) {
+    $('error-description').textContent = ({CONFLICT:'The saved state or case ID conflicts with this request. Check the saved claim before trying again.',
+      UNSUPPORTED_DOCUMENT:'This PDF could not be accepted. Use a valid, unencrypted PDF or enter the invoice manually.',
+      UPLOAD_TOO_LARGE:'The file or request exceeds the server size limit.',
+      NOT_FOUND:'No saved claim or document was found for that reference.',
+      DATABASE_UNAVAILABLE:'Local storage is unavailable. Check the saved claim before retrying a save.',
+      INVALID_INPUT:'The server rejected one or more fields. The incident offset must agree with its IANA timezone.',
+      CONFIGURATION:'The local server configuration needs attention.'})[error.value?.code]
+      || 'The request could not be completed. Your input has been kept.';
+    issues = issuesFromApi(error.value);
+  } else $('error-description').textContent = 'The connection was interrupted or timed out. Your input has been kept; check saved state before retrying.';
+  const inputs = [...document.querySelectorAll('[data-path]')];
+  for (const item of issues.slice(0, 20)) {
+    const input = inputs.find(element => element.dataset.path === item.path);
+    const li = node('li');
+    if (input && !input.closest('[hidden]')) {
+      input.setAttribute('aria-invalid', 'true');
+      const label = input.getAttribute('aria-label') || input.labels?.[0]?.childNodes[0]?.textContent?.trim() || 'Field';
+      const link = node('a', `${label}: ${item.message}`);
+      link.href = '#' + input.id;
+      link.addEventListener('click', event => { event.preventDefault(); input.focus(); });
+      li.append(link);
+    } else li.textContent = item.message;
+    $('error-list').append(li);
+  }
+  $('errors').hidden = false;
+  $('errors').focus();
+}
+
+function notice(message) { $('notice').textContent = message; $('notice').hidden = !message; }
+function mode() { return form.querySelector('[name="input-mode"]:checked').value; }
+function awaiting() { return detail?.state.execution_state === 'AWAITING_INPUT_CONFIRMATION'; }
+function editableInvoice() { return !detail || awaiting(); }
+
+function updateView() {
+  const saved = !!detail;
+  const pending = awaiting();
+  $('claim-fields').disabled = busy || !config || !!uncertain;
+  for (const id of commonIds) $(id).readOnly = saved;
+  $('declarations-enabled').disabled = busy || saved || !config;
+  for (const radio of form.querySelectorAll('[name="input-mode"]')) radio.disabled = busy || saved || !config;
+  $('pdf-file').disabled = busy || saved || !config;
+  for (const input of $('invoice-editor').querySelectorAll('input')) input.readOnly = !editableInvoice();
+  $('discount-timing').disabled = busy || !editableInvoice() || !config;
+  $('add-line').disabled = busy || !editableInvoice() || !config || $('invoice-lines').children.length >= 100;
+  for (const button of $('invoice-lines').querySelectorAll('button')) {
+    button.disabled = busy || !editableInvoice() || !config || $('invoice-lines').children.length <= 1;
+  }
+  $('declarations-panel').hidden = !$('declarations-enabled').checked;
+  $('pdf-panel').hidden = mode() !== 'PDF_UPLOAD' || saved;
+  $('invoice-editor').hidden = mode() === 'PDF_UPLOAD' && !saved;
+  $('extraction').hidden = !detail?.draft;
+  $('confirmation-panel').hidden = !pending;
+  $('save-claim').hidden = saved;
+  $('save-claim').disabled = busy || !config || !!uncertain;
+  $('save-claim').textContent = busy && !saved ? 'Saving…' : mode() === 'PDF_UPLOAD' ? 'Upload and extract →' : 'Save claim →';
+  $('confirm-invoice').hidden = !pending;
+  $('confirm-invoice').disabled = busy || !config || !!uncertain;
+  $('confirm-invoice').textContent = busy && pending ? 'Confirming…' : 'Confirm invoice →';
+  for (const id of ['new-claim', 'refresh-cases', 'load-case', 'load-example', 'check-saved']) $(id).disabled = busy || !config;
+  $('load-example').hidden = saved;
+  $('example-note').hidden = saved;
+  document.querySelectorAll('.steps li').forEach((step, index) => {
+    const active = index === (pending ? 1 : saved ? 2 : 0);
+    step.classList.toggle('active', active);
+    if (active) step.setAttribute('aria-current', 'step'); else step.removeAttribute('aria-current');
+  });
+  $('previous-cases').disabled = busy || !config || page === 0;
+  $('next-cases').disabled = busy || !config || !hasNext;
+  for (const button of $('saved-cases').querySelectorAll('button')) button.disabled = busy || !config;
+  $('reconcile-panel').hidden = !uncertain;
+  $('check-saved').textContent = uncertain?.kind === 'confirm' ? 'Retry the same confirmation' : 'Check saved claim';
+  $('reconcile-message').textContent = uncertain?.kind === 'confirm'
+    ? 'The confirmation response was interrupted. Retry the same approved values safely with the same saved action ID; your current edits will be kept if it fails.'
+    : 'Your save could not be verified. Check whether these exact values were saved before changing the case ID or retrying.';
+  $('narrative-count').textContent = `${$('narrative').value.length.toLocaleString()} / 4,000`;
+  $('invoice-heading').textContent = saved ? (pending ? 'Verify the extracted values' : 'Saved invoice values') : 'How will you provide it?';
+  $('save-caption').textContent = !saved ? 'Save the claim first.' : pending ? 'Human confirmation required.' : 'Claim saved · ' + (states[detail.state.execution_state] || 'Saved');
+  $('save-hint').textContent = pending ? 'Check the original PDF and explain any corrections before confirming.'
+    : saved ? 'Loading or refreshing this page never starts an investigation.' : 'Investigation starts only through a separate explicit action.';
+}
+
+function readInvoice() {
+  const value = {line_items:[...$('invoice-lines').children].map(row => {
+    const item = {};
+    for (const input of row.querySelectorAll('[data-key]')) item[input.dataset.key] = input.value;
+    return item;
+  })};
+  for (const [key, id] of Object.entries(totals)) value[key] = $(id).value;
+  return value;
+}
+
+function readForm() {
+  return {case_id:$('case-id').value, incident_time:$('incident-time').value,
+    incident_timezone:$('incident-timezone').value, latitude:$('latitude').value, longitude:$('longitude').value,
+    narrative:$('narrative').value, input_mode:mode(), invoice:readInvoice(),
+    declarations_enabled:$('declarations-enabled').checked,
+    declarations:{policy_period_start:$('period-start').value, policy_period_end:$('period-end').value,
+      coverage_a_limit:$('coverage-limit').value, deductible_all_perils:$('deductible').value}};
+}
+
+function setInvoice(invoice = {}) {
+  const list = $('invoice-lines');
+  list.replaceChildren();
+  const items = invoice.line_items?.length ? invoice.line_items : [{line_id:'L1'}];
+  items.forEach((item, index) => {
+    const row = node('div', null, 'invoice-line');
+    const heading = node('div', null, 'line-heading');
+    heading.append(node('span', `LINE ${String(index + 1).padStart(2, '0')}`));
+    const remove = node('button', 'Remove', 'small-button');
+    remove.type = 'button'; remove.setAttribute('aria-label', `Remove line ${index + 1}`);
+    remove.addEventListener('click', () => {
+      const current = readInvoice(); current.line_items.splice(index, 1);
+      setInvoice(current); $('confirm-reviewed').checked = false; dirty = true; clearErrors(); updateView();
+    });
+    heading.append(remove); row.append(heading);
+    const grid = node('div', null, 'line-grid');
+    const numbers = node('div', null, 'line-numbers');
+    for (const [key, label, max] of [['line_id','Line ID',32], ['description','Description',500],
+      ['quantity','Quantity',32], ['unit','Unit (optional)',32], ['unit_price','Unit price (USD)',32], ['stated_amount','Stated amount (USD)',32]]) {
+      const field = node('label', label, 'field');
+      const input = document.createElement('input');
+      input.id = `line-${index}-${key}`;
+      input.dataset.path = `invoice.line_items.${index}.${key}`;
+      input.dataset.key = key; input.maxLength = max;
+      input.setAttribute('aria-label', `Line ${index + 1} ${label.toLowerCase()}`);
+      input.value = item[key] == null ? '' : String(item[key]);
+      if (['quantity','unit_price','stated_amount'].includes(key)) input.inputMode = 'decimal';
+      if (key !== 'unit') input.setAttribute('aria-required', 'true');
+      field.append(input);
+      (['line_id','description'].includes(key) ? grid : numbers).append(field);
+    }
+    grid.append(numbers); row.append(grid); list.append(row);
+  });
+  for (const [key, id] of Object.entries(totals)) $(id).value = invoice[key] == null ? '' : String(invoice[key]);
+}
+
+function setClaim(claim, declarations = null) {
+  for (const [id, key] of [['case-id','case_id'], ['incident-time','incident_time'],
+    ['incident-timezone','incident_timezone'], ['narrative','narrative']]) $(id).value = claim[key] || '';
+  $('latitude').value = claim.location?.latitude == null ? '' : String(claim.location.latitude);
+  $('longitude').value = claim.location?.longitude == null ? '' : String(claim.location.longitude);
+  for (const radio of form.querySelectorAll('[name="input-mode"]')) radio.checked = radio.value === claim.input_mode;
+  $('declarations-enabled').checked = !!declarations;
+  for (const [id, key] of [['period-start','policy_period_start'], ['period-end','policy_period_end'],
+    ['coverage-limit','coverage_a_limit'], ['deductible','deductible_all_perils']]) {
+    $(id).value = declarations?.[key] == null ? '' : String(declarations[key]);
+  }
+}
+
+function renderExtraction() {
+  const diagnostics = $('extraction-diagnostics');
+  const lines = $('source-lines');
+  diagnostics.replaceChildren(); lines.replaceChildren();
+  if (!detail?.draft) return;
+  const draft = detail.draft;
+  $('extraction-heading').textContent = awaiting() ? 'Review the extracted invoice' : 'Original extraction record';
+  $('extraction-description').textContent = awaiting()
+    ? 'The extraction is a draft. Check every value against your original PDF; values only become authoritative after confirmation.'
+    : 'This is the original extraction, preserved for reference. The invoice fields below show the confirmed values.';
+  if (detail.artifact) {
+    diagnostics.append(node('div', `Private PDF · ${detail.artifact.page_count} page(s) · ${detail.artifact.size_bytes.toLocaleString()} bytes\nArtifact: ${detail.artifact.artifact_id}\nSHA-256: ${detail.artifact.sha256}`, 'receipt'));
+  }
+  const list = node('ul');
+  for (const gap of draft.gaps) list.append(node('li', (awaiting() ? 'Needs completion: ' : 'Original extraction gap: ') + gap));
+  for (const warning of draft.warnings) list.append(node('li', warning));
+  for (const p of draft.pages) list.append(node('li', `Page ${p.page_number}: ${p.text_chars} extracted text characters${p.has_images ? '; contains images whose text may be missing' : ''}.`));
+  if (draft.security_signals.length) list.append(node('li', 'Document text requires security review. Invoice confirmation does not clear the security checks.'));
+  if (!draft.gaps.length && !draft.warnings.length) diagnostics.append(node('p', 'The extractor found invoice values. Verify them against your original PDF.'));
+  diagnostics.append(list);
+  for (const source of draft.fields) lines.append(node('div', `Page ${source.page_number} · ${source.field}\n${source.line_text}`, 'source-line'));
+  if (!draft.fields.length) lines.append(node('p', 'No source lines were extracted. Enter the invoice values manually and explain the gaps.'));
+}
+
+function context() {
+  const target = $('case-context'); target.replaceChildren();
+  $('context-title').textContent = detail ? detail.state.case_id : 'New claim';
+  if (!detail) target.append(node('p', 'Your claim will be saved locally. A human remains responsible for every decision.', 'muted'));
+  else {
+    target.append(node('span', states[detail.state.execution_state] || detail.state.execution_state, 'state-pill'));
+    target.append(node('p', `Saved version ${detail.state.version} · ${detail.state.input_mode === 'PDF_UPLOAD' ? 'PDF invoice' : 'Structured invoice'}\nPolicy ${detail.claim.policy_id} / ${detail.claim.policy_version}`, 'case-metadata'));
+    target.append(node('p', awaiting() ? 'The invoice is still a draft. Your explicit confirmation is required.'
+      : detail.state.execution_state === 'VALIDATED' ? 'Intake is complete and saved for investigation. No investigation has been started by this page.'
+      : 'This claim has moved beyond intake. The saved state is shown without starting or repeating any work.', 'muted'));
+  }
+}
+
+function adopt(saved, message) {
+  // Apply only a complete response; failed loads must never erase in-page edits.
+  if (!saved?.state || !saved?.claim || saved.state.case_id !== saved.claim.case_id) throw new Error('Invalid saved detail');
+  detail = saved; uploaded = null; attemptedConfirmation = null; uncertain = null;
+  setClaim(saved.claim, saved.declarations);
+  setInvoice(saved.confirmed_invoice || saved.draft?.invoice || saved.claim.invoice || {});
+  $('discrepancy-note').value = ''; $('confirm-reviewed').checked = false;
+  renderExtraction(); context(); dirty = false;
+  history.replaceState(null, '', '#case=' + encodeURIComponent(saved.state.case_id));
+  clearErrors(); notice(message); updateView();
+}
+
+async function loadCase(caseId) {
+  if (!idPattern.test(caseId)) throw new InputError([{path:'load_case_id', message:'Enter a valid saved case ID (3–64 letters, digits, underscores or hyphens).'}]);
+  const saved = await api('/api/cases/' + encodeURIComponent(caseId));
+  adopt(saved, 'Saved claim loaded. No investigation was started or repeated.');
+}
+
+function newClaim() {
+  detail = null; uploaded = null; attemptedConfirmation = null; uncertain = null;
+  form.reset(); setInvoice(); $('upload-receipt').replaceChildren(); $('upload-receipt').hidden = true;
+  $('file-description').textContent = 'The PDF stays private on the local server. Its filename is never used as a storage path.';
+  history.replaceState(null, '', location.pathname); dirty = false;
+  clearErrors(); notice(''); context(); updateView(); $('case-id').focus();
+}
+
+function example() {
+  newClaim();
+  setClaim({case_id:'demo-' + crypto.randomUUID().slice(0, 8), input_mode:'STRUCTURED_ENTRY',
+    incident_time:'2024-05-28T17:00:00-05:00', incident_timezone:'America/Chicago',
+    location:{latitude:32.78, longitude:-96.8},
+    narrative:'SYNTHETIC: Strong winds lifted shingles on the north roof slope. Damage was noticed the next morning.'});
+  setInvoice({line_items:[{line_id:'L1', description:'Synthetic roof shingle repair', quantity:'4', unit:'square',
+    unit_price:'250.00', stated_amount:'1000.00'}], stated_subtotal:'1000.00', tax_rate:'0',
+    stated_tax_amount:'0.00', stated_total:'1000.00'});
+  dirty = true; notice('Synthetic example loaded. Review or edit it before saving.'); updateView();
+}
+
+async function refreshCases() {
+  try {
+    const list = await api(`/api/cases?limit=${pageSize + 1}&offset=${page * pageSize}`);
+    hasNext = list.length > pageSize;
+    $('saved-cases').replaceChildren();
+    if (!list.length) $('saved-cases').append(node('p', page ? 'No claims on this page. Use Previous or load by ID.' : 'No saved claims yet.', 'muted'));
+    for (const item of list.slice(0, pageSize)) {
+      const button = node('button', null, 'saved-case'); button.type = 'button';
+      button.append(node('strong', item.case_id), node('span', states[item.execution_state] || item.execution_state));
+      button.addEventListener('click', () => guardChanges(() => task(() => loadCase(item.case_id))));
+      $('saved-cases').append(button);
+    }
+    $('case-page').textContent = `Page ${page + 1}`;
+  } catch { $('saved-cases').replaceChildren(node('p', 'Saved claims could not be refreshed. Your form is unchanged. Try Refresh or load a case by ID.', 'muted')); hasNext = false; }
+  updateView();
+}
+
+async function task(action) {
+  if (busy) return;
+  busy = true; clearErrors(); updateView();
+  try { await action(); }
+  catch (error) { showError(error); }
+  finally { busy = false; updateView(); }
+}
+
+function guardChanges(action) {
+  if (busy) return;
+  if (!dirty && !uncertain) return action();
+  deferred = action; $('discard-dialog').showModal();
+}
+
+async function submitClaim() {
+  const raw = readForm();
+  claimFields(raw, config);
+  if (raw.input_mode === 'PDF_UPLOAD') {
+    const file = $('pdf-file').files[0];
+    validatePdf(file, config.upload_max_bytes);
+    if (!uploaded || uploaded.file !== file || uploaded.artifact.case_id !== raw.case_id) {
+      const artifact = await api(`/api/cases/${encodeURIComponent(raw.case_id)}/uploads`, {method:'POST', file});
+      uploaded = {artifact, file};
+      $('upload-receipt').textContent = `Private upload saved · ${artifact.page_count} page(s)\nArtifact: ${artifact.artifact_id}\nSHA-256: ${artifact.sha256}`;
+      $('upload-receipt').hidden = false;
+    }
+  }
+  const body = buildSubmission(raw, config, uploaded?.artifact);
+  try {
+    await api('/api/cases', {method:'POST', body});
+    const saved = await api('/api/cases/' + encodeURIComponent(raw.case_id));
+    if (!submissionMatches(body, saved)) throw new Error('Saved input differs');
+    adopt(saved, saved.state.execution_state === 'AWAITING_INPUT_CONFIRMATION'
+      ? 'Claim saved. Check the extracted invoice below and explicitly confirm it.' : 'Claim saved and intake validated. No investigation has started.');
+    await refreshCases();
+  } catch (error) {
+    // Intake has no blind repeat-create. A lost response or ID conflict must be
+    // reconciled against the exact original values before adopting saved state.
+    if (!(error instanceof ApiFailure) || error.status === 409 || error.status >= 500) uncertain = {kind:'submit', body};
+    throw error;
+  }
+}
+
+async function confirmInvoice() {
+  if (!$('confirm-reviewed').checked) throw new InputError([{path:'confirmation', message:'Confirm that you reviewed the values against the original PDF.'}]);
+  const body = buildConfirmation(detail, readInvoice(), $('discrepancy-note').value);
+  attemptedConfirmation = confirmationAttempt(attemptedConfirmation, body, () => 'confirm-' + crypto.randomUUID());
+  await sendConfirmation(attemptedConfirmation.body);
+}
+
+async function sendConfirmation(body) {
+  try {
+    await api(`/api/cases/${encodeURIComponent(body.case_id)}/confirm`, {method:'POST', body});
+    const saved = await api('/api/cases/' + encodeURIComponent(body.case_id));
+    adopt(saved, 'Invoice confirmation saved. The current saved state is shown; no investigation has started from this page.');
+    await refreshCases();
+  } catch (error) {
+    if (!(error instanceof ApiFailure) || error.status >= 500) uncertain = {kind:'confirm', body};
+    throw error;
+  }
+}
+
+form.addEventListener('submit', event => { event.preventDefault(); if (!detail && !uncertain) task(submitClaim); });
+$('confirm-invoice').addEventListener('click', () => { if (!uncertain) task(confirmInvoice); });
+form.addEventListener('input', event => {
+  if (!detail || awaiting()) dirty = true;
+  if (awaiting() && event.target.closest('#invoice-editor')) $('confirm-reviewed').checked = false;
+  updateView();
+});
+form.addEventListener('change', event => {
+  if (awaiting() && event.target.closest('#invoice-editor')) $('confirm-reviewed').checked = false;
+  updateView();
+});
+$('case-id').addEventListener('input', () => { uploaded = null; $('upload-receipt').hidden = true; });
+$('pdf-file').addEventListener('change', () => {
+  uploaded = null; $('upload-receipt').hidden = true;
+  const file = $('pdf-file').files[0];
+  $('file-description').textContent = file ? `Selected: ${file.name} · ${file.size.toLocaleString()} bytes. The server will validate the PDF.`
+    : 'Choose one PDF. No file has been uploaded yet.';
+});
+$('add-line').addEventListener('click', () => {
+  if (!editableInvoice() || busy) return;
+  const invoice = readInvoice();
+  if (invoice.line_items.length >= 100) return;
+  const used = new Set(invoice.line_items.map(item => item.line_id));
+  let next = 1; while (used.has('L' + next)) next++;
+  invoice.line_items.push({line_id:'L' + next}); setInvoice(invoice); $('confirm-reviewed').checked = false; dirty = true; clearErrors(); updateView();
+});
+$('new-claim').addEventListener('click', () => guardChanges(newClaim));
+$('load-example').addEventListener('click', () => guardChanges(example));
+$('load-case-form').addEventListener('submit', event => {
+  event.preventDefault(); const caseId = $('load-case-id').value;
+  guardChanges(() => task(() => loadCase(caseId)));
+});
+$('refresh-cases').addEventListener('click', () => task(refreshCases));
+$('previous-cases').addEventListener('click', () => task(async () => { if (page) page--; await refreshCases(); }));
+$('next-cases').addEventListener('click', () => task(async () => { if (hasNext) page++; await refreshCases(); }));
+$('check-saved').addEventListener('click', () => task(async () => {
+  const attempt = uncertain;
+  if (!attempt) return;
+  if (attempt.kind === 'confirm') return sendConfirmation(attempt.body);
+  let saved;
+  try { saved = await api('/api/cases/' + encodeURIComponent(attempt.body.claim.case_id)); }
+  catch (error) {
+    if (error instanceof ApiFailure && error.status === 404) {
+      uncertain = null;
+      notice('No saved claim exists for this ID. Your values are unchanged; you can retry saving them.');
+      return;
+    }
+    throw error;
+  }
+  if (!submissionMatches(attempt.body, saved)) {
+    uncertain = null;
+    throw new InputError([{path:'case_id', message:'This ID belongs to a saved claim with different values. Your input has been kept. Choose a different case ID, or explicitly load the saved case.'}]);
+  }
+  adopt(saved, 'These exact claim values are saved. The current saved state has been loaded.');
+  await refreshCases();
+}));
+$('keep-editing').addEventListener('click', () => { deferred = null; $('discard-dialog').close(); });
+$('discard-changes').addEventListener('click', () => {
+  const action = deferred; deferred = null; $('discard-dialog').close(); if (action) action();
+});
+$('discard-dialog').addEventListener('cancel', () => { deferred = null; });
+window.addEventListener('beforeunload', event => { if (dirty || uncertain) { event.preventDefault(); event.returnValue = ''; } });
+
+async function initialize() {
+  setInvoice(); context(); updateView();
+  for (const id of ['case-id','incident-time','incident-timezone','latitude','longitude','narrative','stated-total']) $(id).setAttribute('aria-required', 'true');
+  try {
+    config = await api('/api/config');
+    if (!config || !idPattern.test(config.policy_id) || !config.policy_version || !Number.isSafeInteger(config.upload_max_bytes)) throw new Error('Invalid server configuration');
+    $('environment').textContent = config.offline ? 'Offline demo · Synthetic data only' : 'Course model · Synthetic data only';
+    $('policy').textContent = `${config.policy_id} / ${config.policy_version}`;
+    $('upload-limit').textContent = `${config.upload_max_bytes / 1048576} MiB`;
+    await refreshCases();
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (params.has('case')) await task(() => loadCase(params.get('case')));
+  } catch (error) {
+    config = null; $('environment').textContent = 'Local server unavailable';
+    showError(error);
+    $('error-description').append(document.createTextNode(' Reconnect the local server and reload this page.'));
+  } finally { updateView(); }
+}
+initialize();

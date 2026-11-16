@@ -1,7 +1,7 @@
 # Local API and durable run management (F-020)
 
-Phase 4 Chunk 1 wraps the existing workflow services. There is no browser UI in
-this chunk. Use synthetic claims only. This is a trusted local prototype: it has
+Phase 4 Chunk 1 wraps the existing workflow services. F-021 now adds the
+[local intake UI](INTAKE_UI.md) at `/`; progress/review screens follow separately. Use synthetic claims only. This is a trusted local prototype: it has
 loopback/same-origin controls, not a multi-user authentication or hosting system.
 Private case detail/result endpoints are for the local operator; use the existing
 masked evidence and code-only trace exports when sharing project evidence.
@@ -71,7 +71,7 @@ where applicable, action ID. Existing intake/review request schemas still apply.
 | POST `/cases/{case_id}/uploads` | Exactly one multipart `file`; opaque artifact ID, SHA-256 and page count; 201 |
 | POST `/cases` | `{claim: ClaimInput, declarations?: PolicyDeclarations}`; 201 CaseState |
 | GET `/cases?limit=20&offset=0` | Saved case states; limit 1–100 |
-| GET `/cases/{case_id}` | Private typed state, claim, declarations, draft and confirmed invoice |
+| GET `/cases/{case_id}` | Private typed state, claim, declarations, draft, confirmed invoice and optional scoped artifact metadata |
 | POST `/cases/{case_id}/confirm` | PDFConfirmationRequest; saved version/idempotency checks; 200 |
 | POST `/cases/{case_id}/investigations` | StartInvestigationRequest; 202 saved job/run references |
 | GET `/jobs/{job_id}` | Public job receipt projection; no command, configuration hash or worker identity |
