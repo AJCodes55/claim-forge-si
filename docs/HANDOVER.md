@@ -1,18 +1,43 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-15. F-018 tracing is merged in PR #9 (8209546).
-Local main was fast-forwarded before the user configured their ignored .env.
+Last updated: 2026-11-16. F-019 is merged in PR #10 (33be004).
+Base main matches GitHub; frozen evidence remains unchanged.
 
-**Active branch:** feature/phase3-live-validation (F-019 verified checkpoint; commit/push explicitly authorized, not merged; user opens PR).
-Base: 8209546. Work: docs/work/F-019-live-validation.md.
+**Active branch:** feature/phase4-api-run-management (F-020 verified checkpoint; unmerged, no PR yet).
+Base/rollback: 33be004. Work: docs/work/F-020-api-run-management.md.
 
 ## Current working agreement
 
-User saved their own course key locally and asked to continue. Configuration
-presence/course route validated without displaying secrets. Run a minimal live
-probe, then a bounded synthetic review/resume check if successful. Replayed weather,
-isolated ignored DB, no frozen workflows or alternative model. The user has now
-explicitly authorized the verified F-019 commit/push; no PR creation/merge.
+User is taking Phase 4 API/UI/integration work sequentially; Monisha can take final
+evaluation/results. Current chunk is API/run management only, no UI yet. User
+explicitly authorized this checkpoint's commit/push after final review on
+2026-11-16. Future chunks still need explicit commit/push approval. User approved
+adding and locking FastAPI,
+Uvicorn and python-multipart on 2026-11-16; dependency/lock edits are now local.
+
+F-020 HTTP implementation is local: typed intake/confirmation and job responses,
+background investigation/resume, status/results/checks/history, human review,
+explicit recovery/cancellation and existing masked/trace exports. SQLite v4 saves
+bounded job receipts; one worker/OS coordinator per DB, pinned nonsecret settings,
+no automatic replay of uncertain claimed work. Server is loopback-only with
+same-origin/body limits and sanitized errors. Startup: `adjudicator serve --offline`
+(fake model/replayed weather), or live with the operator's local course settings.
+Use a separate offline DB and read docs/API.md before opening an existing v3 DB.
+Only isolated test databases were migrated; the user's working DB was not opened.
+
+Final verification: **1069 passed, two existing Windows skips, one Starlette/httpx
+compatibility deprecation warning in 117.74s**. Includes real Uvicorn HTTP smoke,
+process-crash/expiry recovery, concurrent replay and transport cleanup. Lockfile,
+whitespace and all 21 frozen hashes verified; data/ diff is empty despite existing
+working-tree flags. Final pre-push review added two probes: HTTP recovery cannot
+steal a live worker/override its lease clock, and failed queue insertion rolls back
+acceptance without dispatch. All **37 API checks passed in 16.58s**, including the
+real-server smoke. No application change was needed during that final review.
+This checkpoint is approved for commit/push; the user handles PR creation/merge.
+No live calls, frozen workflow runs or working-database changes.
+Next after merge of this chunk: claim input/validation UI, then progress/
+evidence UI, then review/resume UI, then integration/demo readiness. Do not start
+all UI pieces at once. macOS verification and final evaluation remain later.
 
 Before coding: fetch GitHub, compare to main and preserve all local work. Real
 `.env` files/credentials stay private. Include relevant planning/docs in eventual

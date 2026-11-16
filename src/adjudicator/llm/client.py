@@ -42,7 +42,13 @@ class OpenAICompatibleClient:
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._headers = {"Authorization": f"Bearer {api_key}"}
         self.model_id = model
-        self._http = http or httpx.Client()
+        self._owns_http = http is None
+        self._http = http if http is not None else httpx.Client()
+
+    def close(self):
+        """Workers release their own transport, never a caller-owned test/client transport."""
+        if self._owns_http:
+            self._http.close()
 
     def complete(self, system: str, user: str, *, max_output_tokens: int, deadline_s: float) -> ModelReply:
         t0 = time.monotonic()

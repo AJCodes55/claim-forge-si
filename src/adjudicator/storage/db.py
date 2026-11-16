@@ -7,6 +7,7 @@ import uuid
 
 from adjudicator.storage.execution import CONTINUATION_MIGRATION, MIGRATION
 from adjudicator.storage.traces import MIGRATION as TRACE_MIGRATION
+from adjudicator.storage.api_jobs import MIGRATION as API_MIGRATION
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS artifacts (
@@ -62,15 +63,15 @@ def connect(path: Path | str) -> sqlite3.Connection:
     conn = sqlite3.connect(path, isolation_level=None)  # transactions are explicit
     try:
         version = conn.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0, 1, 2, 3):
+        if version not in (0, 1, 2, 3, 4):
             raise ValueError("database schema is newer or incompatible; use a compatible application")
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("PRAGMA journal_mode = WAL")
         conn.execute("PRAGMA synchronous = FULL")
         conn.execute("PRAGMA busy_timeout = 5000")
-        # Additive v0/v1/v2 -> v3 migration: existing evidence/cases are never rewritten.
+        # Additive v0/v1/v2/v3 -> v4 migration: existing evidence/cases are never rewritten.
         # DDL and its version stamp commit together, and rerunning connect is safe.
-        conn.executescript("BEGIN IMMEDIATE;\n" + SCHEMA + MIGRATION + CONTINUATION_MIGRATION + TRACE_MIGRATION + "PRAGMA user_version = 3; COMMIT;")
+        conn.executescript("BEGIN IMMEDIATE;\n" + SCHEMA + MIGRATION + CONTINUATION_MIGRATION + TRACE_MIGRATION + API_MIGRATION + "PRAGMA user_version = 4; COMMIT;")
     except BaseException:
         if conn.in_transaction:
             conn.rollback()

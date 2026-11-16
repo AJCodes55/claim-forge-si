@@ -74,6 +74,82 @@ def _clone_context(conn, case_id, parent, child, packet, records, mode):
             attempt_id='carry-' + check.name.lower().replace('_', '-'), questions=record.questions)
 
 
+def preflight_resume(conn, request: ResumeRequest, *, index=None):
+    """Validate the saved approval without claiming work or making external calls.
+
+    HTTP acceptance and the worker both call this under a transaction. The worker
+    rechecks all facts when claiming; a queued job grants no additional authority.
+    A completed receipt returns its immutable result without dispatching again.
+    """
+    fingerprint = _fingerprint(request)
+    prior = conn.execute('SELECT request_hash,response_json FROM actions WHERE case_id=? AND action_id=?',
+                         (request.case_id, request.action_id)).fetchone()
+    if prior:
+        if prior[0] != fingerprint:
+            raise Conflict('resume action ID was already used with different content')
+        queued = load_continuation(conn, case_id=request.case_id, review_action_id=request.review_action_id)
+        try:
+            receipt = json.loads(prior[1])
+            if not isinstance(receipt, dict) or set(receipt) != {'operation', 'run_id'}:
+                raise ValueError('receipt shape')
+        except (ValueError, TypeError):
+            raise Conflict('saved resume receipt is incompatible or corrupt') from None
+        if (receipt.get('operation'), receipt.get('run_id'), queued.resume_hash, queued.resume_action_id) != (
+                'RESUME', queued.child_run_id, fingerprint, request.action_id):
+            raise Conflict('resume receipt does not match its approved continuation')
+        if queued.status == 'CANCELLED':
+            raise Conflict('the continuation was cancelled and cannot be resumed')
+        if queued.status == 'DONE':
+            return load_result(conn, case_id=request.case_id, run_id=queued.child_run_id)
+        raise Conflict('resume is already claimed; inspect/recover the child execution rather than dispatch again')
+    case = load_case(conn, request.case_id)
+    if (case.execution_state, case.version, case.run_id) != (
+            ExecutionState.INVESTIGATING, request.expected_case_version, request.parent_run_id):
+        raise Conflict('resume requires the current saved human-requested continuation')
+    queued = ensure_queue(conn, case, request.review_action_id)
+    if queued.status != 'QUEUED' or queued.approved_case_version != case.version:
+        raise Conflict('this human request was already claimed or superseded')
+    if not case.review_history:
+        raise Conflict('resume requires saved human approval')
+    action = case.review_history[-1]
+    approved_action = conn.execute('SELECT request_hash FROM actions WHERE case_id=? AND action_id=?',
+                                   (case.case_id, action.action_id)).fetchone()
+    if (action.action_id != queued.review_action_id or action.run_id != request.parent_run_id
+            or action.decision != 'REQUEST_MORE_EVIDENCE' or review_hash(action) != queued.review_hash
+            or approved_action is None or approved_action[0] != queued.review_hash
+            or selected_checks(conn, action) != queued.selected_checks):
+        raise Conflict('saved continuation does not match its human approval')
+    parent = validate_allowance(conn, case.case_id, request.parent_run_id)
+    if load_result(conn, case_id=case.case_id, run_id=request.parent_run_id).workflow_mode != case.workflow_mode:
+        raise Conflict('saved case and original workflow mode disagree')
+    if (parent.budget != queued.approved_budget or parent.packet_hash != queued.packet_hash
+            or parent.invoice_version != case.confirmed_invoice_version
+            or parent.invoice_version != queued.invoice_version or case.counters != parent.budget.counters):
+        raise Conflict('saved limits, invoice or packet changed after approval')
+    packet = load_packet(conn, case_id=case.case_id, run_id=request.parent_run_id)
+    masker_for_packet(packet)
+    records = list_checks(conn, case_id=case.case_id, run_id=request.parent_run_id)
+    sources = _source_plan(records, queued.selected_checks)
+    if not sources and not queued.selected_checks and request.additional_context is None:
+        raise Conflict('provide supplemental context or approve an unresolved check; completed work will not be repeated')
+    if screen([action.followup_question, request.additional_context]):
+        raise Conflict('supplemental text requires manual security handling')
+    if packet_signals(packet, list_evidence(conn, case_id=case.case_id, run_id=request.parent_run_id)):
+        raise Conflict('parent evidence requires security handling before continuation')
+    _index_binding(packet, index, sources)
+    claim = ClaimInput.model_validate_json(conn.execute('SELECT claim_json FROM cases WHERE case_id=?',
+                                                       (case.case_id,)).fetchone()[0])
+    row = conn.execute('SELECT invoice_json FROM confirmed_invoices WHERE case_id=? AND invoice_version=?',
+                        (case.case_id, case.confirmed_invoice_version)).fetchone()
+    if (row is None or InvoicePayload.model_validate_json(row[0]).model_dump(mode='json') != packet.claim_view['invoice']
+            or claim.case_id != packet.source_case_id
+            or (claim.policy_id, claim.policy_version) != (packet.policy_id, packet.policy_version)):
+        raise Conflict('authoritative confirmed input no longer matches this evidence packet')
+    if len(sources) > parent.budget.limits.max_tool_attempts - parent.budget.counters.tool_attempts:
+        raise Conflict('remaining tool allowance cannot cover the approved plan')
+    return case, queued, parent, packet, records, sources, claim, action
+
+
 def resume_case(conn, request: ResumeRequest, *, client_factory, index=None,
                 weather_mode=ProvenanceMode.REPLAYED, lease_clock=None, lease_seconds=30):
     """Claim once, perform the saved bounded plan, and save another review gate.
@@ -86,71 +162,11 @@ def resume_case(conn, request: ResumeRequest, *, client_factory, index=None,
     fingerprint = _fingerprint(request)
     weather_mode = ProvenanceMode(weather_mode)
     with transaction(conn):
-        prior = conn.execute('SELECT request_hash,response_json FROM actions WHERE case_id=? AND action_id=?',
-                             (request.case_id, request.action_id)).fetchone()
-        if prior:
-            if prior[0] != fingerprint:
-                raise Conflict('resume action ID was already used with different content')
-            queued = load_continuation(conn, case_id=request.case_id, review_action_id=request.review_action_id)
-            try:
-                receipt = json.loads(prior[1])
-                if not isinstance(receipt, dict) or set(receipt) != {'operation', 'run_id'}:
-                    raise ValueError('receipt shape')
-            except (ValueError, TypeError):
-                raise Conflict('saved resume receipt is incompatible or corrupt') from None
-            if (receipt.get('operation'), receipt.get('run_id'), queued.resume_hash, queued.resume_action_id) != (
-                    'RESUME', queued.child_run_id, fingerprint, request.action_id):
-                raise Conflict('resume receipt does not match its approved continuation')
-            if queued.status == 'CANCELLED':
-                raise Conflict('the continuation was cancelled and cannot be resumed')
-            if queued.status == 'DONE':
-                return load_result(conn, case_id=request.case_id, run_id=queued.child_run_id)
-            raise Conflict('resume is already claimed; inspect/recover the child execution rather than dispatch again')
-        case = load_case(conn, request.case_id)
-        if (case.execution_state, case.version, case.run_id) != (
-                ExecutionState.INVESTIGATING, request.expected_case_version, request.parent_run_id):
-            raise Conflict('resume requires the current saved human-requested continuation')
-        queued = ensure_queue(conn, case, request.review_action_id)
-        if queued.status != 'QUEUED' or queued.approved_case_version != case.version:
-            raise Conflict('this human request was already claimed or superseded')
-        if not case.review_history:
-            raise Conflict('resume requires saved human approval')
-        action = case.review_history[-1]
-        approved_action = conn.execute('SELECT request_hash FROM actions WHERE case_id=? AND action_id=?',
-                                       (case.case_id, action.action_id)).fetchone()
-        if (action.action_id != queued.review_action_id or action.run_id != request.parent_run_id
-                or action.decision != 'REQUEST_MORE_EVIDENCE' or review_hash(action) != queued.review_hash
-                or approved_action is None or approved_action[0] != queued.review_hash
-                or selected_checks(conn, action) != queued.selected_checks):
-            raise Conflict('saved continuation does not match its human approval')
-        parent = validate_allowance(conn, case.case_id, request.parent_run_id)
-        if load_result(conn, case_id=case.case_id, run_id=request.parent_run_id).workflow_mode != case.workflow_mode:
-            raise Conflict('saved case and original workflow mode disagree')
-        if (parent.budget != queued.approved_budget or parent.packet_hash != queued.packet_hash
-                or parent.invoice_version != case.confirmed_invoice_version
-                or parent.invoice_version != queued.invoice_version or case.counters != parent.budget.counters):
-            raise Conflict('saved limits, invoice or packet changed after approval')
-        packet = load_packet(conn, case_id=case.case_id, run_id=request.parent_run_id)
-        masker_for_packet(packet)
-        records = list_checks(conn, case_id=case.case_id, run_id=request.parent_run_id)
-        sources = _source_plan(records, queued.selected_checks)
-        if not sources and not queued.selected_checks and request.additional_context is None:
-            raise Conflict('provide supplemental context or approve an unresolved check; completed work will not be repeated')
-        if screen([action.followup_question, request.additional_context]):
-            raise Conflict('supplemental text requires manual security handling')
-        if packet_signals(packet, list_evidence(conn, case_id=case.case_id, run_id=request.parent_run_id)):
-            raise Conflict('parent evidence requires security handling before continuation')
-        _index_binding(packet, index, sources)
-        claim = ClaimInput.model_validate_json(conn.execute('SELECT claim_json FROM cases WHERE case_id=?',
-                                                           (case.case_id,)).fetchone()[0])
-        row = conn.execute('SELECT invoice_json FROM confirmed_invoices WHERE case_id=? AND invoice_version=?',
-                            (case.case_id, case.confirmed_invoice_version)).fetchone()
-        if (row is None or InvoicePayload.model_validate_json(row[0]).model_dump(mode='json') != packet.claim_view['invoice']
-                or claim.case_id != packet.source_case_id
-                or (claim.policy_id, claim.policy_version) != (packet.policy_id, packet.policy_version)):
-            raise Conflict('authoritative confirmed input no longer matches this evidence packet')
-        if len(sources) > parent.budget.limits.max_tool_attempts - parent.budget.counters.tool_attempts:
-            raise Conflict('remaining tool allowance cannot cover the approved plan')
+        plan = preflight_resume(conn, request, index=index)
+        from adjudicator.contracts.schemas import InvestigationResult
+        if isinstance(plan, InvestigationResult):
+            return plan
+        case, queued, parent, packet, records, sources, claim, action = plan
         # Human waiting is excluded. Local child setup is charged by this new
         # monotonic segment, based on all previously saved active/call counters.
         preparation = RunBudget(**parent.budget.limits.model_dump(), counters=parent.budget.counters, clock=time.monotonic)

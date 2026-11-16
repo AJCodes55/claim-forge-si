@@ -157,3 +157,33 @@ actual missing conditions or []; one managed placeholder-format correction may
 use the same remaining budget, without echoing model content. Audit deltas include
 both requests/usage; source/support checks and genuine uncertainty remain intact.
 Trace metadata accepts current v10/v9 and previous prompt versions for readback.
+
+
+## F-020 local API (Phase 4 Chunk 1)
+
+CLI `serve` -> create_app(Settings, verified policy index, course/fake client
+factory) -> lifespan JobRunner.start -> OS DB lock -> SQLite v4 migration ->
+reconcile saved RUNNING receipts without I/O -> single worker loop.
+
+HTTP requests -> LocalBoundary (host/origin/capacity/actual byte limits) -> typed
+request + request-owned SQLite connection -> existing intake/review/recover/cancel
+services. Upload ignores filename and uses store_upload's private file validation.
+No HTTP route reads arbitrary file paths or returns model call response journals.
+
+Start -> version/confirmed invoice/policy/action preflight + insert api_jobs in one
+transaction -> 202 job/run refs -> wake worker -> claim QUEUED under transaction ->
+pinned-config check -> investigate_case outside acceptance transaction -> existing
+budget/evidence/trace/review gate -> terminal fenced job receipt -> close client.
+
+Resume -> replay receipt or shared preflight_resume over saved human approval,
+lineage, evidence and original allowance -> accepted child job -> worker rechecks
+through resume_case -> immutable parent, cumulative child, new review gate.
+Completed identical CLI resume imports a completed HTTP receipt without dispatch.
+
+Poll -> scoped job/run summary (no raw command/key/owner), load_result or existing
+exports under consistent snapshots. Restart: safe unclaimed queue may dispatch;
+proven saved REVIEW result reconciles; other claimed work becomes INTERRUPTED.
+Recover uses the existing expired-lease takeover, no HTTP clock/limit override.
+Cancel changes case/continuation/jobs in one transaction; late completion cannot
+revive a terminal job. Lifespan stop drains current bounded work and releases OS
+ownership only after the worker actually stops. UI will call this boundary later.
