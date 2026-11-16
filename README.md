@@ -110,7 +110,7 @@ uv run adjudicator review review-action.json
 
 `review-action.json` follows `contracts.schemas.ReviewAction`: case/run ID, current expected case version from `case-state`, unique action ID, reviewer ID, decision and timestamp. Only an explicit human accept or reasoned override enters COMPLETED. REQUEST_MORE_EVIDENCE requires a question and returns to INVESTIGATING without making calls or rewriting the saved result. Identical action replay returns the recorded response; changed payloads and stale new actions are rejected. These commands are a trusted local interface; authentication/UI comes later.
 
-Typed model failures preserve a partial result at review. Unexpected execution failures enter FAILED and propagate the error; completed ledger evidence remains. A newer case version/run prevents late results from changing the case. Configured budgets are enforced before each tool/model dispatch (Phase 2H); a budget stop saves a partial result for review. The outcome reads the required-check registry, so any open check blocks READY (Phase 2I). `cancel_case` stops a running investigation and weather gets one retry (Phase 2J). Pass `--declarations decl.json` (a PolicyDeclarations record) to `investigate` to save declarations with the claim; without it the period and deductible checks stay unresolved. Human-review resumption and crash recovery remain open.
+Typed model failures preserve a partial result at review. Unexpected execution failures enter FAILED and propagate the error; completed ledger evidence remains. A newer case version/run prevents late results from changing the case. Configured budgets are enforced before each tool/model dispatch (Phase 2H); a budget stop saves a partial result for review. The outcome reads the required-check registry, so any open check blocks READY (Phase 2I). `cancel_case` stops a running investigation and weather gets one retry (Phase 2J). Pass `--declarations decl.json` (a PolicyDeclarations record) to `investigate` to save declarations with the claim; without it the period and deductible checks stay unresolved. Human-review resumption and crash recovery are implemented in Phase 3; see the current review/resume documentation below.
 
 ## Phase 2G investigation modes
 
@@ -192,7 +192,7 @@ contracts, SQLite v3 migration, CLI, privacy and integration limits. Verificatio
 is offline/synthetic; live course-managed gpt-5-nano validation remains pending.
 
 
-### Phase 4 local API (F-020, UI follows separately)
+### Phase 4 local API (F-020)
 
 `uv run adjudicator serve --offline` starts the loopback HTTP API with an explicitly
 labeled fake model and replayed weather; `uv run adjudicator serve` uses the local
@@ -200,7 +200,7 @@ course-model configuration. Use a separate offline SQLite database and read
 [API startup, routes, migration and restart rules](docs/API.md) before running.
 Investigations/resumes return 202 durable job references; polling, saved state,
 review, recovery, cancellation and sanitized exports reuse the existing services.
-This chunk does not include the browser UI or final comparative evaluation.
+The current local UI includes intake, progress/evidence and explicit human review/resume/recovery. Final comparative evaluation remains Phase 5.
 
 
 ### Claim intake UI (F-021, local checkpoint)
@@ -209,5 +209,15 @@ Open `http://127.0.0.1:8000/` after starting the server. Structured claims, opti
 declarations, private PDF upload/extraction/explicit confirmation and saved-case
 reload use the real API. No investigation starts on save or refresh. The screen
 keeps edits on validation failures and reconciles interrupted save/confirmation
-responses. See [intake UI startup and verification](docs/INTAKE_UI.md). Progress,
-evidence and triage review/resume screens follow in separate chunks.
+responses. See [intake UI startup and verification](docs/INTAKE_UI.md),
+[progress/evidence](docs/PROGRESS_UI.md) and [human review/resume](docs/REVIEW_UI.md).
+
+
+### Repeatable offline integration gate (F-024)
+
+Run `uv run python scripts/check_local_release.py` from a checkout. It starts its
+own loopback server on fresh ignored storage, uses no key/live weather, exercises
+nine claim/PDF/review/restart/resume/failure groups and saves a report plus sanitized
+trace sample. It never resets your working DB or runs frozen benchmark cases.
+Read [clean-checkout startup, acceptance evidence and pending team checks](docs/RELEASE_READINESS.md).
+A passing fake-model gate is not a live quality/security/cost result.

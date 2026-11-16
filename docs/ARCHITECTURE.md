@@ -231,3 +231,19 @@ history, lineage and explicit resume/recovery controls. ProgressSession reuses i
 mutation fence and original-request retry for all actions; refresh additionally
 loads scoped continuation lineage without dispatch. App guards dirty review drafts
 alongside intake state. No schema migration, new API or dependency. See REVIEW_UI.md.
+
+
+## F-024 local release readiness
+
+`scripts/check_local_release.py` is a source-checkout QA runner (standard library),
+separate from the packaged application and evaluation harness. It launches the real
+CLI/server with fresh private test storage and explicit offline settings, inspects
+HTTP contracts/restart lineage/failure behavior and retains ignored finite reports
+plus a code-only sample trace. Tests verify inherited operator/live settings cannot
+redirect it, and failed assertions stop its own server. No dependency/API/DB change.
+Operating and independent-platform acceptance: docs/RELEASE_READINESS.md.
+
+F-024 gate hardening: a QA-only child hook runs the unchanged CLI and records a
+fresh per-start readiness nonce after Uvicorn binds. Parent HTTP waits for that
+receipt, preventing a foreign server on a collided port from masquerading as its
+child. Proxy-free/no-redirect HTTP keeps probes on loopback. No new app routes.

@@ -240,3 +240,17 @@ Reload reads saved approval/child; never creates another mutation. Unknown repli
 Expired/failed execution -> inspect -> explicit POST recover -> review without
 redispatch, preserving unknown usage. Existing cancel also closes queued approvals.
 Review/continuation views use two more literal packaged modules (eight assets).
+
+
+## F-024 isolated release check
+
+Source-checkout command -> new ignored var/release-checks directory -> explicit
+child-only offline environment -> real CLI/Uvicorn loopback startup -> actual HTTP
+intake/start/export/review -> stop/restart same test DB -> explicit child resume ->
+PDF confirmation/material mismatch/cancel/replay-miss checks -> finite report and
+sanitized sample trace -> owned child cleanup in finally. Operator DB/.env and
+frozen benchmark cases never enter this path. No production route/state change.
+
+Release startup now waits for an owned post-bind readiness receipt before health
+HTTP; each restart gets a fresh nonce. All gate requests bypass proxy environment
+and reject redirects; collided ports fail without touching the existing service.

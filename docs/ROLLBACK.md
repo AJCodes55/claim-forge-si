@@ -102,3 +102,11 @@ Known-good base: efd1c2a (merged PR #13). Only UI modules, literal routes and sh
 UI session are extended; existing API/service and SQLite v4 data remain unchanged.
 Reverting restores progress/intake screens plus CLI/HTTP review/resume/recovery.
 This note authorizes no rollback, deletion or data rewrite.
+
+
+## F-024 integration gate rollback
+
+Known-good base: a2f1540 (merged review UI PR #14). Only source-checkout QA scripts,
+tests and release documentation change. No app behavior, dependency or SQLite
+migration; reverting these files preserves saved case data. No reset/delete or
+rollback command is authorized by this record.
