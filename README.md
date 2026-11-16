@@ -190,3 +190,14 @@ Counters distinguish inherited history from local work; unavailable pricing/usag
 and old missing history stay explicit. See [docs/TRACING.md](docs/TRACING.md) for
 contracts, SQLite v3 migration, CLI, privacy and integration limits. Verification
 is offline/synthetic; live course-managed gpt-5-nano validation remains pending.
+
+
+### Phase 4 local API (F-020, UI follows separately)
+
+`uv run adjudicator serve --offline` starts the loopback HTTP API with an explicitly
+labeled fake model and replayed weather; `uv run adjudicator serve` uses the local
+course-model configuration. Use a separate offline SQLite database and read
+[API startup, routes, migration and restart rules](docs/API.md) before running.
+Investigations/resumes return 202 durable job references; polling, saved state,
+review, recovery, cancellation and sanitized exports reuse the existing services.
+This chunk does not include the browser UI or final comparative evaluation.

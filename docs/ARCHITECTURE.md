@@ -183,3 +183,15 @@ partial. Writers authenticate first/tail rows and head, while export validates t
 full chain and reconciles lifecycle, limits, pending reservations and counters.
 Native export contracts require an original start/limits/current counters. See
 TRACING.md for the two explicitly unexecuted Windows file-symlink fixture checks.
+
+
+## Phase 4 local HTTP boundary (F-020)
+
+`api/app.py` adapts typed HTTP requests to existing intake/workflow/export services;
+`api/boundary.py` enforces loopback/origin/request byte/capacity limits and fixed
+private-error handling; `api/runtime.py` owns lifespan, OS DB exclusion and one
+background worker. `contracts/api.py` defines API/job envelopes; `storage/api_jobs.py`
+stores canonical receipts in additive SQLite v4, independent of the workflow call
+journal. No model calls run in request handlers, no raw file route is mounted and
+no UI is included yet. Queue/recovery/fence semantics and startup commands are in
+`docs/API.md`; the service/CLI layers remain callable without HTTP.

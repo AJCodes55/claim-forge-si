@@ -66,3 +66,14 @@ Before opening a working DB keep its private pre-v3 backup. Rolling code back
 requires that matching backup or a separate disposable DB; never drop trace
 tables/change the version stamp to force a live DB into old code. This records
 a rollback path only; no database deletion or rollback has been performed.
+
+
+## F-020 API/queue rollback
+
+Known-good code before F-020: 33be004 (merged PR #10). SQLite upgrades to v4 by
+adding API job receipts/index only. Before opening a working v3 DB, stop writers
+and make a private consistent backup with SQLite's backup API; a lone DB-file copy
+can omit WAL contents. Only isolated test DBs were opened during implementation.
+Reverting code requires that pre-v4 backup or a separate disposable database.
+Do not drop tables or rewrite version stamps. No rollback/deletion is authorized
+or performed by this documentation entry.

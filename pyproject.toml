@@ -4,11 +4,14 @@ version = "0.1.0"
 description = "Local wind-damage roof claim triage prototype (course Project 2)"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.163.1",
     "httpx>=0.28",
     "pydantic>=2.11",
     "pydantic-settings>=2.9",
     "pypdf>=7.0.1",
+    "python-multipart>=0.0.33",
     "tzdata>=2026.6 ; sys_platform == 'win32'",
+    "uvicorn>=0.54.0",
 ]
 
 [project.scripts]

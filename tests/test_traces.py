@@ -217,7 +217,7 @@ def test_legacy_migration_adds_trace_tables_without_fabricating_history(tmp_path
     conn.execute('DROP TABLE run_trace_heads');conn.execute('DROP TABLE run_traces')
     conn.execute('PRAGMA user_version=2');conn.close()
     conn=connect(tmp_path/'resume.sqlite3')
-    assert conn.execute('PRAGMA user_version').fetchone()[0]==3
+    assert conn.execute('PRAGMA user_version').fetchone()[0]==4
     trace=export_trace(conn,case_id=claim.case_id,run_id=result.run_id)
     assert trace['coverage']=='PARTIAL_LEGACY' and trace['events']==[]
     assert conn.execute('SELECT result_json FROM evidence_runs').fetchone()[0]==saved

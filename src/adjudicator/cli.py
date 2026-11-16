@@ -82,10 +82,26 @@ def main(argv: list[str] | None = None) -> int:
     x.add_argument("--fake-model", action="store_true")
     x.add_argument("--weather-mode", choices=[m.value for m in ProvenanceMode], default='REPLAYED')
     x.add_argument("--no-policy-index", action="store_true", help="saved-context-only fixture path; no fresh policy retrieval/support")
+    server = sub.add_parser("serve", help="start the trusted local API (no UI yet)")
+    server.add_argument("--host", choices=['127.0.0.1', 'localhost', '::1'], default='127.0.0.1')
+    server.add_argument("--port", type=int, default=8000)
+    server.add_argument("--offline", action="store_true", help="server-selected fake model and replayed weather")
     args = p.parse_args(argv)
     s = Settings()
 
     try:
+        if args.cmd == "serve":
+            from adjudicator.api.app import create_app
+            import uvicorn
+            if not 1 <= args.port <= 65535:
+                raise ValueError('port must be between 1 and 65535')
+            if args.offline:
+                s = s.model_copy(update={'app_profile': 'test', 'weather_mode': ProvenanceMode.REPLAYED})
+            # One process owns each DB. No reload/multiprocess workers and no
+            # access logging of URLs/query strings containing private identifiers.
+            uvicorn.run(create_app(s), host=args.host, port=args.port, workers=1,
+                        access_log=False, log_level='warning')
+            return 0
         if args.cmd == "arithmetic":
             claim = ClaimInput.model_validate_json(args.claim.read_text())
             out = check_invoice(claim.invoice).model_dump(mode="json") if claim.invoice else {"error": "invoice not confirmed"}
