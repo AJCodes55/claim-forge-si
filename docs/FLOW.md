@@ -147,3 +147,13 @@ history/marker and reconciles signed lifecycle/limits and pending reservations,
 not only token/call totals. Genuine pre-trace legacy recovery stays partial.
 A failed trace head write after a model reply rolls back the completion journal;
 recovery marks its consumption unknown and never repeats the external call.
+
+
+F-019/D-064: detector v3 screens common hyphenated URL commands and accepts old
+v1/v2 sealed codes. run_recommendation supplies an exact ID catalog; _finding
+rebinds an unknown declared ID only through its explicit unique exact quote in
+current sources, otherwise rejects it. Verifier v9 validates a strict reply with
+actual missing conditions or []; one managed placeholder-format correction may
+use the same remaining budget, without echoing model content. Audit deltas include
+both requests/usage; source/support checks and genuine uncertainty remain intact.
+Trace metadata accepts current v10/v9 and previous prompt versions for readback.

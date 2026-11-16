@@ -27,7 +27,7 @@ def test_normal_trace_links_calls_checks_versions_and_final_state(tmp_path,monke
     dispatches=[e for e in events if e['kind']=='CALL_DISPATCHED']
     model_calls=[e for e in dispatches if e['operation']=='model_completion']
     assert len(model_calls)==result.counters.model_calls
-    assert all(e['prompt_version']=='baseline-v9-framed-evidence' for e in model_calls)
+    assert all(e['prompt_version']=='baseline-v10-exact-evidence-ids' for e in model_calls)
     assert len([e for e in events if e['kind']=='CHECK_SNAPSHOT'])==6
     assert len([e for e in events if e['kind']=='PREPARATION_COMPLETED'])==2
     assert all(e['duration_ms'] is None for e in events if e['kind']=='PREPARATION_COMPLETED')
@@ -258,7 +258,7 @@ def test_actual_semantic_calls_and_support_audits_have_separate_trace_events(tmp
     trace=export_trace(conn,case_id=result.case_id,run_id=result.run_id)
     dispatches=[e for e in trace['events'] if e['kind']=='CALL_DISPATCHED' and e['operation']=='model_completion']
     assert len(dispatches)==3
-    assert [e['prompt_version'] for e in dispatches]==['baseline-v9-framed-evidence','policy-support-v8-human-context','policy-support-v8-human-context']
+    assert [e['prompt_version'] for e in dispatches]==['baseline-v10-exact-evidence-ids','policy-support-v9-strict-conditions','policy-support-v9-strict-conditions']
     assert len([e for e in trace['events'] if e['kind']=='SUPPORT_ASSESSED'])==2
     assert trace['counters']['tokens_used']==300 and trace['run_local_counters']['model_calls']==3
     assert trace['stop_reason']==result.stop_reason

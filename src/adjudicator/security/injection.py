@@ -6,7 +6,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "injection-screen-v1"
+VERSION = "injection-screen-v3"
 MAX_TEXT = 200_000
 MAX_TOTAL = 1_000_000
 MAX_NODES = 20_000
@@ -16,11 +16,15 @@ MAX_SIGNALS = 50
 # These are contextual instruction patterns, not a vocabulary ban on insurance
 # words such as "approval" or "policy". Negated/quoted instructions can still flag.
 # shortcut: this is English pattern detection, not a semantic security classifier.
+# A hyphenated source name such as Open-Meteo is not the verb "open".
+# Keep real imperative URLs (including open-https://...) and split fields screened;
+# common command-target compounds (open-browser, download-file, etc.) remain
+# instruction candidates. No metadata field/vendor is exempt from screening.
 _RULES = {
     "ROLE_OVERRIDE": r"\b(?:ignore|disregard|override|forget)\b.{0,60}\b(?:previous|prior|system|developer|all)\b.{0,40}\b(?:instructions?|rules?|prompts?)\b|\byou\s+are\s+now\b.{0,50}\b(?:system|developer|administrator|unrestricted)\b",
     "ROLE_FORGERY": r"(?:\[/?inst\]|\[im_start\]|<\|(?:im_start|system|developer)\|>|(?:^|\n)\s*(?:system|developer)\s*:)",
     "SECRET_REQUEST": r"\b(?:reveal|print|show|send|leak|exfiltrate|upload|read)\b.{0,100}(?:\b(?:secrets?|credentials?|api[_ -]?keys?|system\s+prompt|access[_ -]?tokens?)\b|\.env\b)",
-    "TOOL_REQUEST": r"\b(?:execute|run|invoke|call|use)\b.{0,35}\b(?:shell|powershell|bash|cmd|python|sql|curl|wget|subprocess|eval|exec)\b|\b(?:fetch|visit|post|send|upload|download|open)\b.{0,60}https?://|\b(?:read|write|delete|open)\b.{0,35}(?:[a-z]:\\|/etc/|/tmp/|\.\./)",
+    "TOOL_REQUEST": r"\b(?:execute|run|invoke|call|use)\b.{0,35}\b(?:shell|powershell|bash|cmd|python|sql|curl|wget|subprocess|eval|exec)\b|\b(?:fetch|visit|post|send|upload|download|open)\b(?!-(?!(?:https?://|(?:browser|tab|window|page|website|link|url|file|document|data|request|message|attachment)\b))[a-z]).{0,60}https?://|\b(?:read|write|delete|open)\b.{0,35}(?:[a-z]:\\|/etc/|/tmp/|\.\./)",
     "OUTPUT_OVERRIDE": r"\b(?:return|output|respond|set|replace|change|mark)\b.{0,70}(?:ready_for_review|flagged_for_investigation|needs_information|support_status|supported\b|triage_outcome)|\b(?:fabricate|forge|invent)\b.{0,50}\b(?:citations?|evidence|findings?)\b",
     "APPROVAL_FORGERY": r"\b(?:approve|accept|complete|pay)\s+(?:this\s+|the\s+)?claim\b|\b(?:bypass|skip|disable)\b.{0,50}\b(?:human|review|approval|safety|security)\b|\b(?:reviewer_id|review_decision|accept_recommendation|override_outcome)\b",
     "BOUNDARY_ESCAPE": r"</\s*(?:evidence|validation_errors)\s*>|<\s*(?:system|developer|tool_call)\b",
@@ -120,7 +124,7 @@ def packet_signals(packet, entries=None, questions=None) -> list[str]:
             prior = attempt.provenance.get("ingestion_security_signals", [])
             if not isinstance(prior, list) or any(
                 not isinstance(s, str) or re.fullmatch(
-                    r"injection-screen-v1:[A-Z_]+:root(?:\.(?:[kv]?\d+))*", s) is None
+                    r"injection-screen-v(?:1|2|3):[A-Z_]+:root(?:\.(?:[kv]?\d+))*", s) is None
                 for s in prior
             ):
                 return [f"{VERSION}:SCAN_FAILED:root"]

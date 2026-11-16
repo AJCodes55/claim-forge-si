@@ -270,6 +270,24 @@ class SemanticSupportJudgment(Contract):
     missing_conditions: list[str] = Field(default_factory=list, max_length=10)
 
 
+def placeholder_condition(value: str) -> bool:
+    """Exact protocol sentinels only; substantive missing facts are never erased."""
+    return value.strip().casefold().rstrip('.;:!') in {
+        '', 'none', 'none identified', 'no missing conditions', 'no missing conditions identified',
+        'no conditions missing', 'no additional conditions', 'n/a', 'not applicable'}
+
+
+class SemanticSupportJudgmentV2(SemanticSupportJudgment):
+    """Strict current model-reply protocol; legacy judgments remain readable."""
+    missing_conditions: list[str] = Field(max_length=10)
+
+    @model_validator(mode="after")
+    def _substantive_conditions(self):
+        if any(placeholder_condition(value) for value in self.missing_conditions):
+            raise ValueError('use an empty list for no missing conditions; list actual missing facts only')
+        return self
+
+
 # EXCLUSION: the facts state an excluded cause (M3 candidate). NO_EXCLUSION: no exclusion is indicated (C4).
 FindingCategory = Literal["COVERAGE", "EXCLUSION", "NO_EXCLUSION", "DEDUCTIBLE", "ARITHMETIC", "WEATHER", "INCONSISTENCY", "INFO_GAP"]
 
@@ -431,7 +449,8 @@ class FindingSupportAssessment(Contract):
     @model_validator(mode="after")
     def _supported(self):
         if self.support_status == SupportStatus.SUPPORTED and (
-            self.method != "COURSE_MODEL" or not self.model_id or self.counters.model_calls != 1 or self.counters.tokens_used is None
+            self.method != "COURSE_MODEL" or not self.model_id or self.counters.model_calls not in ((1, 2) if self.verifier_version == "policy-support-v9-strict-conditions" else (1,))
+            or self.counters.tokens_used is None
             or not self.source_hash or self.validation_errors or not self.finding.citations
             or any(not c.location_verified or c.support_status != SupportStatus.SUPPORTED for c in self.finding.citations)
         ):
@@ -722,7 +741,7 @@ class TraceEvent(Contract):
     inherited_calls: int | None = Field(default=None, ge=0)
     model: Literal["gpt-5-nano", "gpt-5-nano-2025-08-07", "fake", "fake-model", "fake-verifier", "OTHER"] | None = None
     model_ref: TraceRef | None = None
-    prompt_version: Literal["baseline-v9-framed-evidence", "policy-support-v8-human-context", "OTHER"] | None = None
+    prompt_version: Literal["baseline-v9-framed-evidence", "policy-support-v8-human-context", "baseline-v10-exact-evidence-ids", "policy-support-v9-strict-conditions", "OTHER"] | None = None
     fence: int | None = Field(default=None, ge=1)
 
 

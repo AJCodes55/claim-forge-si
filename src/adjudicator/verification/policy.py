@@ -11,7 +11,7 @@ import httpx
 
 from adjudicator.contracts.enums import SupportStatus
 from adjudicator.contracts.schemas import (
-    BudgetCounters, EvidenceEntry, EvidencePacket, Finding, FindingSupportAssessment, SemanticSupportJudgment, utcnow,
+    BudgetCounters, EvidenceEntry, EvidencePacket, Finding, FindingSupportAssessment, SemanticSupportJudgmentV2, placeholder_condition, utcnow,
 )
 from adjudicator.llm.client import MAX_MODEL_TEXT_CHARS, ModelClient
 from adjudicator.retrieval.policy import MAX_CHUNK_CHARS, PolicyIndex
@@ -20,7 +20,7 @@ from adjudicator.security.injection import evidence_message, packet_signals, scr
 from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 from adjudicator.workflows.baseline import _strip_fences, verify_seal
 
-VERIFIER_VERSION = "policy-support-v8-human-context"
+VERIFIER_VERSION = "policy-support-v9-strict-conditions"
 MAX_CONTEXT_CHARS = 18_000
 MAX_CONTEXT_ENTRIES = 12
 MAX_OUTPUT_TOKENS = 8000  # same hidden-reasoning headroom as the recommendation (F-013)
@@ -42,6 +42,9 @@ combines with a cause or event excluded in Section A to produce the loss; wind a
 Within the cited sections, consider all clauses, exceptions, ensuing-loss provisions and missing conditions that bear on the assertion.
 Quote existence alone is not semantic support. Use UNKNOWN when facts or context are insufficient.
 Return one JSON object: {"support_status":"SUPPORTED|UNSUPPORTED|UNKNOWN","rationale":"short explanation","missing_conditions":["..."]}.
+When no facts or conditions are missing, missing_conditions MUST be [] (empty array).
+Never write "None", "None identified", "N/A" or similar placeholders in that array.
+If actual conditions are missing, list those specific facts; do not suppress uncertainty.
 Do not approve claims, infer fraud, call tools or invent missing policy language."""
 
 
@@ -161,7 +164,7 @@ def fact_context_hash(facts):
         sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def _semantic_reply(client, finding, packet, context, tokens, deadline, case_id, facts=()):
+def _semantic_reply(client, finding, packet, context, tokens, deadline, case_id, facts=(), *, allow_correction=False, allowance_tokens=None):
     # Only already-scoped evidence enters assessment; missing context never triggers another retrieval.
     masker = masker_for_packet(packet, extra_identifiers={"CLAIM_ID": [case_id]})
     view = {
@@ -178,19 +181,52 @@ def _semantic_reply(client, finding, packet, context, tokens, deadline, case_id,
     }
     masker = masker_for_view(packet, view, extra_identifiers={"CLAIM_ID": [case_id]})
     user = evidence_message(masker.project(view))
-    try:
-        reply = client.complete(SYSTEM_PROMPT, user, max_output_tokens=tokens, deadline_s=deadline)
-    except (httpx.HTTPError, TimeoutError):
-        return None, None, "Semantic verifier transport failed"
-    if not reply.ok:
-        return reply, None, f"Semantic verifier unavailable: {reply.error_kind}"
-    if not isinstance(reply.content, str) or len(reply.content) > MAX_MODEL_TEXT_CHARS:
-        return reply, None, "Semantic verifier reply is not bounded text"
-    try:
-        judgment = SemanticSupportJudgment.model_validate_json(_strip_fences(reply.content or ""))
-    except ValueError:
-        return reply, None, "Semantic verifier reply failed schema validation"
-    return reply, judgment, None
+    started = time.monotonic()
+    consumed = 0
+    for attempt in range(2):
+        remaining = deadline - (time.monotonic() - started)
+        if remaining <= 0:
+            return None, None, "Semantic verifier deadline exhausted"
+        try:
+            reply = client.complete(SYSTEM_PROMPT, user, max_output_tokens=min(tokens, allowance_tokens-consumed)
+                if allowance_tokens is not None else tokens, deadline_s=remaining)
+        except (httpx.HTTPError, TimeoutError):
+            return None, None, "Semantic verifier transport failed"
+        if not reply.ok:
+            return reply, None, f"Semantic verifier unavailable: {reply.error_kind}"
+        if not isinstance(reply.content, str) or len(reply.content) > MAX_MODEL_TEXT_CHARS:
+            return reply, None, "Semantic verifier reply is not bounded text"
+        try:
+            judgment = SemanticSupportJudgmentV2.model_validate_json(_strip_fences(reply.content or ""))
+            return reply, judgment, None
+        except ValueError:
+            # Only this specific format defect gets one correction. Never echo
+            # rejected model content, silently normalize it into support, or add
+            # fresh allowance. Unknown usage/exhaustion forbids another call.
+            try:
+                data = json.loads(_strip_fences(reply.content or ""))
+                conditions = data.get('missing_conditions') if isinstance(data, dict) else None
+                placeholder = (isinstance(conditions, list) and 0 < len(conditions) <= 10
+                    and all(isinstance(value, str) for value in conditions)
+                    and any(placeholder_condition(value) for value in conditions))
+            except (ValueError, TypeError):
+                placeholder = False
+            used = reply.usage.get('total_tokens') if isinstance(reply.usage, dict) else None
+            can_correct = (allow_correction and attempt == 0 and placeholder and isinstance(client, BudgetedClient)
+                and type(used) is int and used >= 0
+                and allowance_tokens is not None and used < allowance_tokens
+                and client.budget.snapshot().tokens_used is not None
+                and client.budget.reason is None
+                and (client.budget.snapshot().tokens_used or 0) < client.budget.max_tokens
+                and client.budget.remaining_seconds() > 0
+                and deadline - (time.monotonic() - started) > 0)
+            if not can_correct:
+                return reply, None, "Semantic verifier reply failed strict output validation"
+            consumed += used
+            user += ('\n<validation_errors>Use [] when no conditions are missing. '
+                     'List substantive missing facts when any exist; do not use placeholder entries.'
+                     '</validation_errors>\nReturn the complete judgment in the required JSON shape.')
+    return reply, None, "Semantic verifier reply failed strict output validation after one correction"
 
 
 def assess_policy_finding(finding: Finding, *, packet: EvidencePacket, entries: list[EvidenceEntry],
@@ -237,11 +273,16 @@ def assess_policy_finding(finding: Finding, *, packet: EvidencePacket, entries: 
                 budget.check_time()
             reply, judgment, failure = _semantic_reply(client, verified, packet, context, reserved,
                 min(deadline_s - (time.monotonic() - started), budget.remaining_seconds())
-                if budget is not None else deadline_s - (time.monotonic() - started), case_id, facts)
+                if budget is not None else deadline_s - (time.monotonic() - started), case_id, facts,
+                allow_correction=budget is not None, allowance_tokens=remaining_tokens)
         except BudgetExceeded as exc:
             reply, judgment, failure = None, None, f"Shared investigation budget exhausted: {exc.reason}"
         usage = reply.usage.get("total_tokens") if reply is not None and isinstance(reply.usage, dict) else None
         usage = usage if type(usage) is int and usage >= 0 else None
+        if budget is not None:
+            current = budget.snapshot()
+            usage = (current.tokens_used - before.tokens_used
+                if current.tokens_used is not None and before.tokens_used is not None else None)
         counters = BudgetCounters(model_calls=1, tokens_used=usage, tokens_reserved=reserved)
         model_id = reply.model_id if reply is not None else model_id
         rationale = failure or judgment.rationale

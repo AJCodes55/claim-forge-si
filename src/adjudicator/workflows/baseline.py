@@ -21,7 +21,7 @@ from adjudicator.security.evidence import MASKING_VERSION, EvidenceMasker, make_
 from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 from adjudicator.security.injection import evidence_message, packet_signals
 
-PROMPT_VERSION = "baseline-v9-framed-evidence"
+PROMPT_VERSION = "baseline-v10-exact-evidence-ids"
 # shortcut: contextual PII/injection detection is fallible; synthetic-only use remains.
 SANITIZER_VERSION = MASKING_VERSION
 MAX_OUTPUT_TOKENS = 8000  # gpt-5-nano spent all of 4000 on hidden reasoning in 20/23 live calls (F-013)
@@ -34,6 +34,7 @@ Outcomes:
 - NEEDS_INFORMATION: required evidence is missing, ambiguous or unverifiable.
 - FLAGGED_FOR_INVESTIGATION: a specific, evidence-supported inconsistency. Not a fraud finding.
 Missing weather evidence alone never implies fraud. Cite only evidence_id values that appear in the evidence.
+Copy every evidence_id verbatim from evidence_id_catalog. Never reconstruct, shorten or invent an ID.
 Keep recorded policy retrieval gaps unresolved; do not fill them from general insurance knowledge.
 Policy finding categories:
 - COVERAGE: the claim facts describe direct physical loss to the dwelling from a peril the cited insuring clause covers.
@@ -188,9 +189,10 @@ def _quote_matches(quote: str, sources: list[EvidenceEntry], masker: EvidenceMas
 
 
 def _finding(proposal: ModelFinding, finding_id: str, packet: EvidencePacket, errors: list[str],
-             masker: EvidenceMasker, evidence: list[EvidenceEntry]) -> Finding:
+             masker: EvidenceMasker, evidence: list[EvidenceEntry]) -> Finding | None:
     entries = {e.evidence_id: e for e in evidence}
     citations = []
+    resolved_ids = set()
     for citation in proposal.citations:
         entry = entries.get(citation.evidence_id)
         cited_policy = entry is not None and entry.kind == "POLICY_EXCERPT"
@@ -207,11 +209,19 @@ def _finding(proposal: ModelFinding, finding_id: str, packet: EvidencePacket, er
             errors.append(f"finding {finding_id}: citation rebound from {citation.evidence_id} to "
                           f"{matches[0][0].evidence_id} by exact quote match")
         entry, excerpt = matches[0]
+        resolved_ids.add(citation.evidence_id)
         citations.append(PolicyCitation(
             evidence_id=entry.evidence_id, policy_id=packet.policy_id, policy_version=packet.policy_version,
             page_number=entry.payload["page_number"], section=entry.payload.get("section"),
             chunk_id=entry.payload["chunk_id"], excerpt=excerpt))
-    evidence_ids = list(dict.fromkeys([*proposal.evidence_ids, *(c.evidence_id for c in citations)]))
+    # A malformed identifier is recoverable only when every unknown declared
+    # reference has an exact, unique quote in this same scoped source view. Never
+    # infer IDs from prefixes or silently discard an unexplained reference.
+    unknown = {eid for eid in proposal.evidence_ids if eid not in entries}
+    if not unknown.issubset(resolved_ids):
+        return None
+    evidence_ids = list(dict.fromkeys([*(eid for eid in proposal.evidence_ids if eid in entries),
+                                      *(c.evidence_id for c in citations)]))
     return Finding(finding_id=finding_id, category=proposal.category, summary=proposal.summary,
                    evidence_ids=evidence_ids, citations=citations)
 
@@ -309,6 +319,7 @@ def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: 
     view = {
         "masking_version": MASKING_VERSION,
         "claim": packet.claim_view,
+        "evidence_id_catalog": sorted(ids),
         "evidence": [{"evidence_id": e.evidence_id, "kind": e.kind, "payload": _model_payload(e)} for e in evidence],
         "policy_retrieval_gaps": [{"check": q.check_name, "query": q.query, "gap": q.gap}
                                   for q in questions if q.gap],
@@ -377,10 +388,13 @@ def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: 
     else:
         for i, f in enumerate(rec.findings):
             unknown = [eid for eid in f.evidence_ids if eid not in ids]
-            if unknown:
+            if unknown and not set(unknown).issubset({c.evidence_id for c in f.citations}):
                 errors.append(f"finding {i} dropped: cites evidence not in this packet: {unknown}")
                 continue
             finding = _finding(f, f"f{i}", packet, errors, masker, evidence)
+            if finding is None:
+                errors.append(f"finding {i} dropped: cites evidence not in this packet: {unknown}")
+                continue
             findings.append(finding)
             if is_policy_finding(finding, evidence):
                 unresolved.append(f"finding {finding.finding_id}: policy support requires verification")
