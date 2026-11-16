@@ -136,7 +136,7 @@ def execution_status(conn, *, case_id, run_id):
         limits.max_tokens - (counters.tokens_used or 0) - sum(record.budget.pending_outputs))
     return {
         'version': record.version, 'case_id': case_id, 'run_id': run_id,
-        'status': record.status, 'fence': record.fence,
+        'status': record.status, 'fence': record.fence, 'stop_reason': record.budget.stop_reason,
         'heartbeat_at': record.heartbeat_at, 'lease_expires_at': record.expires_at,
         'limits': limits.model_dump(), 'counters': counters.model_dump(),
         'unknown_usage': record.budget.unknown_usage,

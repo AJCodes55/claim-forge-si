@@ -1,3 +1,5 @@
+import {mountInvestigation} from './progress-view.mjs';
+import {selectionFromHash} from './progress-state.mjs';
 import {InputError, idPattern, buildSubmission, claimFields, buildConfirmation, confirmationAttempt,
   submissionMatches, issuesFromApi, validatePdf, invoiceValues} from './intake.mjs';
 
@@ -5,7 +7,9 @@ const $ = id => document.getElementById(id);
 const form = $('claim-form');
 let config = null, detail = null, dirty = false, busy = false, uploaded = null;
 let attemptedConfirmation = null, uncertain = null, deferred = null;
-let page = 0, hasNext = false;
+let page = 0, hasNext = false, view = 'intake', progressBusy = false, listGeneration = 0;
+const investigation = mountInvestigation({api, caseChanged:syncCase, selected:writeLocation,
+  busyChanged:value => { progressBusy = value; updateView(); }});
 const pageSize = 6;
 const commonIds = ['case-id', 'incident-time', 'incident-timezone', 'latitude', 'longitude', 'narrative',
   'period-start', 'period-end', 'coverage-limit', 'deductible'];
@@ -26,9 +30,12 @@ class ApiFailure extends Error {
   constructor(value, status) { super('Request was not accepted.'); this.value = value; this.status = status; }
 }
 
-async function api(path, {method = 'GET', body, file} = {}) {
+async function api(path, {method = 'GET', body, file, signal} = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), file ? 45000 : 20000);
+  const cancel = () => controller.abort();
+  signal?.addEventListener('abort', cancel, {once:true});
+  if (signal?.aborted) controller.abort();
   try {
     const options = {method, signal:controller.signal, credentials:'same-origin', cache:'no-store',
       headers:{Accept:'application/json'}};
@@ -40,7 +47,7 @@ async function api(path, {method = 'GET', body, file} = {}) {
     catch { throw new ApiFailure({code:'INVALID_RESPONSE', message:'The server returned an unreadable response. Your input has been kept.'}, response.status); }
     if (!response.ok) throw new ApiFailure(value, response.status);
     return value;
-  } finally { clearTimeout(timer); }
+  } finally { clearTimeout(timer); signal?.removeEventListener('abort', cancel); }
 }
 
 function clearErrors() {
@@ -85,24 +92,27 @@ function showError(error) {
   $('errors').focus();
 }
 
-function notice(message) { $('notice').textContent = message; $('notice').hidden = !message; }
+function notice(message) { $('notice').textContent = message; $('notice').hidden = !message || view !== 'intake'; }
 function mode() { return form.querySelector('[name="input-mode"]:checked').value; }
 function awaiting() { return detail?.state.execution_state === 'AWAITING_INPUT_CONFIRMATION'; }
 function editableInvoice() { return !detail || awaiting(); }
 
 function updateView() {
+  const locked = busy || progressBusy;
   const saved = !!detail;
   const pending = awaiting();
-  $('claim-fields').disabled = busy || !config || !!uncertain;
+  $('intake-view').disabled = locked;
+  $('investigation-view').disabled = locked || !saved;
+  $('claim-fields').disabled = locked || !config || !!uncertain;
   for (const id of commonIds) $(id).readOnly = saved;
-  $('declarations-enabled').disabled = busy || saved || !config;
-  for (const radio of form.querySelectorAll('[name="input-mode"]')) radio.disabled = busy || saved || !config;
-  $('pdf-file').disabled = busy || saved || !config;
+  $('declarations-enabled').disabled = locked || saved || !config;
+  for (const radio of form.querySelectorAll('[name="input-mode"]')) radio.disabled = locked || saved || !config;
+  $('pdf-file').disabled = locked || saved || !config;
   for (const input of $('invoice-editor').querySelectorAll('input')) input.readOnly = !editableInvoice();
-  $('discount-timing').disabled = busy || !editableInvoice() || !config;
-  $('add-line').disabled = busy || !editableInvoice() || !config || $('invoice-lines').children.length >= 100;
+  $('discount-timing').disabled = locked || !editableInvoice() || !config;
+  $('add-line').disabled = locked || !editableInvoice() || !config || $('invoice-lines').children.length >= 100;
   for (const button of $('invoice-lines').querySelectorAll('button')) {
-    button.disabled = busy || !editableInvoice() || !config || $('invoice-lines').children.length <= 1;
+    button.disabled = locked || !editableInvoice() || !config || $('invoice-lines').children.length <= 1;
   }
   $('declarations-panel').hidden = !$('declarations-enabled').checked;
   $('pdf-panel').hidden = mode() !== 'PDF_UPLOAD' || saved;
@@ -110,12 +120,12 @@ function updateView() {
   $('extraction').hidden = !detail?.draft;
   $('confirmation-panel').hidden = !pending;
   $('save-claim').hidden = saved;
-  $('save-claim').disabled = busy || !config || !!uncertain;
-  $('save-claim').textContent = busy && !saved ? 'Saving…' : mode() === 'PDF_UPLOAD' ? 'Upload and extract →' : 'Save claim →';
+  $('save-claim').disabled = locked || !config || !!uncertain;
+  $('save-claim').textContent = locked && !saved ? 'Saving…' : mode() === 'PDF_UPLOAD' ? 'Upload and extract →' : 'Save claim →';
   $('confirm-invoice').hidden = !pending;
-  $('confirm-invoice').disabled = busy || !config || !!uncertain;
-  $('confirm-invoice').textContent = busy && pending ? 'Confirming…' : 'Confirm invoice →';
-  for (const id of ['new-claim', 'refresh-cases', 'load-case', 'load-example', 'check-saved']) $(id).disabled = busy || !config;
+  $('confirm-invoice').disabled = locked || !config || !!uncertain;
+  $('confirm-invoice').textContent = locked && pending ? 'Confirming…' : 'Confirm invoice →';
+  for (const id of ['new-claim', 'refresh-cases', 'load-case', 'load-example', 'check-saved']) $(id).disabled = locked || !config;
   $('load-example').hidden = saved;
   $('example-note').hidden = saved;
   document.querySelectorAll('.steps li').forEach((step, index) => {
@@ -123,9 +133,9 @@ function updateView() {
     step.classList.toggle('active', active);
     if (active) step.setAttribute('aria-current', 'step'); else step.removeAttribute('aria-current');
   });
-  $('previous-cases').disabled = busy || !config || page === 0;
-  $('next-cases').disabled = busy || !config || !hasNext;
-  for (const button of $('saved-cases').querySelectorAll('button')) button.disabled = busy || !config;
+  $('previous-cases').disabled = locked || !config || page === 0;
+  $('next-cases').disabled = locked || !config || !hasNext;
+  for (const button of $('saved-cases').querySelectorAll('button')) button.disabled = locked || !config;
   $('reconcile-panel').hidden = !uncertain;
   $('check-saved').textContent = uncertain?.kind === 'confirm' ? 'Retry the same confirmation' : 'Check saved claim';
   $('reconcile-message').textContent = uncertain?.kind === 'confirm'
@@ -235,9 +245,10 @@ function context() {
   $('context-title').textContent = detail ? detail.state.case_id : 'New claim';
   if (!detail) target.append(node('p', 'Your claim will be saved locally. A human remains responsible for every decision.', 'muted'));
   else {
-    target.append(node('span', states[detail.state.execution_state] || detail.state.execution_state, 'state-pill'));
+    const queued = investigation.s.active?.case_id === detail.state.case_id && detail.state.execution_state === 'VALIDATED';
+    target.append(node('span', queued ? 'Investigation queued / starting' : states[detail.state.execution_state] || detail.state.execution_state, 'state-pill'));
     target.append(node('p', `Saved version ${detail.state.version} · ${detail.state.input_mode === 'PDF_UPLOAD' ? 'PDF invoice' : 'Structured invoice'}\nPolicy ${detail.claim.policy_id} / ${detail.claim.policy_version}`, 'case-metadata'));
-    target.append(node('p', awaiting() ? 'The invoice is still a draft. Your explicit confirmation is required.'
+    target.append(node('p', queued ? 'An investigation request is already saved. Open Investigation & evidence to inspect it; do not submit another start.' : awaiting() ? 'The invoice is still a draft. Your explicit confirmation is required.'
       : detail.state.execution_state === 'VALIDATED' ? 'Intake is complete and saved for investigation. No investigation has been started by this page.'
       : 'This claim has moved beyond intake. The saved state is shown without starting or repeating any work.', 'muted'));
   }
@@ -246,12 +257,15 @@ function context() {
 function adopt(saved, message) {
   // Apply only a complete response; failed loads must never erase in-page edits.
   if (!saved?.state || !saved?.claim || saved.state.case_id !== saved.claim.case_id) throw new Error('Invalid saved detail');
+  const restored = selectionFromHash(location.hash, saved.state.case_id);
+  const requestedView = new URLSearchParams(location.hash.slice(1)).get('view') === 'investigation' ? 'investigation' : view;
   detail = saved; uploaded = null; attemptedConfirmation = null; uncertain = null;
   setClaim(saved.claim, saved.declarations);
   setInvoice(saved.confirmed_invoice || saved.draft?.invoice || saved.claim.invoice || {});
   $('discrepancy-note').value = ''; $('confirm-reviewed').checked = false;
   renderExtraction(); context(); dirty = false;
-  history.replaceState(null, '', '#case=' + encodeURIComponent(saved.state.case_id));
+  investigation.bind(saved, config, restored);
+  setView(requestedView);
   clearErrors(); notice(message); updateView();
 }
 
@@ -263,6 +277,7 @@ async function loadCase(caseId) {
 
 function newClaim() {
   detail = null; uploaded = null; attemptedConfirmation = null; uncertain = null;
+  investigation.bind(null, config); setView('intake');
   form.reset(); setInvoice(); $('upload-receipt').replaceChildren(); $('upload-receipt').hidden = true;
   $('file-description').textContent = 'The PDF stays private on the local server. Its filename is never used as a storage path.';
   history.replaceState(null, '', location.pathname); dirty = false;
@@ -282,33 +297,39 @@ function example() {
 }
 
 async function refreshCases() {
+  const generation = ++listGeneration;
   try {
     const list = await api(`/api/cases?limit=${pageSize + 1}&offset=${page * pageSize}`);
+    if (generation !== listGeneration) return;
     hasNext = list.length > pageSize;
     $('saved-cases').replaceChildren();
     if (!list.length) $('saved-cases').append(node('p', page ? 'No claims on this page. Use Previous or load by ID.' : 'No saved claims yet.', 'muted'));
     for (const item of list.slice(0, pageSize)) {
       const button = node('button', null, 'saved-case'); button.type = 'button';
-      button.append(node('strong', item.case_id), node('span', states[item.execution_state] || item.execution_state));
+      button.append(node('strong', item.case_id), node('span', (item.case_id === detail?.state.case_id && investigation.s.active && item.execution_state === 'VALIDATED')
+        ? 'Investigation queued / starting' : states[item.execution_state] || item.execution_state));
       button.addEventListener('click', () => guardChanges(() => task(() => loadCase(item.case_id))));
       $('saved-cases').append(button);
     }
     $('case-page').textContent = `Page ${page + 1}`;
-  } catch { $('saved-cases').replaceChildren(node('p', 'Saved claims could not be refreshed. Your form is unchanged. Try Refresh or load a case by ID.', 'muted')); hasNext = false; }
+  } catch { if (generation !== listGeneration) return; $('saved-cases').replaceChildren(node('p', 'Saved claims could not be refreshed. Your form is unchanged. Try Refresh or load a case by ID.', 'muted')); hasNext = false; }
   updateView();
 }
 
 async function task(action) {
-  if (busy) return;
+  if (busy || progressBusy) return;
   busy = true; clearErrors(); updateView();
-  try { await action(); }
-  catch (error) { showError(error); }
+  try { await action(); return true; }
+  catch (error) { showError(error); return false; }
   finally { busy = false; updateView(); }
 }
 
 function guardChanges(action) {
-  if (busy) return;
-  if (!dirty && !uncertain) return action();
+  if (busy || progressBusy) return;
+  if (!dirty && !uncertain && !investigation.s.uncertain) return action();
+  $('discard-message').textContent = investigation.s.uncertain
+    ? 'The investigation request may already be saved or running. Leaving discards only this page’s retry reference; it does not cancel saved work. Returning will inspect saved state.'
+    : 'The current edits are only in this page. Continuing will discard them.';
   deferred = action; $('discard-dialog').showModal();
 }
 
@@ -386,6 +407,8 @@ $('add-line').addEventListener('click', () => {
   let next = 1; while (used.has('L' + next)) next++;
   invoice.line_items.push({line_id:'L' + next}); setInvoice(invoice); $('confirm-reviewed').checked = false; dirty = true; clearErrors(); updateView();
 });
+$('intake-view').addEventListener('click', () => setView('intake'));
+$('investigation-view').addEventListener('click', () => setView('investigation'));
 $('new-claim').addEventListener('click', () => guardChanges(newClaim));
 $('load-example').addEventListener('click', () => guardChanges(example));
 $('load-case-form').addEventListener('submit', event => {
@@ -416,12 +439,62 @@ $('check-saved').addEventListener('click', () => task(async () => {
   adopt(saved, 'These exact claim values are saved. The current saved state has been loaded.');
   await refreshCases();
 }));
-$('keep-editing').addEventListener('click', () => { deferred = null; $('discard-dialog').close(); });
+$('keep-editing').addEventListener('click', () => { deferred = null; $('discard-dialog').close(); writeLocation(); });
 $('discard-changes').addEventListener('click', () => {
   const action = deferred; deferred = null; $('discard-dialog').close(); if (action) action();
 });
-$('discard-dialog').addEventListener('cancel', () => { deferred = null; });
-window.addEventListener('beforeunload', event => { if (dirty || uncertain) { event.preventDefault(); event.returnValue = ''; } });
+$('discard-dialog').addEventListener('cancel', () => { deferred = null; writeLocation(); });
+
+// Real fragment navigation is an explicit read of a bookmarked case/run, not a
+// start. Programmatic replaceState does not fire hashchange or loop into this.
+window.addEventListener('hashchange', () => {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const caseId = params.get('case');
+  if (!caseId || busy || progressBusy) { writeLocation(); return; }
+  guardChanges(async () => {
+    const succeeded = await task(() => loadCase(caseId));
+    if (!succeeded) writeLocation();
+  });
+});
+document.querySelector('.skip-link').addEventListener('click', event => {
+  event.preventDefault(); $('main').focus(); $('main').scrollIntoView({block:'start'});
+});
+
+window.addEventListener('beforeunload', event => { if (dirty || uncertain || investigation.s.uncertain) { event.preventDefault(); event.returnValue = ''; } });
+
+
+function writeLocation(selection = investigation.s.selection) {
+  if (!detail) { history.replaceState(null, '', location.pathname); return; }
+  const params = new URLSearchParams({case:detail.state.case_id});
+  if (view === 'investigation') params.set('view', view);
+  if (selection.runId) params.set('run', selection.runId);
+  if (selection.jobId) params.set('job', selection.jobId);
+  history.replaceState(null, '', '#' + params.toString());
+}
+
+function setView(next) {
+  view = next === 'investigation' && detail ? next : 'intake';
+  $('intake-content').hidden = view !== 'intake';
+  $('investigation-content').hidden = view !== 'investigation';
+  $('intake-view').setAttribute('aria-pressed', String(view === 'intake'));
+  $('investigation-view').setAttribute('aria-pressed', String(view === 'investigation'));
+  $('notice').hidden = view !== 'intake' || !$('notice').textContent;
+  clearErrors(); investigation.setVisible(view === 'investigation'); writeLocation();
+}
+
+function syncCase(saved) {
+  if (!detail || saved.state.case_id !== detail.state.case_id || dirty) return;
+  const changed = saved.state.version !== detail.state.version;
+  detail = saved;
+  if (changed) {
+    setClaim(saved.claim, saved.declarations);
+    setInvoice(saved.confirmed_invoice || saved.draft?.invoice || saved.claim.invoice || {});
+    renderExtraction();
+    notice('Saved case state updated. The investigation view shows run progress.');
+    refreshCases();
+  }
+  context(); updateView();
+}
 
 async function initialize() {
   setInvoice(); context(); updateView();

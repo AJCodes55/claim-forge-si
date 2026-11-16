@@ -20,7 +20,7 @@ from adjudicator.api.runtime import JobRunner
 from adjudicator.contracts import api as contracts, schemas
 from adjudicator.contracts.api import (
     ApiConfirmationRequest, ApiJobResponse, ApiReviewRequest, CancelCaseRequest,
-    CaseDetail, RecoverRunRequest, StartInvestigationRequest, SubmitClaimRequest,
+    CaseDetail, CaseJobPage, RecoverRunRequest, StartInvestigationRequest, SubmitClaimRequest,
 )
 from adjudicator.contracts.schemas import ArtifactReference, CaseState, Id, InvestigationResult, ResumeRequest
 from adjudicator.ingestion.errors import Conflict, IntakeError, NotFound
@@ -47,7 +47,8 @@ def job_view(job):
     scope = f'/api/cases/{job.case_id}'
     return ApiJobResponse(**job.model_dump(include={'job_id', 'case_id', 'run_id', 'operation',
         'status', 'created_at', 'updated_at', 'failure_code'}), status_url=f'/api/jobs/{job.job_id}',
-        case_url=scope, result_url=f'{scope}/runs/{job.run_id}/result')
+        case_url=scope, result_url=f'{scope}/runs/{job.run_id}/result',
+        workflow_mode=api_jobs.command(job).workflow_mode if job.operation == 'INVESTIGATE' else None)
 
 
 def create_app(settings=None, *, index=None, client_factory=None):
@@ -231,6 +232,24 @@ def create_app(settings=None, *, index=None, client_factory=None):
     def job_status(job_id: Id, conn: DB):
         with transaction(conn):
             return job_view(api_jobs.reconcile_finished(conn, api_jobs.load_job(conn, job_id)))
+
+    @app.get('/api/cases/{case_id}/jobs', response_model=CaseJobPage)
+    def case_jobs(case_id: Id, conn: DB, limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
+        # A queued first run has no evidence/execution row yet. Discover its
+        # receipt independently, including an active job older than this page.
+        # Reconciliation proves local completion only; this read never dispatches.
+        with transaction(conn):
+            load_case(conn, case_id)
+            active = api_jobs.active_job(conn, case_id)
+            if active:
+                active = api_jobs.reconcile_finished(conn, active)
+                if active.status not in ('QUEUED', 'RUNNING'):
+                    active = None
+            rows = conn.execute('SELECT job_id FROM api_jobs WHERE case_id=? ORDER BY rowid DESC LIMIT ? OFFSET ?',
+                                (case_id, limit + 1, offset)).fetchall()
+            return CaseJobPage(case_id=case_id, active=job_view(active) if active else None,
+                items=[job_view(api_jobs.load_job(conn, row[0])) for row in rows[:limit]],
+                limit=limit, offset=offset, has_more=len(rows) > limit)
 
     @app.get('/api/cases/{case_id}/runs')
     def runs(case_id: Id, conn: DB, limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):

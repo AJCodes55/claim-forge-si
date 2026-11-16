@@ -211,3 +211,18 @@ invoice/action. A new/load/example action asks before discarding dirty edits.
 No claim data/attempts in browser persistent storage or unsafe HTML interpolation.
 Test-only serve_faults.py can hide a post-commit response; the real app imports no
 fault middleware. No progress/investigation/review UI controls in this chunk.
+
+
+## Phase 4 progress and evidence (F-022)
+
+Saved intake -> explicit view switch -> parallel scoped case/jobs/runs reads ->
+selected run status/checks/result -> bounded serial refresh while active/visible.
+GET case jobs returns independent active receipt before execution creation;
+bookmarked case/run/job are validated together. No read dispatches or recovers.
+Explicit finite-mode start -> durable API receipt -> poll saved job. Unknown reply
+-> retain original request -> explicit identical retry. Explicit confirmed current
+cancel -> version-bound cancellation -> retained unknown in-flight reservations.
+Case/run changes abort/fence obsolete reads; stale results never replace the new
+selection. Render recommendation/human record separately -> masked source cards
+and explicit sanitized export downloads. No human review/resume control yet.
+See PROGRESS_UI.md; six literal packaged assets, no private files mounted.

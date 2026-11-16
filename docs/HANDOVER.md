@@ -1,46 +1,38 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-16. F-020 API checkpoint is merged in PR #11 (dad06b0).
+Last updated: 2026-11-16. F-021 intake checkpoint merged in PR #12 (5d0ebde).
 
-**Active branch:** feature/phase4-claim-intake-ui (F-021 approved checkpoint; unmerged, no PR yet).
-Base/rollback: dad06b0. Work: docs/work/F-021-claim-intake-ui.md.
+**Active branch:** feature/phase4-progress-evidence-ui (F-022 authorized checkpoint; unmerged, no PR yet).
+Base/rollback: 5d0ebde. Work: docs/work/F-022-progress-evidence-ui.md.
 
 ## Current working agreement
 
-User authorized continuing claim input/validation UI after confirming PR #11 was
-merged. The UI branch was initially authorized on top of the API branch and has
-now fast-forwarded to the merged main. GitHub freshness checked; no code delta
-from current main before F-021. Existing frozen-data status flags have no diff.
-User authorized committing/pushing the completed intake checkpoint after review
-on 2026-11-16, then proceeding to progress/evidence UI. Further chunk commits
-still need explicit approval. No new dependencies are needed.
+User confirmed intake merge and authorized the next progress/evidence UI chunk.
+Fresh GitHub fetch verified PR #12 and checkpoint a81949c in main; local main was
+fast-forwarded and this feature branch created from it. Preserve existing frozen
+file status flags; they have no content delta. User authorized stress testing followed by the checkpoint commit; push this
+completed feature under the standing feature handoff agreement. No new dependencies are needed.
 
-F-021 is implemented locally and verified: structured claim/invoice entry,
-optional declarations, case-bound PDF upload/extraction diagnostics/source lines,
-explicit reviewed confirmation, immutable saved views and paged saved-case load.
-Financial request values stay strings; errors preserve input. Uncertain saves
-reconcile against the original payload, and confirmation retries reuse the exact
-action/body. Editing invoice values clears its review checkbox. Scoped artifact
-metadata in CaseDetail keeps the server hash visible after reload. Only literal
-packaged UI assets are served; strict same-origin CSP/text rendering, no browser
-persistent claim storage or new dependency. See docs/INTAKE_UI.md for startup and
-limits. No progress/evidence/investigation/review controls are exposed yet.
+F-022 scope: explicit start/cancel, queued-job discovery, selected-run reload,
+serial scoped progress polling, checks/counters/failures, saved findings/citations,
+arithmetic/weather context and existing sanitized evidence/trace exports. Keep
+recommendation distinct from human decisions and current versus historical runs.
+No auto-start on page load, hidden model reasoning or client budget controls.
+Human review/resume/recovery UI remains next, then integration/demo readiness.
 
-Final checks: **1074 passed, two existing Windows skips, one existing compatibility
-warning in 111.01s**; **37 Node builder/precision/retry checks**; focused UI/API
-suite **40 passed in 17.03s**. Real browser covered structured/PDF/confirmation,
-timezone/precision errors, conflict recovery, declarations, literal markup,
-desktop/mobile widths and explicit discard/keep editing. The test-only lost-ack
-server proved one saved claim and one confirmation action/version after retry;
-both isolated preview DBs recorded zero API jobs/model calls. Built wheel includes
-UI resources and excludes private/runtime/test files. All 21 frozen hashes match; data/ diff and staging are empty despite prior data
-status flags. F-021 is approved for commit/push; no new dependencies or live calls.
+F-022 is implemented and verified locally: 1078 Python tests passed, two existing
+Windows skips and one existing Starlette/httpx compatibility warning; 37 intake
+and 21 progress Node checks. Real browser normal/delayed/lost-start/cancel-ack,
+queued reload, invalid bookmarks, masked sources/trace and responsive checks pass.
+Wheel includes all six assets; 21 frozen hashes match. See docs/PROGRESS_UI.md and
+F-022 work file for evidence/limits. No live/paid or frozen workflow runs. Human
+review/resume/recovery UI is the next work package, after this checkpoint is merged.
 
-F-020 is merged (PR #11 dad06b0), with prior durable queue/recovery/review gates.
-Course gpt-5-nano remains the only live model. Existing working DB/.env untouched.
-Next after this UI chunk is reviewed: progress/evidence and explicit investigation
-UI, then triage review/resume UI, then integration/demo readiness. Native macOS
-verification and final comparative evaluation remain pending for later phases.
+F-021 verified 1074 Python tests/two Windows skips/one compatibility warning,
+37 Node checks and real browser intake/lost-ack flows. F-020 API is merged in PR #11.
+UI design polish/dataset importer remain deferred team work. Course-managed
+gpt-5-nano is the sole live model; all implementation checks stay offline on
+isolated synthetic databases. No working DB/.env/frozen workflows touched.
 
 ## Deferred team work
 
@@ -290,3 +282,23 @@ regressions, versioned synthetic detector evidence and relevant docs. Exclude re
 .env, credentials and private var/ runtime artifacts. Prior no-push notes describe
 historical authorization. Source/model uncertainty remains; no full quality or
 security sign-off is implied. No extra live calls are necessary for publication.
+
+## F-022 final stress pass and remaining work
+
+User authorized commit after the last stress check (2026-11-16). 50-click start,
+retry and cancellation bursts preserve one job and original mutation bodies;
+30 obsolete case reads, half failing, delivered in reverse order cannot replace
+the final case. All 21 progress checks pass; affected Python API/UI regressions
+39 passed with the existing compatibility warning. The previous full 1078-test
+suite remains valid: production code is unchanged since that run. No live calls.
+User preview restarted on port 8765 with new routes; temporary QA servers stopped.
+
+Six practical remaining chunks (not six new formal phases):
+1. F-023 review/override/request-more/explicit resume/recovery UI (Phase 4D).
+2. End-to-end integration, failures, clean startup and release gate (Phase 4E–J).
+3. Deferred teammate development-case import/picker and UI polish; preserve gates.
+4. Phase 5 protocol/build freeze, three-mode triage/grounding and latency/resources.
+5. Phase 5 attack/PII/recovery evaluation and reproducible analysis/failure records.
+6. Phase 5 final report, slides, demo rehearsal and teammate reproducibility handoff.
+Core/attack runs only through the frozen evaluation harness. Native macOS and
+live gpt-5-nano checks remain explicit integration/evaluation requirements.

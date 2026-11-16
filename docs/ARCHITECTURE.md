@@ -207,3 +207,16 @@ confirmation and saved-case loads. API CaseDetail adds optional scoped artifact
 metadata without raw files/paths or a DB migration. No frontend package dependency,
 external asset, browser persistent claim store or implicit model call. See
 `docs/INTAKE_UI.md` for startup, privacy limits and browser/fault-test evidence.
+
+
+## Phase 4 progress screen (F-022)
+
+`ui/progress-state.mjs` owns scoped read lifecycle, job discovery, run selection,
+poll bounds, stale-response fences and explicit original-request mutation retries.
+`ui/progress-view.mjs` projects saved state/checks/accounting/recommendation/sources
+using text nodes. `ui/app.mjs` coordinates intake/view/bookmark navigation and
+protects dirty forms/uncertain mutations. Two added literal module routes retain
+the existing local CSP boundary. GET case jobs is paginated with independent
+active receipt, receipt mode is optional and execution status adds saved stop
+reason; no new DB schema or dependency. Existing masked evidence/code-only trace
+services remain the sharing boundary. Details and limits: PROGRESS_UI.md.
