@@ -183,3 +183,24 @@ obsolete confirmation summaries explicitly when saved scope/version changes.
 A polling/loading indicator alone does not invalidate a correctly bound draft.
 The same pure scope check guards submission; renderer events independently verify
 no stale review/recovery dispatch. Do not leave an old dialog with a cleared action.
+
+
+**D-070 · 2026-11-16 · Integration readiness uses a fresh offline real server, not the operator's working DB.**
+F-024 adds a standard-library gate that owns a CLI/Uvicorn child, fresh ignored
+storage and synthetic contract/generated-PDF inputs. Explicit child environment
+pins fake-model/REPLAYED/no key/unusable loopback live endpoint; never log/copy
+operator environment values. Check actual HTTP, immutable parent/restart/approval,
+cumulative child accounting, exact PDF confirmation, material arithmetic and
+missing replay-source failure. Preserve finite partial check results and a code-only
+sample trace; stop only the owned child on success/failure. Rejected: destructive
+reset scripts, in-process-only smoke as proof of deployment wiring, silently live
+weather fallback, public policy exports, or calling fake-model PASS live quality.
+Independent teammate/macOS, live validation and final evaluation remain explicit.
+
+F-024 final stress decision: health JSON alone is not proof that a newly spawned
+child owns the selected port. Require a unique private post-bind receipt from a
+QA-only CLI/Uvicorn hook before HTTP; fail a collision without touching the other
+server. Use proxy-free/no-redirect urllib transport instead of inheriting operator
+proxy settings or permitting probes to change destination. Production CLI/app are
+unchanged. Port-collision/redirect/proxy tests and three parallel complete gates
+verify the boundary; no public probe endpoint or new dependency is introduced.

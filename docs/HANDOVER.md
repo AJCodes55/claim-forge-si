@@ -1,11 +1,43 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-16. F-022 merged in PR #13 (efd1c2a).
+Last updated: 2026-11-16. F-023 merged in PR #14 (a2f1540).
 
-**Active branch:** feature/phase4-review-resume-ui (F-023 approved checkpoint; unmerged, no PR yet).
-Base/rollback: efd1c2a. Work: docs/work/F-023-review-resume-ui.md.
+**Active branch:** feature/phase4-integration-release (F-024 checkpoint approved after passing stress checks; unmerged, no PR yet).
+Base/rollback: a2f1540. Work: docs/work/F-024-integration-release.md.
 
 ## Current working agreement
+
+PR #14 merge verified by fresh GitHub query/fetch. User authorized the next
+integration/release chunk after merge. Local main fast-forwarded and F-024 branch
+created; preserve all frozen status flags and private environment/runtime files.
+User authorized committing/pushing this completed checkpoint after stress checks pass. Focus: repeatable
+isolated offline real-server gate, clean startup, acceptance/failure evidence and
+limitations. Dataset picker/design and Phase 5 remain separate.
+
+## F-024 local checkpoint evidence
+
+Automated/local integration checkpoint verified. `scripts/check_local_release.py`
+starts a real CLI/Uvicorn server with a fresh ignored DB, pins fake-model/replayed
+weather/no key/unusable loopback live endpoint and runs nine HTTP groups including
+structured/PDF confirmation, restart/approval/resume, arithmetic flag, cancellation
+and missing replay data. It keeps a finite report and code-only sample trace, then
+stops only its own child. Tests prove inherited operator/live settings cannot
+redirect storage/calls and forced gate failure cleans up its child.
+
+Full offline suite: 1081 passed, two existing Windows skips and one existing
+compatibility warning in 161.01 s. All 21 frozen hashes unchanged. No app/API/UI/
+DB/dependency changes and no live/paid/frozen benchmark runs. Evidence guide:
+docs/RELEASE_READINESS.md; work file F-024. Latest passing private artifact:
+var/release-checks/check-k4vj7grk/report.json (nine groups) plus sample_trace.json.
+Existing user preview on 8765 remains; gate-owned servers stopped. No files staged,
+committed or pushed for this checkpoint. Final publication is authorized if the post-stress suite passes.
+
+Next acceptance: independent teammate clean-checkout and native macOS; deferred
+case-picker/UI polish; live gpt-5-nano and frozen Phase 5 comparisons/safeguard/
+resource measurements; report/PPT/demo and final reproduction. Automated offline
+PASS does not waive these pending requirements.
+
+## Previous F-023 checkpoint agreement
 
 User authorized starting review/resume UI. Fresh fetch confirmed progress PR #13
 merged (efd1c2a, contains 173e211); local main was fast-forwarded and F-023 branch
@@ -324,3 +356,23 @@ commits or pushes; user approval remains required for this checkpoint.
 Final post-fix full offline rerun: **1079 passed, 2 existing skips, 1 existing warning in 194.17 s**. Reviewed wheel matches source; local preview healthy and 21 frozen hashes unchanged. No files staged, committed or pushed.
 
 Checkpoint publication authorized by user: commit/push the completed F-023 branch, including planning/handoff docs, excluding environment files and private runtime data. No PR merge authorized.
+
+## F-024 final stress review
+
+Three concurrent isolated real-server gates each passed all nine groups. Added
+proxy-free/no-redirect probes and unique post-bind readiness receipts from an
+owned QA CLI child; collided ports cannot borrow another server's healthy response.
+Four focused tests verify inherited live/proxy/storage isolation, failure cleanup,
+port collision preserving the other server, and redirect rejection. No production
+app/CLI/API/schema/dependency changes. User authorized commit/push after the final
+regression passes; PR merge remains separate. Keep platform/live limits explicit.
+
+## Final publication check (2026-11-16)
+
+Post-hardening full offline suite: **1083 passed, 2 existing Windows skips, 1 existing
+Starlette/httpx warning in 159.26 seconds**. All four targeted gate tests and all
+three concurrent nine-group gates passed. No owned gate child processes remain;
+21 frozen hashes match. User authorized commit/push after these checks; PR merge
+still requires separate authorization. Include QA/planning docs, exclude .env and
+private runtime artifacts. Native macOS/independent teammate/live evaluation remain
+explicitly pending; no product code/dependency change or paid workflow run.

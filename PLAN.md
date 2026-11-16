@@ -474,6 +474,12 @@ Begin with contract fixtures in Phase 1. Replace each fixture boundary with the 
 
 ## Phase 4 Integration quality and release gate
 
+F-024 adds the isolated real-server offline gate and clean-checkout release guide;
+see scripts/check_local_release.py and docs/RELEASE_READINESS.md. Nine synthetic
+HTTP groups include PDF/structured input, restart/approval/resume and failure paths.
+Checkpoint commit/push authorized after stress tests; independent teammate/macOS,
+live quality and frozen Phase 5 evaluation are explicitly not claimed complete.
+
 ### 4F Test the complete data path
 
 Use representative cases to follow input through validation, sanitization, model call, tool evidence, state save, UI render, review and export. Check field names, timestamps, currency, evidence IDs and versions at each boundary. Test quotation/newline content in narratives and excerpts; render untrusted text as text rather than executable markup.
