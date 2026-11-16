@@ -30,7 +30,9 @@ Each file traces one piece of work start to finish so anyone (human or AI) can p
 
 | [F-017](F-017-review-resume.md) | Human-authorized bounded review/resume | MERGED in PR #8 |
 
-| [F-018](F-018-sanitized-tracing.md) | Sanitized persistent event traces | DONE; VERIFIED CHECKPOINT PUSH AUTHORIZED |
+| [F-018](F-018-sanitized-tracing.md) | Sanitized persistent event traces | MERGED in PR #9 |
+
+| [F-019](F-019-live-validation.md) | Controlled live course-model smoke and weather screening precision | DONE; VERIFIED CHECKPOINT PUSH AUTHORIZED |
 
 ## Template
 

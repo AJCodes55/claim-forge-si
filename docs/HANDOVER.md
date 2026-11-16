@@ -1,17 +1,18 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-15. F-017 is merged in PR #8 (`490eee1`, feature b9de3e8).
-Local main was fast-forwarded to that merge before this work.
+Last updated: 2026-11-15. F-018 tracing is merged in PR #9 (8209546).
+Local main was fast-forwarded before the user configured their ignored .env.
 
-**Active branch:** `feature/phase3-sanitized-tracing` (F-018 verified checkpoint; commit/push explicitly authorized,
-not merged; user opens the PR). Base: `490eee1`. Work: `docs/work/F-018-sanitized-tracing.md`.
+**Active branch:** feature/phase3-live-validation (F-019 verified checkpoint; commit/push explicitly authorized, not merged; user opens PR).
+Base: 8209546. Work: docs/work/F-019-live-validation.md.
 
 ## Current working agreement
 
-User requested sanitized tracing, then a second independent stress pass and an
-explanation of the two Windows test skips. The user has now explicitly authorized
-this verified F-018 commit/push. Publish the feature branch checkpoint only.
-The user opens/merges PRs; no automatic PR/merge. No teammate overlap.
+User saved their own course key locally and asked to continue. Configuration
+presence/course route validated without displaying secrets. Run a minimal live
+probe, then a bounded synthetic review/resume check if successful. Replayed weather,
+isolated ignored DB, no frozen workflows or alternative model. The user has now
+explicitly authorized the verified F-019 commit/push; no PR creation/merge.
 
 Before coding: fetch GitHub, compare to main and preserve all local work. Real
 `.env` files/credentials stay private. Include relevant planning/docs in eventual
@@ -152,18 +153,44 @@ offline checkpoint: **966 passed, two Windows skips in 100.69s**; superseded
 by the 988-test second stress pass above. All 21 frozen hashes match; dependencies/lockfile are unchanged.
 No live endpoints, staging, commits or pushes. F-018 work file records details.
 
-## Remaining Phase 3 work, in order
+## Current F-019 controlled live validation and requested fixes
 
-1. F-018 second stress pass is verified locally; checkpoint only after explicit user approval.
-2. Run a controlled live synthetic end-to-end course-managed gpt-5-nano validation
-   with local credentials, then address observed failures before Phase 3 sign-off.
-3. Final integration/handoff notes; Monisha owns subsequent UI/demo and evaluation.
+Own local course key verified without disclosure. Initial probe and one actual
+fixed-control synthetic review/resume/replay/trace cycle passed. A live weather-label
+false positive drove detector v2; user then requested fixes for its hyphen gap and
+model-output formatting. Current source is detector v3, recommendation prompt v10
+and strict semantic verifier v9. Versioned legacy reads remain supported.
 
-F-017 merged in PR #8. Recovery itself performs no I/O; continuation is explicit.
-Pure preparation before original durable ownership remains outside a cross-process
-journal. Legacy budgets/input bindings cannot be invented. Trace migration is v3;
-restore the matching pre-v3 private DB backup for rollback to pre-trace code.
-F-018 commit/push is now explicitly authorized. PR creation/merge remains with the user.
+Fixed common hyphenated URL commands without a source/vendor bypass. Exact quoted
+current-source binding may recover explicitly cited misspelled IDs; unexplained,
+foreign, ambiguous and nonexact references remain rejected. New strict judgments
+require substantive missing facts or []; placeholder output gets at most one
+correction on the same known remaining budget. Real conditions stay UNKNOWN.
+Both calls/usage are audited, and raw rejected replies are not echoed.
+
+Final offline run: **1034 passed, two Windows file-symlink skips, no warnings in
+90.35s**. Additional live fixed-control check: four actual gpt-5-nano calls,
+16910 tokens, two citation repairs, coverage satisfied, original limits/canary
+checks/native trace preserved. Unsupported exclusion assertions and a bad source
+reference still kept NEEDS_INFORMATION. No format retry was triggered in this
+live sample; fallback correctness is offline evidence. See LIVE_VALIDATION.md.
+
+Original live cycle remains immutable. Probe + original cycle + recheck total
+46111 reported tokens/eleven calls, billing unknown. All 21 frozen hashes match;
+no dependency changes or frozen claim tuning. No further paid calls needed now.
+The same 34/300 detector development classifications are unchanged; v3 current
+reports retain known misses and old v1/v2 historical reports. Raw runtime artifacts
+and local credentials remain ignored. F-019 commit/push is now explicitly authorized; the user opens/merges the PR.
+
+## Remaining work
+
+1. Publish the explicitly authorized F-019 feature checkpoint; PR merge remains manual.
+2. Monisha UI/demo integration and three-mode/frozen evaluation stay separate.
+3. Retain native Mac/Windows file-symlink and model-quality limitations in handoff.
+
+F-018 is merged in PR #9; SQLite remains v3. New protocol metadata needs current
+code; restore the matching DB backup for rollback to an older binary. No live
+quality/security guarantee follows from these finite checks.
 
 ## Important engine limits and calibration context
 
@@ -223,3 +250,11 @@ F-018 publication authorization: the user explicitly requested commit and push
 after the 988-pass/two-Windows-skip stress result. Include related planning, docs
 and tests; exclude .env/private runtime data. Live course-managed gpt-5-nano
 validation remains pending. Prior local-only/no-push notes describe earlier states.
+
+
+Publication note: user explicitly authorized this F-019 commit/push after the
+1034-pass/two-skip offline result and bounded live nano recheck. Include code,
+regressions, versioned synthetic detector evidence and relevant docs. Exclude real
+.env, credentials and private var/ runtime artifacts. Prior no-push notes describe
+historical authorization. Source/model uncertainty remains; no full quality or
+security sign-off is implied. No extra live calls are necessary for publication.

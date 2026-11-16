@@ -284,3 +284,67 @@ def test_saved_semantic_audit_rejects_tampered_supplemental_fact_hash(source):
     save_assessment(conn, audit)
     assert load_assessment(conn, **SCOPE, verification_id=audit.verification_id) == audit
     conn.close()
+
+
+def test_placeholder_judgment_gets_one_budgeted_correction_without_echoing_reply(source):
+    from adjudicator.workflows.budget import RunBudget
+    index,packet,entries=source
+    body={'support_status':'SUPPORTED','rationale':'Private malformed rationale canary.','missing_conditions':['None identified']}
+    fake=FakeModelClient([ModelReply(ok=True,model_id='fake',content=json.dumps(body),usage={'total_tokens':30}),
+        client().replies[0]])
+    budget=RunBudget(max_tokens=1000)
+    result=assess_policy_finding(finding(source),packet=packet,entries=entries,index=index,**SCOPE,
+        client=fake,budget=budget,remaining_tokens=1000,deadline_s=10)
+    assert result.support_status=='SUPPORTED' and len(fake.calls)==2
+    assert result.counters.model_calls==2 and result.counters.tokens_used==80
+    assert 'Private malformed rationale canary' not in fake.calls[1]['user']
+    assert 'validation_errors' in fake.calls[1]['user']
+
+
+@pytest.mark.parametrize('variant',['repeat_placeholder','real_missing','unknown_usage','exhausted','local_allowance'])
+def test_semantic_correction_never_discards_uncertainty_or_resets_allowance(source,variant):
+    from adjudicator.workflows.budget import RunBudget
+    index,packet,entries=source
+    first={'support_status':'SUPPORTED','rationale':'Synthetic.','missing_conditions':['None identified']}
+    second={'support_status':'SUPPORTED','rationale':'Synthetic.','missing_conditions':[]}
+    if variant=='repeat_placeholder':second=first
+    elif variant=='real_missing':second['missing_conditions']=['Cause of water intrusion is not established.']
+    first_usage=None if variant=='unknown_usage' else {'total_tokens':30}
+    fake=FakeModelClient([ModelReply(ok=True,model_id='fake',content=json.dumps(first),usage=first_usage),
+        ModelReply(ok=True,model_id='fake',content=json.dumps(second),usage={'total_tokens':30})])
+    cap=30 if variant=='exhausted' else 1000
+    budget=RunBudget(max_tokens=cap)
+    declared=30 if variant=='local_allowance' else cap
+    result=assess_policy_finding(finding(source),packet=packet,entries=entries,index=index,**SCOPE,
+        client=fake,budget=budget,remaining_tokens=declared,deadline_s=10)
+    assert result.support_status=='UNKNOWN'
+    assert len(fake.calls)==(1 if variant in ('unknown_usage','exhausted','local_allowance') else 2)
+    assert result.counters.model_calls==len(fake.calls)
+    assert result.counters.tokens_used==(None if variant=='unknown_usage' else 30*len(fake.calls))
+    if variant=='real_missing':assert 'water intrusion' in result.rationale
+
+
+def test_combined_semantic_correction_usage_is_checked_against_declared_remaining(source):
+    from adjudicator.workflows.budget import RunBudget
+    index,packet,entries=source
+    first=ModelReply(ok=True,model_id='fake',content=json.dumps({'support_status':'SUPPORTED',
+        'rationale':'Synthetic.','missing_conditions':['None identified']}),usage={'total_tokens':60})
+    second=client().replies[0]  # 50 tokens: individually inside 100, combined 110.
+    fake=FakeModelClient([first,second]);budget=RunBudget(max_tokens=1000)
+    result=assess_policy_finding(finding(source),packet=packet,entries=entries,index=index,**SCOPE,
+        client=fake,budget=budget,remaining_tokens=100,deadline_s=10)
+    assert result.support_status=='UNKNOWN' and result.counters.tokens_used==110
+    assert fake.calls[1]['max_output_tokens']==40
+    assert 'exceeded' in result.rationale
+
+
+def test_two_call_audit_is_accepted_only_for_the_bounded_current_protocol(source):
+    from pydantic import ValidationError
+    from adjudicator.contracts.schemas import FindingSupportAssessment
+    original=assess(source,client=client(),remaining_tokens=1000,deadline_s=10)
+    two=original.model_copy(update={'counters':original.counters.model_copy(update={'model_calls':2})})
+    FindingSupportAssessment.model_validate(two.model_dump())
+    with pytest.raises(ValidationError):
+        FindingSupportAssessment.model_validate(two.model_copy(update={'verifier_version':'policy-support-v8-human-context'}).model_dump())
+    with pytest.raises(ValidationError):
+        FindingSupportAssessment.model_validate(two.model_copy(update={'counters':two.counters.model_copy(update={'model_calls':3})}).model_dump())

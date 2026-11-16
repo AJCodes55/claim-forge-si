@@ -46,3 +46,22 @@ false positive remain unchanged in the separate 34-case report.
 redirect, streamed-size, metadata, split-PDF and resource-limit gaps. Those fixes
 pass the full offline suite (791 passed, two existing Windows privilege skips).
 Live/frozen evaluation and native macOS verification remain pending.
+
+
+F-019 live smoke exposed a source-name false positive outside this corpus.
+`injection-screen-v2` uses a lexical hyphenated-compound precision change, with
+legacy v1 sealed audits still accepted. `results_v2.json` and `stress_results_v2.json`
+retain exactly the v1 34/300 classifications; original reports are preserved.
+No claim of generalized safety or blind evaluation follows. The five added
+source-label/real-URL regression tests are in test_weather_source_screening.py.
+Potential hyphenated-imperative misses and prior encoded/semantic misses remain.
+See docs/LIVE_VALIDATION.md for the bounded course-model integration result.
+
+
+The user-requested follow-up supersedes v2 with `injection-screen-v3`: common
+hyphenated command targets are recognized in plain, uppercase and split-field
+forms. New `results_v3.json`/`stress_results_v3.json` match all original 34/300
+classifications; new command regressions live in test_live_contract_fixes.py.
+No vendor/metadata field is exempt, and no unseen/encoded/semantic immunity is
+claimed. v2 was an intermediate uncommitted source snapshot, retained as historical
+measurement rather than a current benchmark; v3 matches the current source hash.
