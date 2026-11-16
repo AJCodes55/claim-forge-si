@@ -1,47 +1,54 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-16. F-019 is merged in PR #10 (33be004).
-Base main matches GitHub; frozen evidence remains unchanged.
+Last updated: 2026-11-16. F-020 API checkpoint is merged in PR #11 (dad06b0).
 
-**Active branch:** feature/phase4-api-run-management (F-020 verified checkpoint; unmerged, no PR yet).
-Base/rollback: 33be004. Work: docs/work/F-020-api-run-management.md.
+**Active branch:** feature/phase4-claim-intake-ui (F-021 approved checkpoint; unmerged, no PR yet).
+Base/rollback: dad06b0. Work: docs/work/F-021-claim-intake-ui.md.
 
 ## Current working agreement
 
-User is taking Phase 4 API/UI/integration work sequentially; Monisha can take final
-evaluation/results. Current chunk is API/run management only, no UI yet. User
-explicitly authorized this checkpoint's commit/push after final review on
-2026-11-16. Future chunks still need explicit commit/push approval. User approved
-adding and locking FastAPI,
-Uvicorn and python-multipart on 2026-11-16; dependency/lock edits are now local.
+User authorized continuing claim input/validation UI after confirming PR #11 was
+merged. The UI branch was initially authorized on top of the API branch and has
+now fast-forwarded to the merged main. GitHub freshness checked; no code delta
+from current main before F-021. Existing frozen-data status flags have no diff.
+User authorized committing/pushing the completed intake checkpoint after review
+on 2026-11-16, then proceeding to progress/evidence UI. Further chunk commits
+still need explicit approval. No new dependencies are needed.
 
-F-020 HTTP implementation is local: typed intake/confirmation and job responses,
-background investigation/resume, status/results/checks/history, human review,
-explicit recovery/cancellation and existing masked/trace exports. SQLite v4 saves
-bounded job receipts; one worker/OS coordinator per DB, pinned nonsecret settings,
-no automatic replay of uncertain claimed work. Server is loopback-only with
-same-origin/body limits and sanitized errors. Startup: `adjudicator serve --offline`
-(fake model/replayed weather), or live with the operator's local course settings.
-Use a separate offline DB and read docs/API.md before opening an existing v3 DB.
-Only isolated test databases were migrated; the user's working DB was not opened.
+F-021 is implemented locally and verified: structured claim/invoice entry,
+optional declarations, case-bound PDF upload/extraction diagnostics/source lines,
+explicit reviewed confirmation, immutable saved views and paged saved-case load.
+Financial request values stay strings; errors preserve input. Uncertain saves
+reconcile against the original payload, and confirmation retries reuse the exact
+action/body. Editing invoice values clears its review checkbox. Scoped artifact
+metadata in CaseDetail keeps the server hash visible after reload. Only literal
+packaged UI assets are served; strict same-origin CSP/text rendering, no browser
+persistent claim storage or new dependency. See docs/INTAKE_UI.md for startup and
+limits. No progress/evidence/investigation/review controls are exposed yet.
 
-Final verification: **1069 passed, two existing Windows skips, one Starlette/httpx
-compatibility deprecation warning in 117.74s**. Includes real Uvicorn HTTP smoke,
-process-crash/expiry recovery, concurrent replay and transport cleanup. Lockfile,
-whitespace and all 21 frozen hashes verified; data/ diff is empty despite existing
-working-tree flags. Final pre-push review added two probes: HTTP recovery cannot
-steal a live worker/override its lease clock, and failed queue insertion rolls back
-acceptance without dispatch. All **37 API checks passed in 16.58s**, including the
-real-server smoke. No application change was needed during that final review.
-This checkpoint is approved for commit/push; the user handles PR creation/merge.
-No live calls, frozen workflow runs or working-database changes.
-Next after merge of this chunk: claim input/validation UI, then progress/
-evidence UI, then review/resume UI, then integration/demo readiness. Do not start
-all UI pieces at once. macOS verification and final evaluation remain later.
+Final checks: **1074 passed, two existing Windows skips, one existing compatibility
+warning in 111.01s**; **37 Node builder/precision/retry checks**; focused UI/API
+suite **40 passed in 17.03s**. Real browser covered structured/PDF/confirmation,
+timezone/precision errors, conflict recovery, declarations, literal markup,
+desktop/mobile widths and explicit discard/keep editing. The test-only lost-ack
+server proved one saved claim and one confirmation action/version after retry;
+both isolated preview DBs recorded zero API jobs/model calls. Built wheel includes
+UI resources and excludes private/runtime/test files. All 21 frozen hashes match; data/ diff and staging are empty despite prior data
+status flags. F-021 is approved for commit/push; no new dependencies or live calls.
 
-Before coding: fetch GitHub, compare to main and preserve all local work. Real
-`.env` files/credentials stay private. Include relevant planning/docs in eventual
-approved commits. The private repo does not authorize publishing policy material.
+F-020 is merged (PR #11 dad06b0), with prior durable queue/recovery/review gates.
+Course gpt-5-nano remains the only live model. Existing working DB/.env untouched.
+Next after this UI chunk is reviewed: progress/evidence and explicit investigation
+UI, then triage review/resume UI, then integration/demo readiness. Native macOS
+verification and final comparative evaluation remain pending for later phases.
+
+## Deferred team work
+
+User will take teammates' help connecting existing datasets to the UI; keep this
+out of the next progress/evidence chunk. Current template/saved DB are separate
+from data/cases JSON. Dev has 12 cases; core 30 and attack 15 remain frozen for
+evaluation only; real_dev_cases is a labeler's development copy. UI design polish
+is also deferred. Handoff requirements: docs/TEAM_FOLLOWUPS.md.
 
 ## Completed checkpoints
 

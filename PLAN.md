@@ -435,6 +435,14 @@ Expose operations to upload an invoice, submit a claim, confirm its extracted dr
 
 ### 4B Build claim input and validation
 
+F-021 implements this intake slice locally on feature/phase4-claim-intake-ui,
+based on merged API PR #11. Exact-string form validation, structured/PDF separation,
+explicit extraction confirmation, saved-case reload and lost-acknowledgement
+recovery are verified; see docs/INTAKE_UI.md and docs/work/F-021-claim-intake-ui.md.
+F-021 checkpoint commit/push authorized 2026-11-16; 4C is next, with 4D and
+remaining integration/evaluation later. Dataset UI integration and design polish
+are deferred team work in docs/TEAM_FOLLOWUPS.md.
+
 Support mutually exclusive structured entry and PDF upload. Upload bytes through the server; return an opaque artifact ID and server-computed hash. Never accept a client-selected filesystem path. Restrict stored files to a private upload root and require case-bound access. Show required fields, units, timezone and format restrictions. Preserve entered data after validation errors; never silently alter financial fields. Apply file size/type restrictions in the application as well as the UI. Keep raw uploads out of public file routes.
 
 ### 4C Show progress and evidence

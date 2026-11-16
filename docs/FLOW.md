@@ -187,3 +187,27 @@ Recover uses the existing expired-lease takeover, no HTTP clock/limit override.
 Cancel changes case/continuation/jobs in one transaction; late completion cannot
 revive a terminal job. Lifespan stop drains current bounded work and releases OS
 ownership only after the worker actually stops. UI will call this boundary later.
+
+
+## F-021 intake UI
+
+GET / -> literal packaged index/CSS/ES modules -> GET /api/config and paged cases;
+optional case fragment -> GET saved CaseDetail. Neither load nor reload dispatches
+investigation. Four allowlisted resource responses add strict CSP/no-referrer.
+
+Structured form -> pure exact-string/common validation -> POST /api/cases -> GET
+saved detail -> read-only validated state. PDF form -> common/file validation ->
+POST scoped upload (private bytes/opaque ID/hash) -> POST PDF-only claim -> GET
+draft/artifact metadata -> editable invoice + source/page diagnostics -> explicit
+review checkbox/note -> POST version/action-bound confirmation -> saved immutable
+invoice, historical extraction and read-only current state. Edits reset the review
+checkbox; server validation/CAS remain authoritative.
+
+Errors keep in-page edits. Unknown create response -> freeze original attempted
+payload -> explicit GET reconciliation -> adopt only a matching saved claim, or
+unlock after proven absence/conflicting ownership. Unknown confirmation response
+-> explicit same-payload/action retry -> existing core receipt, no duplicate
+invoice/action. A new/load/example action asks before discarding dirty edits.
+No claim data/attempts in browser persistent storage or unsafe HTML interpolation.
+Test-only serve_faults.py can hide a post-commit response; the real app imports no
+fault middleware. No progress/investigation/review UI controls in this chunk.

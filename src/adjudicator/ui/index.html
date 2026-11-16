@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Claim intake · Adjudicator</title>
+  <link rel="stylesheet" href="/ui/styles.css">
+  <script type="module" src="/ui/app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to claim intake</a>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">A<span></span></span><span>Adjudicator<small>CLAIM REVIEW WORKSPACE</small></span></div>
+    <div class="environment"><span class="status-dot" aria-hidden="true"></span><span id="environment">Connecting to local server…</span></div>
+  </header>
+  <main id="main" class="workspace">
+    <div class="page-heading"><div><p class="eyebrow">HOMEOWNERS / WIND DAMAGE</p><h1>A clear start for every claim.</h1><p class="intro">Capture the claim, verify the invoice, and keep the evidence ready for review.</p></div><button id="new-claim" type="button" class="button secondary" disabled>＋ New claim</button></div>
+    <ol class="steps" aria-label="Intake steps"><li class="active"><span>01</span> Claim details</li><li><span>02</span> Invoice &amp; verification</li><li><span>03</span> Saved for investigation</li></ol>
+    <div class="columns">
+      <div class="primary-column">
+        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+        <section id="errors" class="error-panel" role="alert" tabindex="-1" hidden><h2 id="error-title">Check your input</h2><p id="error-description"></p><ul id="error-list"></ul></section>
+        <div id="reconcile-panel" class="notice warning" hidden><p id="reconcile-message">The response was interrupted. Your values are still here. Check the saved case before trying again.</p><button id="check-saved" type="button" class="button secondary">Check saved claim</button></div>
+        <form id="claim-form" novalidate autocomplete="off">
+          <fieldset id="claim-fields" disabled>
+            <section class="card">
+              <div class="section-title"><div><p class="eyebrow">01 / THE CLAIM</p><h2>What happened?</h2></div><span class="tag">Wind · Roof damage</span></div>
+              <div class="grid two">
+                <label class="field">Case ID <span class="required">*</span><input id="case-id" data-path="case_id" maxlength="64" placeholder="e.g. WIND-2024-001" spellcheck="false"><small>3–64 letters, digits, underscores or hyphens.</small></label>
+                <div class="field"><span>Policy source</span><div id="policy" class="fixed-value">Loading verified policy…</div><small>Uses the policy verified by the local server.</small></div>
+                <label class="field">Incident time, with offset <span class="required">*</span><input id="incident-time" data-path="incident_time" placeholder="2024-05-28T17:00:00-05:00" spellcheck="false"><small>Include seconds and the offset at the incident location.</small></label>
+                <label class="field">Incident timezone <span class="required">*</span><input id="incident-timezone" data-path="incident_timezone" maxlength="64" placeholder="America/Chicago" spellcheck="false"><small>IANA timezone. The server checks it against the offset.</small></label>
+                <label class="field">Latitude <span class="required">*</span><input id="latitude" data-path="latitude" inputmode="decimal" placeholder="32.78"><small>Decimal degrees, −90 to 90.</small></label>
+                <label class="field">Longitude <span class="required">*</span><input id="longitude" data-path="longitude" inputmode="decimal" placeholder="-96.80"><small>Decimal degrees, −180 to 180.</small></label>
+              </div>
+              <label class="field narrative">Claim narrative <span class="required">*</span><textarea id="narrative" data-path="narrative" minlength="10" maxlength="4000" rows="4" placeholder="Describe the wind event, roof damage, and when the damage was noticed."></textarea><span class="field-bottom"><small>Use synthetic information for this course prototype.</small><small id="narrative-count">0 / 4,000</small></span></label>
+              <div class="declarations-heading"><label class="check"><input id="declarations-enabled" type="checkbox"> Add policy declarations</label><span class="muted">Optional</span></div>
+              <p class="hint">Without declarations, policy-period and deductible checks remain unresolved.</p>
+              <div id="declarations-panel" class="grid two inset" hidden>
+                <label class="field">Policy period start <span class="required">*</span><input id="period-start" data-path="declarations.policy_period_start" type="date"></label>
+                <label class="field">Policy period end <span class="required">*</span><input id="period-end" data-path="declarations.policy_period_end" type="date"></label>
+                <label class="field">Coverage A limit (USD)<input id="coverage-limit" data-path="declarations.coverage_a_limit" inputmode="decimal" placeholder="Leave blank if unknown"></label>
+                <label class="field">All-perils deductible (USD)<input id="deductible" data-path="declarations.deductible_all_perils" inputmode="decimal" placeholder="Leave blank if unknown"></label>
+              </div>
+            </section>
+            <section class="card invoice-card">
+              <div class="section-title"><div><p class="eyebrow">02 / THE INVOICE</p><h2 id="invoice-heading">How will you provide it?</h2></div><span class="tag neutral">USD</span></div>
+              <fieldset class="mode-picker" id="mode-picker"><legend class="sr-only">Choose one invoice input mode</legend><label><input type="radio" name="input-mode" value="STRUCTURED_ENTRY" checked><span><strong>Enter line items</strong><small>Use the stated invoice values</small></span></label><label><input type="radio" name="input-mode" value="PDF_UPLOAD"><span><strong>Upload an invoice PDF</strong><small>Review extraction before confirming</small></span></label></fieldset>
+              <div id="pdf-panel" hidden>
+                <label class="upload-zone" for="pdf-file"><span class="upload-symbol" aria-hidden="true">↑</span><strong>Choose an invoice PDF</strong><span>One file · <span id="upload-limit">10 MiB</span> maximum</span><input id="pdf-file" data-path="file" type="file" accept=".pdf,application/pdf"></label>
+                <p id="file-description" class="hint">The PDF stays private on the local server. Its filename is never used as a storage path.</p>
+                <div id="upload-receipt" class="receipt" hidden></div>
+              </div>
+              <section id="extraction" class="extraction" aria-labelledby="extraction-heading" hidden><h3 id="extraction-heading">Review the extracted invoice</h3><p id="extraction-description">The extraction is a draft. Check every value against your original PDF; values only become authoritative after confirmation.</p><div id="extraction-diagnostics"></div><details><summary>Extracted source lines and page references</summary><div id="source-lines"></div></details></section>
+              <div id="invoice-editor">
+                <p class="hint invoice-help">Enter amounts as stated. Money: up to 2 decimal places; quantities and unit prices: up to 4. Blank optional fields stay unknown; 0 means declared zero.</p>
+                <div id="invoice-lines" class="invoice-lines"></div>
+                <button id="add-line" type="button" class="button text-button">＋ Add line item</button>
+                <div class="totals grid two">
+                  <label class="field">Stated subtotal (USD)<input id="stated-subtotal" data-path="invoice.stated_subtotal" inputmode="decimal" placeholder="Unknown"></label>
+                  <label class="field">Tax rate (fraction)<input id="tax-rate" data-path="invoice.tax_rate" inputmode="decimal" placeholder="e.g. 0.0825"><small>0.0825 = 8.25%; up to 6 decimal places.</small></label>
+                  <label class="field">Stated tax amount (USD)<input id="stated-tax" data-path="invoice.stated_tax_amount" inputmode="decimal" placeholder="Unknown"></label>
+                  <label class="field">Discount amount (USD)<input id="discount-amount" data-path="invoice.discount_amount" inputmode="decimal" placeholder="Unknown"></label>
+                  <label class="field">Discount timing<select id="discount-timing" data-path="invoice.discount_timing"><option value="">Not stated / unknown</option><option value="BEFORE_TAX">Before tax</option><option value="AFTER_TAX">After tax</option></select></label>
+                  <label class="field total-field">Stated invoice total (USD) <span class="required">*</span><input id="stated-total" data-path="invoice.stated_total" inputmode="decimal" placeholder="e.g. 1000.00"><small>Use the actual invoice total. Nothing is recalculated here.</small></label>
+                </div>
+              </div>
+              <div id="confirmation-panel" class="confirmation-panel" hidden>
+                <label class="field">Corrections or extraction gaps<textarea id="discrepancy-note" data-path="discrepancy_note" maxlength="1000" rows="3" placeholder="Explain any edits or values completed manually."></textarea><small>Required if you edit the extraction or it has missing/invalid values.</small></label>
+                <label class="check confirmation-check"><input id="confirm-reviewed" aria-label="I reviewed the invoice against the original PDF" data-path="confirmation" type="checkbox"> I checked the line items and totals against the original PDF.</label>
+              </div>
+            </section>
+          </fieldset>
+          <footer class="form-footer"><div><strong id="save-caption">Save the claim first.</strong><small id="save-hint">Investigation starts only through a separate explicit action.</small></div><button id="save-claim" class="button primary" type="submit" disabled>Save claim <span aria-hidden="true">→</span></button><button id="confirm-invoice" class="button primary" type="button" hidden>Confirm invoice <span aria-hidden="true">→</span></button></footer>
+        </form>
+      </div>
+      <aside class="sidebar" aria-label="Intake context and saved cases">
+        <section class="card context-card"><p class="eyebrow">YOUR WORKSPACE</p><h2 id="context-title">New claim</h2><div id="case-context"><p class="muted">Your claim will be saved locally. A human remains responsible for every decision.</p></div><button id="load-example" class="button secondary full" type="button" disabled>Use a synthetic example</button><p id="example-note" class="tiny">Example values are synthetic and editable. No model call is made.</p></section>
+        <section class="card saved-card"><div class="section-title compact"><h2>Saved claims</h2><button id="refresh-cases" type="button" class="small-button" disabled>Refresh</button></div><div id="saved-cases"><p class="muted">Loading saved claims…</p></div><div class="pagination"><button id="previous-cases" class="small-button" type="button" disabled>← Previous</button><span id="case-page" class="tiny">Page 1</span><button id="next-cases" class="small-button" type="button" disabled>Next →</button></div><form id="load-case-form" class="load-case-form" novalidate><label class="field">Load by case ID<input id="load-case-id" data-path="load_case_id" maxlength="64" placeholder="Enter an existing case ID" spellcheck="false"></label><button id="load-case" type="submit" class="button secondary full" disabled>Load saved claim</button></form></section>
+        <div class="scope-note"><span aria-hidden="true">↳</span><p>Wind-related homeowner roof damage only. This workspace supports triage and human review.</p></div>
+      </aside>
+    </div>
+    <footer class="page-footer"><span>Adjudicator · Course project prototype</span><span>Local workspace / Synthetic data only</span></footer>
+  </main>
+  <dialog id="discard-dialog" aria-labelledby="discard-title"><h2 id="discard-title">Leave these unsaved changes?</h2><p>The current edits are only in this page. Continuing will discard them.</p><div class="dialog-actions"><button id="keep-editing" type="button" class="button secondary">Keep editing</button><button id="discard-changes" type="button" class="button primary">Discard and continue</button></div></dialog>
+  <noscript><p class="notice">Enable JavaScript to use claim intake. No claim was submitted.</p></noscript>
+</body>
+</html>

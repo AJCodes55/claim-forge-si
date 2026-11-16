@@ -25,7 +25,7 @@ from adjudicator.contracts.api import (
 from adjudicator.contracts.schemas import ArtifactReference, CaseState, Id, InvestigationResult, ResumeRequest
 from adjudicator.ingestion.errors import Conflict, IntakeError, NotFound
 from adjudicator.ingestion.intake import (
-    confirm_invoice, investigation_inputs, load_case, load_declarations, load_draft, submit_claim,
+    confirm_invoice, investigation_inputs, load_case, load_declarations, load_draft, submit_claim, _artifact,
 )
 from adjudicator.ingestion.pdf import store_upload
 from adjudicator.retrieval.policy import load_policy
@@ -197,7 +197,8 @@ def create_app(settings=None, *, index=None, client_factory=None):
                 invoice = schemas.InvoicePayload.model_validate_json(row[0])
             return CaseDetail(state=case, claim=claim, declarations=load_declarations(conn, case_id),
                 draft=load_draft(conn, case_id, case.draft_version) if case.draft_version else None,
-                confirmed_invoice=invoice)
+                confirmed_invoice=invoice,
+                artifact=_artifact(conn, case.artifact_id, case_id) if case.artifact_id else None)
 
     @app.post('/api/cases/{case_id}/confirm', response_model=CaseState)
     def confirm(case_id: Id, body: ApiConfirmationRequest, conn: DB):
@@ -341,4 +342,6 @@ def create_app(settings=None, *, index=None, client_factory=None):
             run_exists(conn, case_id, run_id)
             return export_trace(conn, case_id=case_id, run_id=run_id)
 
+    from adjudicator.ui.routes import install_ui
+    install_ui(app)
     return app

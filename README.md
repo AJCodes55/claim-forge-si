@@ -201,3 +201,13 @@ course-model configuration. Use a separate offline SQLite database and read
 Investigations/resumes return 202 durable job references; polling, saved state,
 review, recovery, cancellation and sanitized exports reuse the existing services.
 This chunk does not include the browser UI or final comparative evaluation.
+
+
+### Claim intake UI (F-021, local checkpoint)
+
+Open `http://127.0.0.1:8000/` after starting the server. Structured claims, optional
+declarations, private PDF upload/extraction/explicit confirmation and saved-case
+reload use the real API. No investigation starts on save or refresh. The screen
+keeps edits on validation failures and reconciles interrupted save/confirmation
+responses. See [intake UI startup and verification](docs/INTAKE_UI.md). Progress,
+evidence and triage review/resume screens follow in separate chunks.

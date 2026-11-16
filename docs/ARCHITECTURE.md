@@ -195,3 +195,15 @@ stores canonical receipts in additive SQLite v4, independent of the workflow cal
 journal. No model calls run in request handlers, no raw file route is mounted and
 no UI is included yet. Queue/recovery/fence semantics and startup commands are in
 `docs/API.md`; the service/CLI layers remain callable without HTTP.
+
+
+## Phase 4 intake screen (F-021)
+
+`ui/routes.py` serves four literal packaged resources through the existing local
+FastAPI app; `ui/index.html`/`styles.css` provide responsive intake and saved-state
+views; `ui/intake.mjs` builds/validates exact-string payloads and retry identities;
+`ui/app.mjs` coordinates form state, safe DOM rendering, uploads, explicit PDF
+confirmation and saved-case loads. API CaseDetail adds optional scoped artifact
+metadata without raw files/paths or a DB migration. No frontend package dependency,
+external asset, browser persistent claim store or implicit model call. See
+`docs/INTAKE_UI.md` for startup, privacy limits and browser/fault-test evidence.

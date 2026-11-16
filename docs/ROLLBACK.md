@@ -77,3 +77,12 @@ can omit WAL contents. Only isolated test DBs were opened during implementation.
 Reverting code requires that pre-v4 backup or a separate disposable database.
 Do not drop tables or rewrite version stamps. No rollback/deletion is authorized
 or performed by this documentation entry.
+
+
+## F-021 intake UI rollback
+
+Known-good base: dad06b0 (merged API PR #11). F-021 adds packaged UI resources,
+four literal routes and optional CaseDetail artifact metadata; no database schema
+or existing claim/invoice migration changes. Reverting this feature removes the
+screen while preserving API/CLI and saved cases at SQLite v4. This is a recovery
+note only, not authorization for rollback/deletion of files or databases.
