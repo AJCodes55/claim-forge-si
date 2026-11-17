@@ -160,7 +160,7 @@ def is_material(arithmetic: ArithmeticResult) -> bool:
 def rule_m2(packet: EvidencePacket) -> str | None:
     """Guideline M2: the incident local date is outside the declared policy period (both ends inclusive)."""
     decl = next((e.payload for e in packet.evidence if e.kind == "DECLARATIONS"), None)
-    if decl is None:
+    if decl is None or decl.get('policy_period_start') is None or decl.get('policy_period_end') is None:
         return None
     incident = packet.claim_view["incident_local_date"]
     if decl["policy_period_start"] <= incident <= decl["policy_period_end"]:

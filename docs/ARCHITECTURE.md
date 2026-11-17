@@ -259,3 +259,15 @@ rebuilds the expected draft, not merely trusting submitted hashes. No new app AP
 contract/DB migration, model client, source adapter call or executor is introduced.
 Authored partial dates are preserved as blocked planning inputs, pending proper
 contract support. Actual shared sealed packet reuse remains the next harness task.
+
+## F-026 shared preparation boundary
+
+workflows/preparation.py owns immutable process-local prepared packet receipts,
+full confirmed-input/policy binding, authenticated integrity and allocated prep time.
+workflows/investigation.py optionally consumes a validated receipt internally; each
+mode retains its own mutable SQLite state, durable budgets and recovery protocol.
+eval/comparison/runner.py is a source-checkout development-only fake client harness,
+not a production/live evaluator. Protocol v2 preserves nullable policy dates and
+pins runner code plus scoring guide. HTTP exposes no receipt parameter. SQLite
+schema remains v4; partial policy dates extend accepted contract inputs, while
+missing period facts remain unresolved through rule and registry enforcement.

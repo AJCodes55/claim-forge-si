@@ -226,3 +226,20 @@ model/data/code artifacts: changing human grading rules must invalidate the draf
 A locally consistent set of recomputed artifact hashes is insufficient; expected
 source projections are rebuilt. Four parallel prepare/verify pairs prove isolated
 folders and deterministic content, not evaluation quality or execution readiness.
+
+**D-072 · 2026-11-16 · Share exact preparation, isolate execution, and keep development dry runs visibly distinct from evaluation.**
+F-026 binds a process-local authenticated receipt to confirmed input/version,
+policy/index contents, packet seal and measured preparation time. Each mode gets
+a fresh decoded packet and independent DB snapshot; charge the original two prep
+operations and allocated time per mode while reporting actual one-time preparation.
+Reject stale/tampered receipts before state/client dispatch. No HTTP/model receipt
+input or automatic crash replay. Nullable declared dates preserve independent money
+facts; missing bounds remain unresolved and cannot satisfy period validation or M2.
+Existing full-date payloads remain valid (additive schema 2.3.0 acceptance); older
+code cannot load newly authored partial records, so rollback needs isolated storage
+or a consistent pre-change backup. No existing DB migration or data rewrite.
+Development runner hardcodes FakeModelClient/replayed weather, verifies pinned
+artifacts, rejects holdout selectors/live flags, and retains PDF blockers and failures.
+Rejected: answer-invoice auto-confirmation, invented dates, independent preparation
+presented as identical packets, fake outputs presented as quality measurements,
+and enabling held-out/live execution before review, quota and protocol freeze.

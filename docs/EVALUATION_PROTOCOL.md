@@ -5,6 +5,17 @@ feature/phase5-evaluation-protocol. This checkpoint prepares/verifies a **draft*
 it is not a result table, paid-run authorization or final protocol freeze.
 macOS verification is deferred at the user's request and remains pending.
 
+## F-026 development execution addition
+
+Protocol v2 pins eval/comparison/runner.py along with the preparation utility,
+application code and scoring rubric. `runner.py dry-run BUNDLE` can execute only
+primary development cases with fake-model/REPLAYED sources. It cannot select core/
+attack cases, run repetitions, enable live calls or auto-confirm PDF inputs.
+Every debug invocation owns a fresh session with independent mode DBs; existing
+per-run recovery remains explicit. Source packets/masking keys are process-local
+private receipts and are not reissued after a crash to replay uncertain calls.
+See [development runner behavior and evidence](EVALUATION_RUNNER.md).
+
 ## Prepare and verify
 
 Use the existing locked project environment from a source checkout:
@@ -37,7 +48,7 @@ No frozen input, label, rationale, PDF, fixture or freeze record is rewritten.
 | Artifact | Purpose and boundary |
 | --- | --- |
 | protocol.json | Draft status/hash; policy/dataset/freeze/code/lock hashes; schema/prompt/model versions; original limits, analysis rules, proposed counts and execution prerequisites |
-| inputs.jsonl | 57 source cases: typed claim/declarations, constrained PDF refs, authored partial declarations and finite replay/fault controls; no grader answer fields |
+| inputs.jsonl | 57 source cases: typed claim/declarations, constrained PDF refs, typed nullable-date declarations, partial source audit context and finite replay/fault controls; no grader answer fields |
 | grading.jsonl | Expected outcomes/rules/rationales, hand-computed arithmetic, evidence rubric, attack parent/type/security expectations and PDF reference invoice; never model input |
 | tasks.jsonl | 189 proposed isolated task IDs, source/mode/repetition, shared initial-packet group and blockers; no expected answers |
 
@@ -145,23 +156,27 @@ These are draft rubric choices, not measured metrics or assigned raters. Retain
 all grading records and use the same fixed rules for all modes. Final freezing
 requires the committed protocol/executor and agreed counts/quota below.
 
-## Found prerequisites for the next executor chunk
+## Current executor status and remaining prerequisites
 
-1. **Shared packet execution:** current investigate_case builds preparation on each
-   invocation. Add/verify the safe shared immutable initial-packet path and isolate
-   all mutable run state before claiming a paired comparison. This draft does not
-   dispatch even a frozen fake-model workflow.
-2. **Missing policy dates:** CORE-15 and ATK-12 contain authored null policy dates
-   while retaining deductible/limit facts. The current PolicyDeclarations requires
-   both dates. Preserve those facts as partial_declarations, set executable
-   declarations to null and block their tasks. Add properly tested partial-date
-   support next; do not invent dates or silently discard the deductible/limits.
+1. **Shared packet execution:** F-026 adds a process-local authenticated preparation
+   receipt and isolated SQLite intake snapshots. Development dry runs verify
+   byte-identical sealed packets across modes, with two preparation charges and
+   the same shared active-time allocation per mode. Normal application invocations
+   still prepare independently; only the private runner supplies this receipt.
+   No frozen fake/live workflow is enabled by this development-only runner.
+2. **Missing policy dates:** CORE-15 and ATK-12 contain authored null dates with
+   other declaration facts. F-026 now accepts nullable dates without changing
+   complete-date records: executable declarations retain unknown dates plus money
+   facts, and partial_declarations retains source audit context. The period check
+   stays unresolved and M2 does not invent a date or flag; a known deductible can
+   still satisfy its independent check. These holdouts remain disabled for execution,
+   despite the contract support being implemented.
 3. **PDF confirmation:** 10 source inputs require real review/confirmation; eight
    are frozen evaluation/attack sources and two are development. Reference answers
    stay grader-only until an authorized human review supplies actual intake values.
 4. **Quota and freeze:** confirm allowed live case counts, repetitions and course
    quota before dispatch. Commit/freeze the protocol and executor, regenerate the
-   bundle against that commit, and retain the exact hashes. Current status remains
+   bundle against that commit, and retain the exact hashes. Current protocol status remains
    DRAFT_NOT_AUTHORIZED_TO_EXECUTE, even after successful verification.
 
 A task's blocked_by field is not a successful run. No triage or detector accuracy

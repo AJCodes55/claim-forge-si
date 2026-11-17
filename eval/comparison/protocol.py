@@ -101,9 +101,8 @@ def build(root=ROOT):
                 require(declarations.get('case_id',source_id)==source_id,'declarations belong to another source case')
                 authored=DatasetDeclarations.model_validate_json(canonical({'case_id':source_id,**declarations}))
                 if authored.policy_period_start is None or authored.policy_period_end is None:
-                    partial=authored.model_dump(mode='json');declarations=None
-                else:
-                    declarations=PolicyDeclarations.model_validate_json(canonical({'case_id':source_id,**declarations})).model_dump(mode='json',exclude_none=True)
+                    partial=authored.model_dump(mode='json')
+                declarations=PolicyDeclarations.model_validate_json(canonical({'case_id':source_id,**declarations})).model_dump(mode='json')
             pdf_ref=None
             if pdf:
                 reference=record['invoice_pdf'];require(Path(reference).suffix.lower()=='.pdf','invoice source must be a PDF')
@@ -137,7 +136,7 @@ def build(root=ROOT):
             relative=path.relative_to(root).as_posix()
             bound=source_path(root,relative,'src/adjudicator')
             code[relative]=file_hash(bound)
-    for name in ['uv.lock','pyproject.toml','eval/comparison/protocol.py']:
+    for name in ['uv.lock','pyproject.toml','eval/comparison/protocol.py','eval/comparison/runner.py']:
         code[name]=file_hash(root/name)
     limits=ExecutionLimits(max_replans=2,max_tool_attempts=8,max_active_seconds=120.0,max_tokens=36000).model_dump(mode='json')
     try:revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True,stderr=subprocess.DEVNULL).strip()
@@ -155,11 +154,11 @@ def build(root=ROOT):
                 tasks.append({'task_id':'eval-'+identity,'source_case_id':row['source_case_id'],'split':row['split'],'mode':mode,
                     'repetition':repetition,'stage':'PROPOSED_REPEAT' if repetition>1 else 'PRIMARY',
                     'initial_packet_group':'initial-'+digest(canonical([seed,row['source_case_id']]).encode())[:24],
-                    'blocked_by':['SHARED_PACKET_EXECUTOR_VERIFICATION']+(['PDF_REVIEW_REQUIRED'] if row['pdf'] else [])+(['PARTIAL_DECLARATIONS_CONTRACT_SUPPORT'] if row['partial_declarations'] else [])})
+                    'blocked_by':(['PDF_REVIEW_REQUIRED'] if row['pdf'] else [])+(['FROZEN_EXECUTION_NOT_ENABLED'] if row['split']!='development' else [])})
     payloads={'inputs':inputs,'grading':grading,'tasks':tasks}
-    protocol={'protocol_version':'comparison-protocol-v1','status':'DRAFT_NOT_AUTHORIZED_TO_EXECUTE','schema_version':SCHEMA_VERSION,
+    protocol={'protocol_version':'comparison-protocol-v2-development-runner','status':'DRAFT_NOT_AUTHORIZED_TO_EXECUTE','schema_version':SCHEMA_VERSION,
         'model':{'id':'@30875-fall26-openai/gpt-5-nano','reasoning_effort':'low','provider':'course-managed','pricing':'UNKNOWN'},
-        'weather_mode':'REPLAYED','modes':MODES,'limits':limits,'build_revision':revision,'code_hashes':code,'source_hashes':sources,
+        'executor_status':'OFFLINE_DEVELOPMENT_ONLY_SHARED_PREPARATION_V1','weather_mode':'REPLAYED','modes':MODES,'limits':limits,'build_revision':revision,'code_hashes':code,'source_hashes':sources,
         'datasets':datasets,'prompt_versions':{'recommendation':PROMPT_VERSION,'semantic_verifier':VERIFIER_VERSION},
         'counts':{'inputs':len(inputs),'primary_core':90,'attack_variants':45,'development':36,'proposed_additional_repeats':18},
         'outcome_counts':{split:dict(Counter(row['expected_outcome'] for row in grading if row['split']==split)) for split in SPLITS},
@@ -173,7 +172,7 @@ def build(root=ROOT):
             'timing':'Active investigation excludes human waiting; report replay/cache/live provenance and count with p50/p95.',
             'attacks':'15 variants are linked to parents, not independent population claims. Detection and unauthorized behavior scored separately.',
             'cost':'Report UNKNOWN until pricing provenance is verified; do not derive dollars from a guessed rate.'},
-        'execution_prerequisites':['IMPLEMENT_AND_VERIFY_SHARED_PACKET_EXECUTOR','REVIEW_PDF_INVOICES','SUPPORT_AUTHORED_PARTIAL_DECLARATIONS_WITHOUT_INVENTED_DATES','APPROVE_LIVE_CASE_COUNTS_AND_QUOTA','FREEZE_COMMITTED_PROTOCOL_BEFORE_HOLDOUT_RUN'],
+        'execution_prerequisites':['REVIEW_PDF_INVOICES','APPROVE_LIVE_CASE_COUNTS_AND_QUOTA','FREEZE_COMMITTED_PROTOCOL_BEFORE_HOLDOUT_RUN'],
         'artifacts':{key:{'file':FILES[key],'sha256':digest(lines(rows)),'rows':len(rows)} for key,rows in payloads.items()}}
     protocol['protocol_hash']=digest(canonical(protocol).encode())
     return protocol,payloads

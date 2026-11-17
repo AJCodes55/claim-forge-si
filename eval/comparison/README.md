@@ -9,3 +9,10 @@ call or frozen workflow run occurs. Do not use this command as model-quality dat
 Read [the protocol and outstanding executor prerequisites](../../docs/EVALUATION_PROTOCOL.md).
 Keep grading.jsonl, expected labels/rationales and PDF reference invoices outside
 runner/model projections. Drafts are source/build-bound; regenerate after changes.
+
+
+F-026 adds `uv run python eval/comparison/runner.py dry-run BUNDLE` for development
+only with fake-model/replayed weather. Three modes share one sealed packet and
+have separate DBs. Holdouts, live mode and automatic PDF confirmation are disabled.
+Read [runner boundaries and nullable-date support](../../docs/EVALUATION_RUNNER.md).
+Regenerate protocol v2 bundles after code/rubric changes; old drafts reject.
