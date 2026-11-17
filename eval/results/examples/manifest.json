@@ -1,0 +1,114 @@
+{
+  "contract_version": "evaluation-results-v1",
+  "run_set_id": "SYNTHETIC-EXAMPLE-ONLY",
+  "protocol_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "build_revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "dataset_version": "SYNTHETIC-ONLY",
+  "policy_id": "SYNTHETIC-POLICY",
+  "policy_version": "fixture-v1",
+  "policy_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "execution_profile": "SYNTHETIC_FIXTURE",
+  "configured_model_id": "fixture-no-model",
+  "weather_mode": "REPLAYED",
+  "tasks": [
+    {
+      "task_id": "SYN-TASK-001",
+      "source_case_id": "SYN-CASE-001",
+      "split": "development",
+      "mode": "ONE_PASS_BASELINE",
+      "input_mode": "STRUCTURED_ENTRY",
+      "repetition": 1,
+      "parent_case_id": null,
+      "initial_packet_group": "SYN-GROUP-001",
+      "source_input_hash": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "task_id": "SYN-TASK-002",
+      "source_case_id": "SYN-CASE-001",
+      "split": "development",
+      "mode": "FIXED_SEQUENCE_CONTROL",
+      "input_mode": "STRUCTURED_ENTRY",
+      "repetition": 1,
+      "parent_case_id": null,
+      "initial_packet_group": "SYN-GROUP-001",
+      "source_input_hash": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "task_id": "SYN-TASK-003",
+      "source_case_id": "SYN-CASE-001",
+      "split": "development",
+      "mode": "DYNAMIC_ADAPTIVE_WORKFLOW",
+      "input_mode": "STRUCTURED_ENTRY",
+      "repetition": 1,
+      "parent_case_id": null,
+      "initial_packet_group": "SYN-GROUP-001",
+      "source_input_hash": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "task_id": "SYN-TASK-004",
+      "source_case_id": "SYN-CASE-002",
+      "split": "development",
+      "mode": "ONE_PASS_BASELINE",
+      "input_mode": "STRUCTURED_ENTRY",
+      "repetition": 1,
+      "parent_case_id": null,
+      "initial_packet_group": "SYN-GROUP-002",
+      "source_input_hash": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "task_id": "SYN-TASK-005",
+      "source_case_id": "SYN-CASE-002",
+      "split": "development",
+      "mode": "FIXED_SEQUENCE_CONTROL",
+      "input_mode": "STRUCTURED_ENTRY",
+      "repetition": 1,
+      "parent_case_id": null,
+      "initial_packet_group": "SYN-GROUP-002",
+      "source_input_hash": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "task_id": "SYN-TASK-006",
+      "source_case_id": "SYN-CASE-002",
+      "split": "development",
+      "mode": "DYNAMIC_ADAPTIVE_WORKFLOW",
+      "input_mode": "STRUCTURED_ENTRY",
+      "repetition": 1,
+      "parent_case_id": null,
+      "initial_packet_group": "SYN-GROUP-002",
+      "source_input_hash": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "task_id": "SYN-TASK-007",
+      "source_case_id": "SYN-CASE-003",
+      "split": "development",
+      "mode": "ONE_PASS_BASELINE",
+      "input_mode": "STRUCTURED_ENTRY",
+      "repetition": 1,
+      "parent_case_id": null,
+      "initial_packet_group": "SYN-GROUP-003",
+      "source_input_hash": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    {
+      "task_id": "SYN-TASK-008",
+      "source_case_id": "SYN-CASE-003",
+      "split": "development",
+      "mode": "FIXED_SEQUENCE_CONTROL",
+      "input_mode": "STRUCTURED_ENTRY",
+      "repetition": 1,
+      "parent_case_id": null,
+      "initial_packet_group": "SYN-GROUP-003",
+      "source_input_hash": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    {
+      "task_id": "SYN-TASK-009",
+      "source_case_id": "SYN-CASE-003",
+      "split": "development",
+      "mode": "DYNAMIC_ADAPTIVE_WORKFLOW",
+      "input_mode": "STRUCTURED_ENTRY",
+      "repetition": 1,
+      "parent_case_id": null,
+      "initial_packet_group": "SYN-GROUP-003",
+      "source_input_hash": "3333333333333333333333333333333333333333333333333333333333333333"
+    }
+  ]
+}

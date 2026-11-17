@@ -290,3 +290,18 @@ A concurrent writer test proves backup retains the validated read snapshot rathe
 than mixing later invoice changes into the copied receipt. Original source changes
 after the snapshot do not rewrite the independently validated snapshot or authorize
 new work on that mutated source. No human review or quality claim is inferred.
+
+**D-075 · 2026-11-17 · Stabilize a separate saved-results v1 contract before parallel analysis/executor work.**
+F-029 adds typed planned tasks, terminal records, provenance, nullable counters,
+usage certainty, timing scopes and bounded hashed artifact references. Planned
+tasks define denominators; exact duplicate deliveries dedupe, conflicting finals
+reject and missing tasks stay explicit. Revalidate constructed/copied models and
+paired packet/review lineage. Non-fixture saved exports must match actual typed
+code-decided results/counters. Quality-shape validation requires complete non-dev
+course-live inputs plus an externally pinned plan/hash; it is not proof of real
+execution or authority. Public samples are invented fixtures and reject quality use.
+Rejected: analysis consuming arbitrary runner logs, self-declared live provenance
+as approval, unknown-as-zero, model proposals/human overrides as predictions, and
+competing workstreams independently inventing schemas. Existing app schema/DB and
+runner execution remain unchanged. Actual source/review freeze, live exporter and
+human grading are subsequent work; report/PPT remain with Monisha.

@@ -528,6 +528,11 @@ Record dataset version, label rationales, development/evaluation split, policy v
 
 Run the one-pass baseline and full workflow on the same initial sanitized packet, model and grading rules. The full system may access additional evidence adaptively; disclose that difference and its cost. Build the committed FIXED_SEQUENCE_CONTROL using the same tools and budget ceilings but no adaptive choices; compare all three modes. Replay identical source responses during the primary controlled comparison, and report live-source validation separately. Gains over the fixed sequence support a conditional assessment of the adaptive strategy, not a universal proof of replanning value. Do not attribute gains solely to replanning from the baseline comparison alone.
 
+F-029 supplies the shared saved-results v1 contract, strict validator, generated
+schemas and synthetic examples before parallel exporter/analysis implementation.
+See docs/EVALUATION_RESULTS_CONTRACT.md and docs/ASHUTOSH_EVALUATION_HANDOFF.md.
+No live exports, metrics or judgments are created by this preparation checkpoint.
+
 ### 5C Evaluate triage and grounding
 
 Report sample count, outcome accuracy, per-class precision/recall and confusion matrix. Independently grade cited excerpt existence and semantic support, arithmetic correctness and treatment of missing evidence. Inspect all flagged reasons or a predeclared reviewed subset. Keep invalid outputs, failed calls and abstentions visible in denominators and failure summaries.

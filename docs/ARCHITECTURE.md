@@ -290,3 +290,14 @@ storage; bounded verified PDF bytes and original artifact/draft/invoice lineage
 travel with it. Recheck the copy before shared preparation. Per-source report
 metadata preserves receipt/request/source hashes; status exports supply no authority.
 No app API, dependency/schema migration, live or frozen workflow is added.
+
+## F-029 offline saved-results interface
+
+adjudicator/evaluation/results.py defines the independent evaluation-results-v1
+manifest/task/final-record interface and standalone validator. It has no model or
+workflow dispatch. Generated schemas and clearly synthetic fixtures live in
+eval/results/. The future executor exports this contract; eval/analysis/ will consume
+it and separate grader truth/human judgments. Model/file/cross-task checks retain
+missing/failure/unknown states and reject unsafe artifacts. App SCHEMA_VERSION and
+SQLite are unchanged; new source modules are automatically pinned by protocol code
+hashing. See EVALUATION_RESULTS_CONTRACT.md and ASHUTOSH_EVALUATION_HANDOFF.md.
