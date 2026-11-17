@@ -277,3 +277,17 @@ and unchanged intake; tasks/report retain blocked PDF and failure statuses. HTTP
 continues independent preparation and cannot accept receipts. Blank declaration
 dates travel UI -> typed null -> saved declarations -> unresolved period / no M2;
 known deductible remains usable. No live/frozen execution is exposed by this runner.
+
+## F-027 PDF review checkpoint path
+
+Verified protocol -> label-free PDF input rows -> bounded real upload/extraction ->
+private unconfirmed review workspace -> human PDF inspection and edited review.json
+-> typed/hash/version checks -> product confirm_invoice plus evaluation audit insert
+in one transaction -> restart-verifiable private status report. No model or workflow
+entrypoint is called. Reference invoice answers never populate the template. Source,
+draft, action, invoice or protocol drift rejects/invalidates status. The existing
+runner continues to block PDF mode tasks until separate checkpoint integration.
+
+F-027 stress refinement: pending claim/artifact/version cross-check -> transactional
+status snapshot -> bounded atomic status export; duplicate concurrent confirmations
+serialize through the existing SQLite write transaction, never duplicate invoices.

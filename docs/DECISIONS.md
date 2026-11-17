@@ -243,3 +243,27 @@ artifacts, rejects holdout selectors/live flags, and retains PDF blockers and fa
 Rejected: answer-invoice auto-confirmation, invented dates, independent preparation
 presented as identical packets, fake outputs presented as quality measurements,
 and enabling held-out/live execution before review, quota and protocol freeze.
+
+**D-073 · 2026-11-16 · Separate actual PDF review from grader answers and execution.**
+F-027 prepares isolated application intake/extraction from verified PDF bytes and
+label-free inputs. Templates remain unconfirmed until a human supplies identity,
+source attestation, typed invoice and required discrepancy notes. Product invoice
+confirmation and evaluation receipt commit atomically; duplicate identical actions
+are idempotent, conflicts/stale versions reject. Status checks source/draft/input,
+audit/product action and authoritative invoice bindings, preserving pending/failure
+counts. No shared application migration or model/workflow dispatch. Rejected:
+auto-confirming extraction, copying reference invoices, inventing human attestations,
+using review DBs as workflow state, or silently rebinding old reviews to new builds.
+This is local audit integrity, not authenticated human identity against a host owner.
+Development-only tests use synthetic submissions; actual reviews and future runner
+consumption, quota and frozen/live gates remain separate.
+
+
+F-027 final stress refinement (2026-11-17): check the claim's artifact ID and saved
+artifact metadata explicitly, plus pending state identity/version. Read status
+under one SQLite transaction; write status via a same-directory temporary file and
+atomic replace after rejecting linked targets. Never follow a report link or
+truncate the previous report on failed replacement. Concurrent identical reviews
+must yield one invoice/receipt/action; competing actions yield one winner. A fresh
+process must verify the same saved confirmation without replay. No identity/auth
+or host-owner tamper-proof guarantee is added.

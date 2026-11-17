@@ -136,7 +136,7 @@ def build(root=ROOT):
             relative=path.relative_to(root).as_posix()
             bound=source_path(root,relative,'src/adjudicator')
             code[relative]=file_hash(bound)
-    for name in ['uv.lock','pyproject.toml','eval/comparison/protocol.py','eval/comparison/runner.py']:
+    for name in ['uv.lock','pyproject.toml','eval/comparison/protocol.py','eval/comparison/runner.py','eval/comparison/pdf_review.py']:
         code[name]=file_hash(root/name)
     limits=ExecutionLimits(max_replans=2,max_tool_attempts=8,max_active_seconds=120.0,max_tokens=36000).model_dump(mode='json')
     try:revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True,stderr=subprocess.DEVNULL).strip()

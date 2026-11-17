@@ -271,3 +271,12 @@ not a production/live evaluator. Protocol v2 preserves nullable policy dates and
 pins runner code plus scoring guide. HTTP exposes no receipt parameter. SQLite
 schema remains v4; partial policy dates extend accepted contract inputs, while
 missing period facts remain unresolved through rule and registry enforcement.
+
+## F-027 PDF review boundary
+
+eval/comparison/pdf_review.py owns source-checkout review orchestration and typed
+ReviewSubmission envelopes. It reuses bounded product upload/intake/confirmation,
+with one private SQLite DB per PDF and an evaluation-only audit table in those new
+DBs. Product schema v4, contracts and HTTP remain unchanged. Protocol code hashes
+now include the review helper. No model, workflow, grader-invoice or live executor
+capability is added. Actual human review is pending; runner consumption is separate.

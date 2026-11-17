@@ -129,3 +129,13 @@ Prepared receipts are ephemeral/process-bound; never rebuild and replay uncertai
 runs on restart. Existing saved execution retains durable accounting/recovery.
 Only isolated development/QA databases were opened. This note authorizes no reset,
 rollback, deletion, dataset modification or publication of private artifacts.
+
+## F-027 PDF review tooling rollback
+
+Known-good base: 0f11847 (merged PR #17). Source-checkout helper/protocol metadata,
+tests and docs only; no product/dependency/contract/SQLite migration. Only newly
+created private evaluation review DBs get the evaluation_pdf_reviews audit table.
+Preserve those DBs/receipts for lineage; do not rewrite/drop them to mimic old code.
+Changing helper/protocol/build invalidates automatic use of earlier pinned drafts;
+no automatic re-confirm/rebind/replay is authorized. This note permits no rollback,
+deletion, frozen-source change, human attestation or model/workflow execution.
