@@ -110,3 +110,11 @@ Known-good base: a2f1540 (merged review UI PR #14). Only source-checkout QA scri
 tests and release documentation change. No app behavior, dependency or SQLite
 migration; reverting these files preserves saved case data. No reset/delete or
 rollback command is authorized by this record.
+
+
+## F-025 protocol preparation rollback
+
+Known-good base: cd6b57e (merged integration PR #15). Only source-checkout protocol
+utility, tests and documentation change. No product/dependency/DB/frozen input
+changes; drafts are private ignored artifacts. Reverting does not require rewriting
+case data. This note authorizes no rollback, deletion or dataset freeze change.

@@ -512,6 +512,12 @@ Outcome: evidence showing where the workflow helps, where it fails and what rema
 
 ### 5A Freeze the experimental protocol
 
+F-025 prepares/verifies the deterministic private draft and separate input/grading/
+task artifacts; see docs/EVALUATION_PROTOCOL.md. This is preregistration setup,
+not final freeze or execution. Shared-packet reuse, partial-date support, PDF
+confirmations and live quota approval remain explicit prerequisites. No frozen
+workflow/model calls run during preparation. macOS verification is deferred.
+
 Record dataset version, label rationales, development/evaluation split, policy version, source modes, model settings, prompt versions, build revision and budgets before the final run. Resolve labeling disagreements without looking at predictions. Keep attack variants linked to their parent case. Do not treat multiple variants as independent real-world claims.
 
 ### 5B Compare systems without hiding advantages
