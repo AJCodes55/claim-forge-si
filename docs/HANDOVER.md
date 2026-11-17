@@ -1,19 +1,38 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-17. F-027 merged in PR #18 (9db7a2c).
+Last updated: 2026-11-17. F-028 merged in PR #19 (36969d4).
 
-**Active branch:** feature/phase5-reviewed-pdf-runner (F-028 publication approved after stress checks; PR pending).
-Base/rollback: 9db7a2c. Work: docs/work/F-028-reviewed-pdf-runner.md.
+**Active branch:** feature/phase5-results-contract (F-029 commit/push approved; PR pending).
+Base/rollback: 36969d4. Work: docs/work/F-029-results-contract.md.
 
 ## Current working agreement
 
-PR #18 merge verified by fresh fetch (9db7a2c); main fast-forwarded before creating
-feature/phase5-reviewed-pdf-runner. F-028 integrates verified confirmed PDF intake
-snapshots into the development-only fake comparison runner. Original review DBs
-stay untouched; pending confirmations stay blocked and invalid checkpoints fail.
-No fabricated human reviews, grader-answer inputs, live/frozen workflow dispatch,
-dependency change or automatic rebind. User authorized commit/push after final
-stress checks pass. macOS remains deferred.
+PR #19 merge verified (36969d4); fresh fetch found no unmerged branches. Main was
+fast-forwarded before feature/phase5-results-contract. F-029 builds the shared
+versioned offline evaluation results contract, strict validator, synthetic examples,
+export mapping and Ashutosh handoff. No live/model/frozen workflow execution,
+runner enablement, fabricated human judgments or dependencies. User approved
+committing/pushing this interface checkpoint before controlled executor work.
+Actual PDF confirmations, quota and final protocol/input freeze remain pending.
+
+## F-029 verified local results-interface checkpoint
+
+Shared evaluation-results-v1 models/validator now live in adjudicator.evaluation.
+Generated JSON schemas and nine public synthetic records/artifacts are in eval/results.
+43 focused tests pass; packaged wheel verified after using UV_LINK_MODE=copy for
+OneDrive's hardlink limitation. No dependencies or app schema/DB changes. Examples
+are fixtures, not real quality evidence. The interface keeps planned denominators,
+unknown usage, terminal failures and packet/review provenance explicit; quality
+shape checks require a complete externally pinned course-live, non-development plan.
+
+Read EVALUATION_RESULTS_CONTRACT.md for exporter mapping and
+ASHUTOSH_EVALUATION_HANDOFF.md for the bounded offline analysis/grading package.
+Proposed next analysis ID F-030; executor workstream must coordinate IDs/shared
+interfaces. Neither metrics nor live export is implemented by this chunk. Actual
+human confirmations, course quota, final execution-input freeze and real runs remain
+pending. Publication is approved; this handoff must be reviewed/merged before another
+teammate can consume it from main. Full offline regression: 1220 passed, two existing Windows skips, one existing
+Starlette/httpx warning (244.80 s).
 
 ## F-028 verified local integration checkpoint
 

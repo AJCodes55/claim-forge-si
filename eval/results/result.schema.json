@@ -1,0 +1,441 @@
+{
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "maxLength": 240,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_./-]+$",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "Counters": {
+      "additionalProperties": false,
+      "properties": {
+        "model_calls": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model Calls"
+        },
+        "replans": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Replans"
+        },
+        "tokens": {
+          "$ref": "#/$defs/TokenUsage"
+        },
+        "tool_attempts": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tool Attempts"
+        }
+      },
+      "required": [
+        "model_calls",
+        "tool_attempts",
+        "replans",
+        "tokens"
+      ],
+      "title": "Counters",
+      "type": "object"
+    },
+    "PlannedTask": {
+      "additionalProperties": false,
+      "properties": {
+        "initial_packet_group": {
+          "pattern": "^[A-Za-z0-9_\\-]{3,64}$",
+          "title": "Initial Packet Group",
+          "type": "string"
+        },
+        "input_mode": {
+          "enum": [
+            "STRUCTURED_ENTRY",
+            "PDF_UPLOAD"
+          ],
+          "title": "Input Mode",
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/$defs/WorkflowMode"
+        },
+        "parent_case_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_\\-]{3,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Case Id"
+        },
+        "repetition": {
+          "minimum": 1,
+          "title": "Repetition",
+          "type": "integer"
+        },
+        "source_case_id": {
+          "pattern": "^[A-Za-z0-9_\\-]{3,64}$",
+          "title": "Source Case Id",
+          "type": "string"
+        },
+        "source_input_hash": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Source Input Hash",
+          "type": "string"
+        },
+        "split": {
+          "enum": [
+            "development",
+            "core",
+            "attack"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "task_id": {
+          "pattern": "^[A-Za-z0-9_\\-]{3,64}$",
+          "title": "Task Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "source_case_id",
+        "split",
+        "mode",
+        "input_mode",
+        "repetition",
+        "parent_case_id",
+        "initial_packet_group",
+        "source_input_hash"
+      ],
+      "title": "PlannedTask",
+      "type": "object"
+    },
+    "Timing": {
+      "additionalProperties": false,
+      "properties": {
+        "active_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Active Ms"
+        },
+        "human_wait_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Human Wait Ms"
+        },
+        "setup_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Setup Ms"
+        },
+        "wall_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Wall Ms"
+        }
+      },
+      "required": [
+        "active_ms",
+        "setup_ms",
+        "human_wait_ms",
+        "wall_ms"
+      ],
+      "title": "Timing",
+      "type": "object"
+    },
+    "TokenUsage": {
+      "additionalProperties": false,
+      "properties": {
+        "reported_tokens_lower_bound": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reported Tokens Lower Bound"
+        },
+        "state": {
+          "enum": [
+            "KNOWN",
+            "PARTIAL",
+            "UNKNOWN"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "total_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Total Tokens"
+        }
+      },
+      "required": [
+        "state",
+        "total_tokens",
+        "reported_tokens_lower_bound"
+      ],
+      "title": "TokenUsage",
+      "type": "object"
+    },
+    "TriageOutcome": {
+      "enum": [
+        "READY_FOR_REVIEW",
+        "NEEDS_INFORMATION",
+        "FLAGGED_FOR_INVESTIGATION"
+      ],
+      "title": "TriageOutcome",
+      "type": "string"
+    },
+    "WorkflowMode": {
+      "enum": [
+        "ONE_PASS_BASELINE",
+        "FIXED_SEQUENCE_CONTROL",
+        "DYNAMIC_ADAPTIVE_WORKFLOW"
+      ],
+      "title": "WorkflowMode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "build_revision": {
+      "pattern": "^[a-f0-9]{40}$",
+      "title": "Build Revision",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "evaluation-results-v1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "counters": {
+      "$ref": "#/$defs/Counters"
+    },
+    "diagnostic_codes": {
+      "items": {
+        "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+        "type": "string"
+      },
+      "maxItems": 30,
+      "title": "Diagnostic Codes",
+      "type": "array"
+    },
+    "evidence_artifact": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "packet_hash": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Packet Hash"
+    },
+    "prediction": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TriageOutcome"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "protocol_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Protocol Hash",
+      "type": "string"
+    },
+    "reason_code": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Reason Code"
+    },
+    "result_artifact": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "review_receipt_hash": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Review Receipt Hash"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9_\\-]{3,64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Run Id"
+    },
+    "run_set_id": {
+      "pattern": "^[A-Za-z0-9_\\-]{3,64}$",
+      "title": "Run Set Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "SAVED_RESULT",
+        "FAILED",
+        "BLOCKED",
+        "CANCELLED",
+        "INVALID_OUTPUT",
+        "INTERRUPTED_UNKNOWN",
+        "NO_RESULT"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "task": {
+      "$ref": "#/$defs/PlannedTask"
+    },
+    "timing": {
+      "$ref": "#/$defs/Timing"
+    },
+    "trace_artifact": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "contract_version",
+    "run_set_id",
+    "protocol_hash",
+    "build_revision",
+    "task",
+    "status",
+    "run_id",
+    "packet_hash",
+    "prediction",
+    "reason_code",
+    "diagnostic_codes",
+    "counters",
+    "timing",
+    "result_artifact",
+    "evidence_artifact",
+    "trace_artifact",
+    "review_receipt_hash"
+  ],
+  "title": "ResultRecord",
+  "type": "object"
+}

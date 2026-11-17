@@ -301,3 +301,12 @@ SQLite backup -> verify copied input/audit/invoice -> shared packet preparation 
 three independent fake mode DBs -> private result and provenance report. Original
 review DB remains untouched. No exported status JSON, reference invoice, old-build
 rebind or model-authored input authorizes execution; held-out/live gates stay closed.
+
+## F-029 results contract handoff
+
+Future executor's approved frozen plan -> manifest before dispatch -> code-owned
+terminal result records plus private typed results/masked evidence/sanitized traces
+-> results validator (identity, provenance, task/packet/review agreement, hashes,
+usage certainty and planned/missing accounting) -> future offline analysis/grading.
+F-029 only implements the interface/validator/synthetic examples and handoff docs;
+it does not create live exports, metrics, human ratings or execution approval.

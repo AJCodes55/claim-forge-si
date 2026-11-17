@@ -149,3 +149,12 @@ Preserve their lineage; never overwrite/delete/rebind prior review records or
 replay uncertain mode calls. Code/build changes invalidate old protocol-bound
 workspaces. No rollback, deletion, frozen-data edit or live execution is authorized
 by this entry.
+
+## F-029 results contract rollback
+
+Known-good base: 36969d4 (merged PR #19). Additive offline evaluation modules,
+synthetic examples/generated schemas, focused tests and documentation; no app
+behavior, dependency or DB migration. Do not reinterpret future v1 exports under
+an incompatible contract; version coordinated interface changes explicitly. Example
+bytes have narrow .gitattributes protection because their hashes are exact. Existing
+frozen sources remain unchanged. No rollback/deletion/execution is authorized here.

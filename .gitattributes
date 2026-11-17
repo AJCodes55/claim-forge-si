@@ -10,3 +10,6 @@
 
 # Separate synthetic injection labels/results retain exact bytes.
 /eval/injection/*.json -text
+
+# Synthetic saved-results artifacts contain byte-exact SHA-256 references.
+/eval/results/examples/** -text

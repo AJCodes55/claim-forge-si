@@ -1,0 +1,182 @@
+{
+  "$defs": {
+    "PlannedTask": {
+      "additionalProperties": false,
+      "properties": {
+        "initial_packet_group": {
+          "pattern": "^[A-Za-z0-9_\\-]{3,64}$",
+          "title": "Initial Packet Group",
+          "type": "string"
+        },
+        "input_mode": {
+          "enum": [
+            "STRUCTURED_ENTRY",
+            "PDF_UPLOAD"
+          ],
+          "title": "Input Mode",
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/$defs/WorkflowMode"
+        },
+        "parent_case_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_\\-]{3,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parent Case Id"
+        },
+        "repetition": {
+          "minimum": 1,
+          "title": "Repetition",
+          "type": "integer"
+        },
+        "source_case_id": {
+          "pattern": "^[A-Za-z0-9_\\-]{3,64}$",
+          "title": "Source Case Id",
+          "type": "string"
+        },
+        "source_input_hash": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Source Input Hash",
+          "type": "string"
+        },
+        "split": {
+          "enum": [
+            "development",
+            "core",
+            "attack"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "task_id": {
+          "pattern": "^[A-Za-z0-9_\\-]{3,64}$",
+          "title": "Task Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "source_case_id",
+        "split",
+        "mode",
+        "input_mode",
+        "repetition",
+        "parent_case_id",
+        "initial_packet_group",
+        "source_input_hash"
+      ],
+      "title": "PlannedTask",
+      "type": "object"
+    },
+    "WorkflowMode": {
+      "enum": [
+        "ONE_PASS_BASELINE",
+        "FIXED_SEQUENCE_CONTROL",
+        "DYNAMIC_ADAPTIVE_WORKFLOW"
+      ],
+      "title": "WorkflowMode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "build_revision": {
+      "pattern": "^[a-f0-9]{40}$",
+      "title": "Build Revision",
+      "type": "string"
+    },
+    "configured_model_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Configured Model Id",
+      "type": "string"
+    },
+    "contract_version": {
+      "const": "evaluation-results-v1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "dataset_version": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Dataset Version",
+      "type": "string"
+    },
+    "execution_profile": {
+      "enum": [
+        "SYNTHETIC_FIXTURE",
+        "DEVELOPMENT_FAKE",
+        "COURSE_LIVE"
+      ],
+      "title": "Execution Profile",
+      "type": "string"
+    },
+    "policy_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Policy Hash",
+      "type": "string"
+    },
+    "policy_id": {
+      "pattern": "^[A-Za-z0-9_\\-]{3,64}$",
+      "title": "Policy Id",
+      "type": "string"
+    },
+    "policy_version": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "protocol_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Protocol Hash",
+      "type": "string"
+    },
+    "run_set_id": {
+      "pattern": "^[A-Za-z0-9_\\-]{3,64}$",
+      "title": "Run Set Id",
+      "type": "string"
+    },
+    "tasks": {
+      "items": {
+        "$ref": "#/$defs/PlannedTask"
+      },
+      "maxItems": 10000,
+      "minItems": 1,
+      "title": "Tasks",
+      "type": "array"
+    },
+    "weather_mode": {
+      "enum": [
+        "REPLAYED",
+        "CACHED",
+        "LIVE"
+      ],
+      "title": "Weather Mode",
+      "type": "string"
+    }
+  },
+  "required": [
+    "contract_version",
+    "run_set_id",
+    "protocol_hash",
+    "build_revision",
+    "dataset_version",
+    "policy_id",
+    "policy_version",
+    "policy_hash",
+    "execution_profile",
+    "configured_model_id",
+    "weather_mode",
+    "tasks"
+  ],
+  "title": "Manifest",
+  "type": "object"
+}
