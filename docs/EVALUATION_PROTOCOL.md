@@ -176,8 +176,9 @@ requires the committed protocol/executor and agreed counts/quota below.
    stay grader-only until an authorized human review supplies actual intake values.
    F-027 provides private source/draft-bound intake templates, explicit reviewer
    confirmation and atomic audit receipts (PDF_REVIEW_CHECKPOINTS.md). No human
-   confirmation is created automatically; the development runner still blocks PDF
-   tasks until separate checkpoint-consumption integration is reviewed.
+   confirmation is created automatically. F-028 consumes verified same-protocol
+   confirmed snapshots in development fake runs only; pending PDFs block and
+   invalid supplied checkpoints fail. Frozen/live execution remains disabled.
 4. **Quota and freeze:** confirm allowed live case counts, repetitions and course
    quota before dispatch. Commit/freeze the protocol and executor, regenerate the
    bundle against that commit, and retain the exact hashes. Current protocol status remains

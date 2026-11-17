@@ -79,9 +79,11 @@ cryptographic human identity guarantee is claimed.
 
 ## Remaining gates and limits
 
-No real human confirmation is supplied by this implementation. The development
-comparison runner still records PDF tasks as blocked: consuming these checkpoints
-in a future runner is a separate integration step. Keep these intake DBs free of
+No real human confirmation is supplied by this implementation. F-028 lets the
+development-only fake runner consume same-protocol confirmed snapshots with
+--pdf-review-workspace (see EVALUATION_RUNNER.md). Missing/pending reviews still
+block; invalid supplied checkpoints fail. Original review DBs stay read-only during
+consumption and status exports never authorize execution. Keep these intake DBs free of
 investigations so they remain reusable source snapshots. Never point the ordinary
 server at them or bypass review with reference data. Frozen/live execution, course
 quota/repeat approval, final committed protocol, independent grading and actual

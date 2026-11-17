@@ -280,3 +280,13 @@ with one private SQLite DB per PDF and an evaluation-only audit table in those n
 DBs. Product schema v4, contracts and HTTP remain unchanged. Protocol code hashes
 now include the review helper. No model, workflow, grader-invoice or live executor
 capability is added. Actual human review is pending; runner consumption is separate.
+
+## F-028 reviewed PDF runner integration
+
+runner.py optionally accepts a PDF review workspace; pdf_review.py exposes private
+same-protocol verification and development-only copy_confirmed_intake. A read-only
+source transaction backs up confirmed intake and its audit to fresh comparison
+storage; bounded verified PDF bytes and original artifact/draft/invoice lineage
+travel with it. Recheck the copy before shared preparation. Per-source report
+metadata preserves receipt/request/source hashes; status exports supply no authority.
+No app API, dependency/schema migration, live or frozen workflow is added.

@@ -139,3 +139,13 @@ Preserve those DBs/receipts for lineage; do not rewrite/drop them to mimic old c
 Changing helper/protocol/build invalidates automatic use of earlier pinned drafts;
 no automatic re-confirm/rebind/replay is authorized. This note permits no rollback,
 deletion, frozen-source change, human attestation or model/workflow execution.
+
+## F-028 reviewed PDF runner rollback
+
+Known-good base: 9db7a2c (merged PR #18). Only private source-checkout evaluation
+helpers, tests/docs change; no app migration/dependencies. Review source DBs are
+read-only during copy, and comparison state lives in new private directories.
+Preserve their lineage; never overwrite/delete/rebind prior review records or
+replay uncertain mode calls. Code/build changes invalidate old protocol-bound
+workspaces. No rollback, deletion, frozen-data edit or live execution is authorized
+by this entry.

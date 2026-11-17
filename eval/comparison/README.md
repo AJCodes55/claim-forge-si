@@ -19,4 +19,6 @@ Regenerate protocol v2 bundles after code/rubric changes; old drafts reject.
 
 PDF intake/review: see [PDF_REVIEW_CHECKPOINTS.md](../../docs/PDF_REVIEW_CHECKPOINTS.md)
 for source-bound drafts, explicit human confirmation and verified private receipts.
-The development runner does not yet consume these records.
+F-028 adds optional `--pdf-review-workspace WORKSPACE` to the development-only fake
+runner. Only verified same-protocol confirmed snapshots can dispatch; pending PDFs
+block and invalid supplied checkpoints fail. Original reviews remain untouched.
