@@ -221,3 +221,12 @@ nine claim/PDF/review/restart/resume/failure groups and saves a report plus sani
 trace sample. It never resets your working DB or runs frozen benchmark cases.
 Read [clean-checkout startup, acceptance evidence and pending team checks](docs/RELEASE_READINESS.md).
 A passing fake-model gate is not a live quality/security/cost result.
+
+
+### Phase 5 protocol preparation (F-025)
+
+`uv run python eval/comparison/protocol.py prepare` creates a private verified
+**draft** with separate source inputs, grader answers and isolated three-mode task
+plans. It cannot execute workflows or make model calls. [Protocol, counts and
+executor prerequisites](docs/EVALUATION_PROTOCOL.md) explain the remaining shared
+packet, missing-date declaration, PDF review and live-quota requirements.

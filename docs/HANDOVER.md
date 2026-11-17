@@ -1,11 +1,41 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-16. F-023 merged in PR #14 (a2f1540).
+Last updated: 2026-11-16. F-024 merged in PR #15 (cd6b57e).
 
-**Active branch:** feature/phase4-integration-release (F-024 checkpoint approved after passing stress checks; unmerged, no PR yet).
-Base/rollback: a2f1540. Work: docs/work/F-024-integration-release.md.
+**Active branch:** feature/phase5-evaluation-protocol (F-025 approved checkpoint; unmerged, no PR yet).
+Base/rollback: cd6b57e. Work: docs/work/F-025-evaluation-protocol.md.
 
 ## Current working agreement
+
+User deferred macOS verification and authorized the next chunk. Fresh GitHub fetch
+confirmed integration PR #15 merged; local main fast-forwarded before this branch.
+Build Phase 5 protocol/input/grading/job preparation with offline validation only.
+No live/paid or frozen workflow execution or model tuning. User approved the
+verified checkpoint commit; push the completed feature under the standing agreement. macOS remains explicitly deferred/pending.
+
+## F-025 completed local checkpoint
+
+Draft preparation is implemented/verified; nothing committed/pushed. See
+EVALUATION_PROTOCOL.md and work file F-025. Commands prepare/verify only; no run
+mode, model client, source adapter, DB or workflow is dispatched. Private ignored
+var/evaluation bundles separate 57 typed source inputs from grader-only answers
+and 189 proposed isolated tasks (90 core,45 attack,36 dev,18 pending-quota repeats).
+Task packet groups prescribe, but do not yet prove, shared initial-packet reuse.
+
+14 focused tests pass; full offline suite 1097 passed, two existing Windows skips,
+one existing Starlette/httpx warning (147.63 s). Code/app/schema/DB/dependencies and
+21 frozen hashes remain unchanged apart from the new QA/protocol files/docs.
+CORE-15/ATK-12 missing policy dates remain preserved/blocked; ten PDF source cases
+need actual confirmation. No expected PDF invoice is copied into runner inputs.
+No live/paid or frozen workflow run and no tuning occurred. Native macOS is deferred.
+
+Next: verified shared-packet execution path and authored partial-date support,
+then development-only dry-run harness, real PDF review records and live quota/
+case/repeat approval. Commit/freeze final protocol before held-out runs. Final
+analysis/grounding/safeguards and report/PPT/demo remain separate subsequent work.
+Do not auto-push this checkpoint; user review/approval is still required.
+
+## Previous F-024 working agreement
 
 PR #14 merge verified by fresh GitHub query/fetch. User authorized the next
 integration/release chunk after merge. Local main fast-forwarded and F-024 branch
@@ -376,3 +406,48 @@ three concurrent nine-group gates passed. No owned gate child processes remain;
 still requires separate authorization. Include QA/planning docs, exclude .env and
 private runtime artifacts. Native macOS/independent teammate/live evaluation remain
 explicitly pending; no product code/dependency change or paid workflow run.
+
+## F-025 extra stress review
+
+User requested another stress review and a remaining-work outline. Added the
+scoring rubric document to pinned hashes (a rubric change must invalidate a draft).
+17 focused tests pass, including consistently rehashed answer leakage, normative
+rubric drift and oversized-artifact rejection. Four simultaneous CLI prepare +
+verify pairs produced distinct private directories with identical protocol hashes,
+zero model/tool/workflow execution: protocol-47hlldg3, protocol-ko4oid59,
+protocol-u9n2kr45 and protocol-p5osc8yw. No commit/push authorization for F-025.
+The post-fix full regression result follows when completed.
+
+Five practical remaining chunks after this draft setup:
+1. Shared-packet execution harness and partial-date declaration support, then safe
+   development-only dry runs. Preserve facts and isolate mutable case/run state.
+2. Approved/frozen three-mode core comparison, independent grounding grading,
+   accuracy/confusion and active latency/token/resource analysis. Requires actual
+   PDF confirmations and live case-count/repeat quota approval before dispatch.
+3. Safeguards evaluation: 15 linked attacks, PII classes/outbound masking, and
+   recovery/cancellation/budget faults; report detection versus behavior separately.
+4. Deferred team UI development-case picker/import and design polish, preserving
+   current safety/version/confirmation controls.
+5. Final report/PPT/demo, reproducibility package and independent teammate checks;
+   native macOS remains explicitly deferred until later.
+
+## Final F-025 post-stress verification
+
+Full offline suite: **1100 passed, 2 existing Windows skips, 1 existing warning in
+113.53 seconds**. All 17 focused protocol tests and four parallel prepare/verify
+pairs passed. Stress bundle var/evaluation/protocol-47hlldg3 verifies with hash
+fa29ce0fc79b379ac993b9af3ec8d40000701d1427b1a2c249f62d37d9d1f6b9.
+All 21 frozen hashes remain unchanged; no application/dependency changes, no
+model/tool/frozen workflow execution and no files staged/committed/pushed.
+Scoring-document pinning invalidates old pre-fix bundles by design. Current draft
+is ready for user review before commit; execution prerequisites remain pending.
+
+## F-025 publication authorization
+
+User approved committing this verified checkpoint after stress review (1100 full
+suite passes, 17 focused protocol checks, four deterministic parallel bundles).
+Push completed feature under the standing agreement; do not merge its PR without
+separate authorization. Private bundles/.env/runtime/frozen data stay excluded.
+Commit changes build_revision, so old draft bundles intentionally become stale;
+prepare a fresh private draft against the new commit before further planning.
+No frozen evaluation execution or live quota is authorized by this commit.

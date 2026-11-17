@@ -204,3 +204,25 @@ server. Use proxy-free/no-redirect urllib transport instead of inheriting operat
 proxy settings or permitting probes to change destination. Production CLI/app are
 unchanged. Port-collision/redirect/proxy tests and three parallel complete gates
 verify the boundary; no public probe endpoint or new dependency is introduced.
+
+
+**D-071 · 2026-11-16 · Preregister evaluation inputs separately from grader answers before any held-out execution.**
+F-025 prepares a deterministic private draft with pinned source/code/lock/model/
+prompt hashes, typed label-free inputs, grader-only labels/rationales/reference
+invoices and isolated task identities/initial-packet groups. Prepare/verify have
+no execution mode and never instantiate clients/tools. Pin core 30/attack 15/dev
+12; propose six stratified repeat cases without claiming quota approval. Reject
+source/artifact drift, cross-case declarations, out-of-directory or linked sources.
+CORE-15/ATK-12 missing-date declarations remain preserved and blocked: do not
+invent dates or discard other facts to satisfy today's full-date contract. Require
+verified shared-packet executor reuse, actual PDF confirmations, approved live
+counts/quota and a committed protocol before held-out runs. Rejected: copying
+expected invoices/labels into model inputs, quietly independent preparation while
+claiming identical packets, treating variants/repeats as independent samples, or
+calling a verified draft measured evaluation. macOS remains deferred by user.
+
+F-025 extra stress review pins the normative scoring guide itself, not just the
+model/data/code artifacts: changing human grading rules must invalidate the draft.
+A locally consistent set of recomputed artifact hashes is insufficient; expected
+source projections are rebuilt. Four parallel prepare/verify pairs prove isolated
+folders and deterministic content, not evaluation quality or execution readiness.

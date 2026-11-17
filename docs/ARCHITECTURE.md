@@ -247,3 +247,15 @@ F-024 gate hardening: a QA-only child hook runs the unchanged CLI and records a
 fresh per-start readiness nonce after Uvicorn binds. Parent HTTP waits for that
 receipt, preventing a foreign server on a collided port from masquerading as its
 child. Proxy-free/no-redirect HTTP keeps probes on loopback. No new app routes.
+
+
+## F-025 comparison preparation boundary
+
+`eval/comparison/protocol.py` is a source-checkout planning/validation utility.
+It separates typed runner source inputs from grader-only expected answers and
+writes deterministic draft metadata/task plans under ignored private var/ storage.
+Hashes bind actual source/code/lock bytes and artifact contents; verification
+rebuilds the expected draft, not merely trusting submitted hashes. No new app API,
+contract/DB migration, model client, source adapter call or executor is introduced.
+Authored partial dates are preserved as blocked planning inputs, pending proper
+contract support. Actual shared sealed packet reuse remains the next harness task.

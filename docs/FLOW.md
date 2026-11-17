@@ -254,3 +254,13 @@ frozen benchmark cases never enter this path. No production route/state change.
 Release startup now waits for an owned post-bind readiness receipt before health
 HTTP; each restart gets a fresh nonce. All gate requests bypass proxy environment
 and reject redirects; collided ports fail without touching the existing service.
+
+
+## F-025 evaluation protocol preparation
+
+Pinned freeze/policy/dataset/code reads -> typed source inputs + separate grader
+answers -> deterministic source/mode/repetition task IDs and shared-packet groups
+-> fresh private var/evaluation draft -> exact current-source/artifact verification.
+There is no model, source tool, DB, invoice confirmation or workflow dispatch in
+this path. Partial declarations/PDFs remain blocked; quota and shared-packet
+executor proof are required before later execution. See EVALUATION_PROTOCOL.md.
