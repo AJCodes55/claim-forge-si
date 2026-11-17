@@ -116,10 +116,10 @@ export function claimFields(raw, config) {
   if (raw.declarations_enabled) {
     const d = raw.declarations || {};
     for (const key of ['policy_period_start', 'policy_period_end']) {
-      if (!validDate(text(d[key]))) issue(issues, 'declarations.' + key, 'Enter a valid calendar date.');
+      if (text(d[key]) && !validDate(text(d[key]))) issue(issues, 'declarations.' + key, 'Enter a valid calendar date.');
     }
-    if (d.policy_period_end <= d.policy_period_start) issue(issues, 'declarations.policy_period_end', 'The end date must be after the start date.');
-    declarations = {case_id, policy_period_start: d.policy_period_start, policy_period_end: d.policy_period_end,
+    if (d.policy_period_start && d.policy_period_end && d.policy_period_end <= d.policy_period_start) issue(issues, 'declarations.policy_period_end', 'The end date must be after the start date.');
+    declarations = {case_id, policy_period_start: d.policy_period_start || null, policy_period_end: d.policy_period_end || null,
       coverage_a_limit: decimal(d.coverage_a_limit, 'declarations.coverage_a_limit', issues, {optional: true}),
       deductible_all_perils: decimal(d.deductible_all_perils, 'declarations.deductible_all_perils', issues, {optional: true})};
   }
@@ -189,8 +189,8 @@ export function submissionMatches(body, detail) {
     return value;
   }
   function declaration(value) {
-    return value ? {case_id: value.case_id, policy_period_start: value.policy_period_start,
-      policy_period_end: value.policy_period_end, coverage_a_limit: canonicalDecimal(value.coverage_a_limit),
+    return value ? {case_id: value.case_id, policy_period_start: value.policy_period_start || null,
+      policy_period_end: value.policy_period_end || null, coverage_a_limit: canonicalDecimal(value.coverage_a_limit),
       deductible_all_perils: canonicalDecimal(value.deductible_all_perils)} : null;
   }
   return JSON.stringify(canonical(body.claim)) === JSON.stringify(canonical(detail.claim))

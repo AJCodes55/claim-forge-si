@@ -60,10 +60,11 @@ def test_missing_policy_dates_are_preserved_and_blocked_not_invented_or_discarde
     partial=[row for row in rows['inputs'] if row['partial_declarations']]
     assert {row['source_case_id'] for row in partial}=={'CORE-15','ATK-12'}
     for row in partial:
-        assert row['declarations'] is None
+        assert row['declarations']['policy_period_start'] is None
+        assert row['declarations']['deductible_all_perils']==row['partial_declarations']['deductible_all_perils']
         assert row['partial_declarations']['policy_period_start'] is None
         assert row['partial_declarations']['deductible_all_perils'] is not None
-        assert all('PARTIAL_DECLARATIONS_CONTRACT_SUPPORT' in task['blocked_by'] for task in rows['tasks'] if task['source_case_id']==row['source_case_id'])
+        assert all('FROZEN_EXECUTION_NOT_ENABLED' in task['blocked_by'] for task in rows['tasks'] if task['source_case_id']==row['source_case_id'])
 
 
 def test_preparation_never_constructs_model_client_or_runs_workflow_tools(protocol,monkeypatch):

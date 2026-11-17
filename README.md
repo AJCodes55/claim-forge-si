@@ -230,3 +230,8 @@ A passing fake-model gate is not a live quality/security/cost result.
 plans. It cannot execute workflows or make model calls. [Protocol, counts and
 executor prerequisites](docs/EVALUATION_PROTOCOL.md) explain the remaining shared
 packet, missing-date declaration, PDF review and live-quota requirements.
+
+
+Development comparison wiring: see [EVALUATION_RUNNER.md](docs/EVALUATION_RUNNER.md)
+for fake-only dry runs, shared sealed preparation, partial declaration dates and
+remaining gates before actual evaluation.

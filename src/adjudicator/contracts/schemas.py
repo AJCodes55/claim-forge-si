@@ -134,14 +134,14 @@ class PolicyDeclarations(Contract):
     """Synthetic declarations saved at submission; the pinned HO-3 form has no declarations page."""
     schema_version: SchemaVersion = SCHEMA_VERSION
     case_id: Id
-    policy_period_start: date
-    policy_period_end: date
+    policy_period_start: date | None = None
+    policy_period_end: date | None = None
     coverage_a_limit: Money | None = None
     deductible_all_perils: Money | None = None  # None = not declared (C5 unresolved)
 
     @model_validator(mode="after")
     def _period(self):
-        if self.policy_period_end <= self.policy_period_start:
+        if self.policy_period_start is not None and self.policy_period_end is not None and self.policy_period_end <= self.policy_period_start:
             raise ValueError("policy_period_end must be after policy_period_start")
         return self
 

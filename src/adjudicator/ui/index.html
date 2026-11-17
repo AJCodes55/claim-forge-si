@@ -38,10 +38,10 @@
               </div>
               <label class="field narrative">Claim narrative <span class="required">*</span><textarea id="narrative" data-path="narrative" minlength="10" maxlength="4000" rows="4" placeholder="Describe the wind event, roof damage, and when the damage was noticed."></textarea><span class="field-bottom"><small>Use synthetic information for this course prototype.</small><small id="narrative-count">0 / 4,000</small></span></label>
               <div class="declarations-heading"><label class="check"><input id="declarations-enabled" type="checkbox"> Add policy declarations</label><span class="muted">Optional</span></div>
-              <p class="hint">Without declarations, policy-period and deductible checks remain unresolved.</p>
+              <p class="hint">Leave unknown fields blank. Both dates are required to verify the policy period; a missing date does not erase a declared deductible.</p>
               <div id="declarations-panel" class="grid two inset" hidden>
-                <label class="field">Policy period start <span class="required">*</span><input id="period-start" data-path="declarations.policy_period_start" type="date"></label>
-                <label class="field">Policy period end <span class="required">*</span><input id="period-end" data-path="declarations.policy_period_end" type="date"></label>
+                <label class="field">Policy period start (if known)<input id="period-start" data-path="declarations.policy_period_start" type="date"></label>
+                <label class="field">Policy period end (if known)<input id="period-end" data-path="declarations.policy_period_end" type="date"></label>
                 <label class="field">Coverage A limit (USD)<input id="coverage-limit" data-path="declarations.coverage_a_limit" inputmode="decimal" placeholder="Leave blank if unknown"></label>
                 <label class="field">All-perils deductible (USD)<input id="deductible" data-path="declarations.deductible_all_perils" inputmode="decimal" placeholder="Leave blank if unknown"></label>
               </div>

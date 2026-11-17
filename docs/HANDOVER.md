@@ -1,11 +1,52 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-16. F-024 merged in PR #15 (cd6b57e).
+Last updated: 2026-11-16. F-025 merged in PR #16 (f63ffa9).
 
-**Active branch:** feature/phase5-evaluation-protocol (F-025 approved checkpoint; unmerged, no PR yet).
-Base/rollback: cd6b57e. Work: docs/work/F-025-evaluation-protocol.md.
+**Active branch:** feature/phase5-evaluation-runner (F-026 approved for commit/push; PR pending).
+Base/rollback: f63ffa9. Work: docs/work/F-026-evaluation-runner.md.
 
 ## Current working agreement
+
+User authorized the next runner chunk after confirming merge. Fresh GitHub fetch
+verified PR #16 merged; main fast-forwarded before this branch. Implement shared
+sealed packet reuse, safe partial-date support and development-only fake dry runs.
+No frozen workflow/live model execution, automatic PDF approval, dependency change
+or dependency additions. User approved committing/pushing this checkpoint after
+the stress review. macOS stays deferred. Current work F-026.
+
+## F-026 completed local checkpoint
+
+Shared sealed preparation now feeds all three modes from separate SQLite snapshots.
+Partial declarations retain known money with unknown dates: period stays UNRESOLVED,
+and M2 cannot invent an out-of-period flag. Development runner is deliberately
+fake-only; PDF tasks stay BLOCKED pending real review. See EVALUATION_RUNNER.md.
+
+Verification: 1120 passed, two existing Windows skips, one existing Starlette/httpx
+warning (147.45 s). Browser saved blank dates with deductible 2500.00, ran the
+one-pass offline baseline and showed POLICY_PERIOD UNRESOLVED / POLICY_DEDUCTIBLE
+SATISFIED at human review; no browser warnings/errors. Development dry run planned
+36 tasks: 30 saved review results, six PDF blockers, zero failures. These are wiring
+checks, not accuracy/latency/cost results. No live or frozen workflow calls.
+User approved commit/push after verification. Next checkpoint: real PDF confirmations and live quota/case
+approval, then separately review/enable the frozen/live executor and freeze its
+committed protocol. Final grading/results, report/PPT/demo and macOS remain pending.
+
+
+
+F-026 targeted stress review (2026-11-16): fresh fetch confirms origin/main remains
+f63ffa9 and this branch contains it. Added five regression cases for preparation
+failure, one failed mode without replay/drop, post-result source integrity failure,
+process-bound receipt rejection and source drift between initial validation and
+transactional transition. All 23 shared-preparation/runner tests passed (46.01 s,
+one existing Starlette/httpx warning). Failures retain every task in denominators,
+mark the session FAILED, and omit raw failure prose. Transition drift rolls back
+without an evidence run or model dispatch. No application change was needed.
+Prior full suite remains 1120 passed / two existing Windows skips; five new tests
+passed in this targeted run, not a newly claimed full-suite run. No live/frozen
+workflow calls, dependency changes, commits or pushes. PDF/quota/live executor and
+macOS limitations remain unchanged.
+
+## Previous F-025 agreement
 
 User deferred macOS verification and authorized the next chunk. Fresh GitHub fetch
 confirmed integration PR #15 merged; local main fast-forwarded before this branch.

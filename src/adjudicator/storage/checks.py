@@ -69,7 +69,8 @@ def _validate(conn, check, questions, case_id, run_id):
             raise LedgerError('a satisfied policy check requires its policy excerpt')
         decl = [e for e in entries if e.kind == 'DECLARATIONS']
         if check.name in DECLARATION_CHECKS and (len(decl) != 1 or (
-                check.name == 'POLICY_DEDUCTIBLE' and decl[0].payload.get('deductible_all_perils') is None)):
+                check.name == 'POLICY_DEDUCTIBLE' and decl[0].payload.get('deductible_all_perils') is None) or (
+                check.name == 'POLICY_PERIOD' and any(decl[0].payload.get(key) is None for key in ('policy_period_start','policy_period_end')))):
             raise LedgerError('a satisfied period/deductible check requires the submitted declarations')
         if check.name in SEMANTIC_CHECKS and not any(
                 a.support_status == 'SUPPORTED' and a.finding.category in SEMANTIC_CHECKS[check.name]
@@ -136,6 +137,8 @@ def _initial(conn, packet, entries, name, case_id, run_id):
                 note = 'Declarations were not provided at submission.'
             elif name == 'POLICY_DEDUCTIBLE' and decl.payload.get('deductible_all_perils') is None:
                 note = 'Declarations do not state a deductible amount.'
+            elif name == 'POLICY_PERIOD' and any(decl.payload.get(key) is None for key in ('policy_period_start','policy_period_end')):
+                note = 'Declarations do not state both policy period dates; the period check remains unresolved.'
             else:
                 status, evidence_ids = 'SATISFIED', [*evidence_ids, decl.evidence_id]
                 note = ('Deductible clause retrieved; declared amount ' + decl.payload['deductible_all_perils']

@@ -118,3 +118,14 @@ Known-good base: cd6b57e (merged integration PR #15). Only source-checkout proto
 utility, tests and documentation change. No product/dependency/DB/frozen input
 changes; drafts are private ignored artifacts. Reverting does not require rewriting
 case data. This note authorizes no rollback, deletion or dataset freeze change.
+
+## F-026 runner and partial-date rollback
+
+Known-good base: f63ffa9 (merged protocol PR #16). No dependency or SQLite migration.
+Existing complete-date records are unchanged. Older code cannot deserialize newly
+authored nullable-date declarations: use isolated DBs or a consistent pre-change
+backup (including WAL state), not code-only rollback against new partial records.
+Prepared receipts are ephemeral/process-bound; never rebuild and replay uncertain
+runs on restart. Existing saved execution retains durable accounting/recovery.
+Only isolated development/QA databases were opened. This note authorizes no reset,
+rollback, deletion, dataset modification or publication of private artifacts.

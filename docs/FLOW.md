@@ -264,3 +264,16 @@ answers -> deterministic source/mode/repetition task IDs and shared-packet group
 There is no model, source tool, DB, invoice confirmation or workflow dispatch in
 this path. Partial declarations/PDFs remain blocked; quota and shared-packet
 executor proof are required before later execution. See EVALUATION_PROTOCOL.md.
+
+## F-026 development comparison path
+
+Protocol prepare/verify -> runner dry-run (development only) -> confirmed structured
+intake -> prepare_investigation once -> private authenticated sealed receipt ->
+three independent SQLite backups -> investigate_case(shared_preparation=receipt).
+Source/input/policy/signature bindings validate before execution and in the state
+transition transaction. Each mode charges preparation and saves its own accounting,
+checks, traces and human-review result. Runner checks exact stored packet identity
+and unchanged intake; tasks/report retain blocked PDF and failure statuses. HTTP
+continues independent preparation and cannot accept receipts. Blank declaration
+dates travel UI -> typed null -> saved declarations -> unresolved period / no M2;
+known deductible remains usable. No live/frozen execution is exposed by this runner.

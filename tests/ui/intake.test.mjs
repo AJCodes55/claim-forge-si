@@ -157,3 +157,15 @@ test('client PDF size/name guards cover empty, oversized, wrong-extension and ex
   }
   assert.doesNotThrow(() => validatePdf({name:'SYNTHETIC.PDF',size:10485760}, config.upload_max_bytes));
 });
+
+
+test('partial policy dates preserve declared money without inventing missing dates', () => {
+  const input=raw();input.declarations_enabled=true;
+  input.declarations={policy_period_start:'',policy_period_end:'',coverage_a_limit:'350000.00',deductible_all_perils:'2500.00'};
+  const result=claimFields(input,config);
+  assert.equal(result.declarations.policy_period_start,null);assert.equal(result.declarations.policy_period_end,null);
+  assert.equal(result.declarations.deductible_all_perils,'2500.00');
+  input.declarations.policy_period_start='2024-01-01';
+  assert.equal(claimFields(input,config).declarations.policy_period_end,null);
+  input.declarations.policy_period_end='bad-date';hasIssue(()=>claimFields(input,config),'declarations.policy_period_end');
+});

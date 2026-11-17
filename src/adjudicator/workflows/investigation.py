@@ -6,7 +6,7 @@ import time
 from collections.abc import Callable
 
 from adjudicator.contracts.enums import ExecutionState, ProvenanceMode, ReviewDecision, StopReason, WorkflowMode
-from adjudicator.contracts.schemas import CaseState, InvestigationResult, PolicyChunk, ReviewAction, utcnow
+from adjudicator.contracts.schemas import CaseState, InvestigationResult, PolicyChunk, ReviewAction, BudgetCounters, utcnow
 from adjudicator.ingestion.errors import Conflict
 from adjudicator.ingestion.intake import _save_state, investigation_inputs, load_case, load_declarations, load_draft
 from adjudicator.llm.client import ModelClient
@@ -23,6 +23,7 @@ from adjudicator.workflows.budget import BudgetExceeded, RunBudget
 from adjudicator.workflows.durable import DurableRunBudget, create_execution
 from adjudicator.storage.execution import assert_execution_write, current_session, execution_context, load_execution
 from adjudicator.workflows.states import transition
+from adjudicator.workflows.preparation import PreparedInvestigation, validate_preparation
 
 
 def _owned(conn, started: CaseState) -> CaseState:
@@ -100,7 +101,7 @@ def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, exp
                      chunks: list[PolicyChunk] | None = None, max_active_seconds: int = 120,
                      max_tokens: int = 36000, max_replans: int = 2, max_tool_attempts: int = 8, workflow_mode: WorkflowMode = WorkflowMode.ONE_PASS_BASELINE,
                      weather_mode: ProvenanceMode = ProvenanceMode.REPLAYED,
-                     lease_clock=None, lease_seconds: float = 30) -> InvestigationResult:
+                     lease_clock=None, lease_seconds: float = 30, shared_preparation: PreparedInvestigation | None = None) -> InvestigationResult:
     """Run one explicit investigation mode; completed recommendations always wait for human review."""
     workflow_mode, weather_mode = WorkflowMode(workflow_mode), ProvenanceMode(weather_mode)
     case = load_case(conn, case_id)
@@ -109,6 +110,7 @@ def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, exp
     claim, invoice, invoice_version = investigation_inputs(conn, case_id)
     if max_tool_attempts < 2:
         raise ValueError('initial preparation requires allowance for two tool attempts')
+    shared_packet = validate_preparation(shared_preparation,conn,case_id=case_id,index=index,chunks=chunks) if shared_preparation is not None else None
     started = None
     def checkpoint(counters):
         if started is not None:
@@ -117,7 +119,9 @@ def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, exp
                 current = _owned(conn, started)
                 _save_state(conn, current.model_copy(update={'counters': counters, 'updated_at': utcnow()}), current.version)
     budget = RunBudget(max_replans=max_replans, max_tool_attempts=max_tool_attempts,
-        max_active_seconds=max_active_seconds, max_tokens=max_tokens, on_change=checkpoint, clock=time.monotonic)
+        max_active_seconds=max_active_seconds, max_tokens=max_tokens,
+        counters=BudgetCounters(active_ms=shared_preparation.active_ms,tokens_used=0) if shared_preparation else None,
+        on_change=checkpoint, clock=time.monotonic)
     # Shared preparation is a local two-operation batch: reserve its minimum before either operation starts.
     budget.reserve_tool()
     budget.reserve_tool()
@@ -126,9 +130,13 @@ def investigate_case(conn: sqlite3.Connection, *, case_id: str, run_id: str, exp
     draft = load_draft(conn, case_id, case.draft_version) if case.draft_version is not None else None
     ingestion_signals = (draft.security_signals if draft and draft.extractor_version == 'layout-v2-injection-screen'
                          else ['injection-screen-v1:UNSCREENED_PDF:root'] if draft else [])
-    packet = _packet(claim, invoice, index, chunks, load_declarations(conn, case_id), ingestion_signals)
+    packet = shared_packet if shared_packet is not None else _packet(claim, invoice, index, chunks, load_declarations(conn, case_id), ingestion_signals)
     masker_for_packet(packet)  # unsupported privacy preparation must fail before client creation
     with transaction(conn):
+        # Re-check the private receipt under the case transition transaction;
+        # editing intake after preparation cannot dispatch a different source.
+        if shared_preparation is not None:
+            validate_preparation(shared_preparation,conn,case_id=case_id,index=index,chunks=chunks)
         case = load_case(conn, case_id)
         if case.version != expected_case_version or case.confirmed_invoice_version != invoice_version:
             raise Conflict('stale case version or confirmed invoice')
