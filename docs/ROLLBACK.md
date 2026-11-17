@@ -158,3 +158,14 @@ behavior, dependency or DB migration. Do not reinterpret future v1 exports under
 an incompatible contract; version coordinated interface changes explicitly. Example
 bytes have narrow .gitattributes protection because their hashes are exact. Existing
 frozen sources remain unchanged. No rollback/deletion/execution is authorized here.
+
+## F-031 controlled executor rollback
+
+Known-good base: d7d97bc (merged PR #20). New source-checkout executor, separate
+private session journal and context-local replay controls; no dependency or app
+SQLite migration. New code/source hashes invalidate earlier draft protocols/plans.
+Retain the original evaluated build and private input/session/artifact lineage for
+export-only recovery; do not reset/delete a consumed journal or replay its calls.
+Protocol preparation remains non-executing; operator review/approval is still
+required. No rollback/deletion, human attestation or actual live/frozen workflow
+execution is authorized by this note.

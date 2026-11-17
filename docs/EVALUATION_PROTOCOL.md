@@ -148,9 +148,13 @@ provenance is available. Never invent dollar savings or security/speed claims.
   not 100% support. Report uncited material findings against all material findings.
   Never substitute the model's own verifier status for independent human grading.
 - Latency p50/p95 uses nearest-rank sorted known active durations (ceil(p*n)-1),
-  reports n and null if n=0. Unknown active duration or token usage stays missing
-  and is counted explicitly; never fill unknowns with zero. Failed/partial runs
-  keep their known active durations with status breakdown. Costs remain UNKNOWN.
+  reports n and null if n=0. Report saved-result investigation quantiles separately
+  from failed/partial checkpoint durations; do not pool censored checkpoints with
+  completed investigation times to claim speed gains. Unstarted BLOCKED tasks are
+  not investigation latency samples, even when zero active work is known; report
+  their count separately. Unknown duration/usage stays missing and counted, never
+  filled with zero. All planned tasks still remain in outcome/failure denominators.
+  Costs remain UNKNOWN.
 
 These are draft rubric choices, not measured metrics or assigned raters. Retain
 all grading records and use the same fixed rules for all modes. Final freezing
@@ -158,12 +162,21 @@ requires the committed protocol/executor and agreed counts/quota below.
 
 ## Current executor status and remaining prerequisites
 
+F-031 adds a separate controlled executor (CONTROLLED_EVALUATION.md). Protocol v3
+pins that executor and includes attack-parent metadata in task plans. The protocol
+remains DRAFT_NOT_AUTHORIZED_TO_EXECUTE: inspect/prepare/verify are non-executing;
+committed authoritative inputs, actual PDF reviews, explicit course quota and the
+exact operator-approved frozen plan hash are required for controlled dispatch.
+No actual live or held-out workflow was run while implementing this feature.
+
+
 1. **Shared packet execution:** F-026 adds a process-local authenticated preparation
    receipt and isolated SQLite intake snapshots. Development dry runs verify
    byte-identical sealed packets across modes, with two preparation charges and
    the same shared active-time allocation per mode. Normal application invocations
    still prepare independently; only the private runner supplies this receipt.
-   No frozen fake/live workflow is enabled by this development-only runner.
+   The development-only runner still cannot execute frozen cases; the separate
+   F-031 controller requires committed inputs and exact scoped operator approval.
 2. **Missing policy dates:** CORE-15 and ATK-12 contain authored null dates with
    other declaration facts. F-026 now accepts nullable dates without changing
    complete-date records: executable declarations retain unknown dates plus money
@@ -178,7 +191,8 @@ requires the committed protocol/executor and agreed counts/quota below.
    confirmation and atomic audit receipts (PDF_REVIEW_CHECKPOINTS.md). No human
    confirmation is created automatically. F-028 consumes verified same-protocol
    confirmed snapshots in development fake runs only; pending PDFs block and
-   invalid supplied checkpoints fail. Frozen/live execution remains disabled.
+   invalid supplied checkpoints fail. The separate F-031 controller can consume
+   verified review snapshots only after its additional committed-plan gates.
 4. **Quota and freeze:** confirm allowed live case counts, repetitions and course
    quota before dispatch. Commit/freeze the protocol and executor, regenerate the
    bundle against that commit, and retain the exact hashes. Current protocol status remains

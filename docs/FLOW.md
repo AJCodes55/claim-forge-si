@@ -310,3 +310,15 @@ terminal result records plus private typed results/masked evidence/sanitized tra
 usage certainty and planned/missing accounting) -> future offline analysis/grading.
 F-029 only implements the interface/validator/synthetic examples and handoff docs;
 it does not create live exports, metrics, human ratings or execution approval.
+
+## F-031 controlled comparison
+
+Verified protocol + committed build + actual confirmed inputs -> offline frozen
+plan/v1 manifest/explicit caps -> human approves exact plan hash -> validate config
+and immutable snapshots -> atomically claim once -> prepare one packet per source
+-> separate mode/repeat DBs -> reserve global allowance before each course request
+-> engine human-review gate -> terminal journal status -> immutable v1 results plus
+private results/masked evidence/sanitized traces. Unknown usage stops later requests;
+failures/blocked/interrupted tasks remain in the plan. Export-only recovery fences
+late replies and never dispatches. Real requests/frozen workflows are not run by
+this implementation turn; tests use mocked transport and development inputs only.

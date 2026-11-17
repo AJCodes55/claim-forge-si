@@ -6,6 +6,8 @@ committed fixtures only; a missing fixture is ERROR, never a silent live call.
 """
 
 import hashlib
+from contextlib import contextmanager
+from contextvars import ContextVar
 import json
 import math
 import time
@@ -31,6 +33,23 @@ LIMITATIONS = [
     "Modeled reanalysis on a regional grid, not a station observation.",
     "Regional wind values cannot prove or disprove property-level roof damage; missing or low values are never evidence of fraud.",
 ]
+
+
+_REPLAY_SCENARIO=ContextVar('trusted_replay_scenario',default=None)
+
+@contextmanager
+def replay_scenario(*,fixture_key=None,fault=None):
+    """Finite private harness context; never derived from narrative/tool text.
+
+    Context-local state keeps normal app calls and concurrent sessions independent.
+    No URLs, executable arguments or network fallback can be supplied here.
+    """
+    if fixture_key is not None and (not isinstance(fixture_key,str) or len(fixture_key)!=64 or any(c not in '0123456789abcdef' for c in fixture_key)):
+        raise ValueError('invalid replay fixture key')
+    if fault not in (None,'TIMEOUT'):raise ValueError('unsupported replay fault')
+    token=_REPLAY_SCENARIO.set((fixture_key,fault))
+    try:yield
+    finally:_REPLAY_SCENARIO.reset(token)
 
 
 def _valid_response(value) -> bool:
@@ -108,6 +127,15 @@ def fetch_wind(
         "hourly": VARIABLES, "wind_speed_unit": "mph", "timezone": "UTC", "timeformat": "unixtime",
     }
     key = hashlib.sha256(json.dumps([SOURCE_VERSION, params], sort_keys=True).encode()).hexdigest()
+    scenario=_REPLAY_SCENARIO.get()
+    if scenario is not None:
+        expected,fault=scenario
+        if mode!=ProvenanceMode.REPLAYED:
+            return result(ToolStatus.ERROR,error='controlled replay cannot use live or cached source mode')
+        if expected is not None and key!=expected:
+            return result(ToolStatus.ERROR,error='approved replay fixture does not match structured query')
+        if fault=='TIMEOUT':
+            return result(ToolStatus.TIMEOUT,error='predeclared replay timeout fault',provenance={'fault_injection':'TIMEOUT'})
     stored = None
     if mode in (ProvenanceMode.CACHED, ProvenanceMode.REPLAYED):
         path = (fixture_dir if mode == ProvenanceMode.REPLAYED else cache_dir) / f"{key}.json"

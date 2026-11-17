@@ -1,19 +1,46 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-17. F-028 merged in PR #19 (36969d4).
+Last updated: 2026-11-17. F-029 merged in PR #20 (d7d97bc).
 
-**Active branch:** feature/phase5-results-contract (F-029 commit/push approved; PR pending).
-Base/rollback: 36969d4. Work: docs/work/F-029-results-contract.md.
+**Active branch:** feature/phase5-controlled-executor (F-031 commit/push approved; PR pending).
+Base/rollback: d7d97bc. Work: docs/work/F-031-controlled-executor.md.
 
 ## Current working agreement
 
-PR #19 merge verified (36969d4); fresh fetch found no unmerged branches. Main was
-fast-forwarded before feature/phase5-results-contract. F-029 builds the shared
-versioned offline evaluation results contract, strict validator, synthetic examples,
-export mapping and Ashutosh handoff. No live/model/frozen workflow execution,
-runner enablement, fabricated human judgments or dependencies. User approved
-committing/pushing this interface checkpoint before controlled executor work.
-Actual PDF confirmations, quota and final protocol/input freeze remain pending.
+PR #20 merge verified by fresh fetch (d7d97bc); main fast-forwarded before
+feature/phase5-controlled-executor. User prioritizes finishing the system, required
+architecture correctness and getting to UI/build/demo; no artificial team workload.
+F-031 builds the controlled course-client executor, approved immutable plan/input
+freeze, one-shot session journal/allowances, replay/fault controls and v1 result
+exports. F-030 remains reserved for offline analysis if delegated; we can finish it
+ourselves if faster. No live requests, frozen workflow execution, invented human
+reviews or dependencies. User approved publishing this verified checkpoint.
+Mock transport tests use
+synthetic development cases only. Actual reviews and scoped live quota approval
+remain prerequisites for real dispatch; macOS remains deferred.
+
+## F-031 verified local executor/export checkpoint
+
+Controlled inspect/freeze/execute/export now reuses the existing course client,
+shared preparation/engine, immutable review snapshots and F-029 contract. Exact
+operator-approved plan hashes bind committed inputs, fixed gateway/model, explicit
+whole-session calls/output reservations and one-shot journal claims. Unknown usage
+stops later I/O; interruption recovery fences and exports, never replays. All tasks
+remain terminal records, including blocked/failed/interrupted; projections reuse
+existing masking/traces. Preparation failures isolate their own source.
+
+Read CONTROLLED_EVALUATION.md for commands and timing/approval scope. Focused
+controller/session/replay and existing comparison/review gate: 113 passed. Final
+protocol-v3/source-equality checks: 53 passed. Full regression: 1256 passed, two
+existing Windows skips, one existing Starlette/httpx warning (336.76 s). No live
+request, held-out workflow execution or actual human review was made. Remaining:
+actual review/quota/final experiment, offline analysis, then UI/build/demo checks.
+Readiness CLI confirms eight missing PDF reviews for 135 primary evaluation tasks,
+two for development; the current uncommitted build correctly cannot freeze. Wheel
+passed offline with copy mode; all 21 frozen hashes match. No files staged or
+committed/pushed at the verification checkpoint; publication is now approved.
+Workload allocation is optional; finish tasks wherever
+fastest rather than reserving implementation to create teammate workload.
 
 ## F-029 verified local results-interface checkpoint
 

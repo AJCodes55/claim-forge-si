@@ -248,14 +248,15 @@ def verify_for_runner(workspace,*,protocol_hash):
     return directory
 
 
-def copy_confirmed_intake(workspace,*,row,protocol_hash,destination):
+def _copy_review_snapshot(workspace,*,row,protocol_hash,destination):
     """Return copied review receipt, or None for a missing/pending confirmation.
 
-    Only a fresh development comparison intake may consume this private helper.
+    Only a verified intake plan may consume this private helper; the public
+    wrapper below remains development-only.
     The source is opened read-only and a read transaction pins the same snapshot
     for checks and backup; no write transaction is held during SQLite backup.
     """
-    protocol.require(row['split']=='development' and row['pdf'] is not None,'only development PDF snapshots can execute')
+    protocol.require(row['pdf'] is not None,'review snapshot requires a PDF input')
     workspace,manifest,rows=_verify(workspace)
     protocol.require(manifest['protocol_hash']==protocol_hash,'review workspace belongs to a different runner protocol')
     case_id=row['source_case_id']
@@ -287,6 +288,12 @@ def copy_confirmed_intake(workspace,*,row,protocol_hash,destination):
         # writes alone do not prove that the copied artifact still matches.
         _uploaded_pdf(uploads,entry)
         return receipt
+
+
+def copy_confirmed_intake(workspace,*,row,protocol_hash,destination):
+    """Development runner boundary; broader copies require controlled-plan gates."""
+    protocol.require(row['split']=='development' and row['pdf'] is not None,'only development PDF snapshots can execute')
+    return _copy_review_snapshot(workspace,row=row,protocol_hash=protocol_hash,destination=destination)
 
 
 def save_status(workspace):

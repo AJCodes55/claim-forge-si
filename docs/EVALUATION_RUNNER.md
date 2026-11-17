@@ -148,3 +148,7 @@ Protocol verification and PDF checkpoint validation/copy are setup overhead outs
 active investigation counters. Human review/extraction is also input preparation,
 not active model investigation time. Disclose setup separately in future latency
 measurements; these fake wiring runs establish no latency or resource advantage.
+
+F-031 adds a separate [controlled executor](CONTROLLED_EVALUATION.md). This existing
+runner remains fake/development-only. Protocol v3 pins both paths; regenerate old
+drafts after code changes. No live/held-out workflow was run to implement F-031.
