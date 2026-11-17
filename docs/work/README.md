@@ -58,3 +58,7 @@ Commands run and their actual results (test counts, outputs).
 ## Pick-up notes
 Exactly where to resume; open questions.
 ```
+
+## Evaluation review checkpoint
+
+- [F-027](F-027-pdf-review-checkpoints.md): source-bound PDF review checkpoints; verified local tooling, actual human reviews pending.

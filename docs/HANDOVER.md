@@ -1,18 +1,50 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-16. F-025 merged in PR #16 (f63ffa9).
+Last updated: 2026-11-17. F-026 merged in PR #17 (0f11847).
 
-**Active branch:** feature/phase5-evaluation-runner (F-026 approved for commit/push; PR pending).
-Base/rollback: f63ffa9. Work: docs/work/F-026-evaluation-runner.md.
+**Active branch:** feature/phase5-pdf-review-checkpoints (F-027 approved for commit/push after stress checks; PR pending).
+Base/rollback: 0f11847. Work: docs/work/F-027-pdf-review-checkpoints.md.
 
 ## Current working agreement
 
-User authorized the next runner chunk after confirming merge. Fresh GitHub fetch
-verified PR #16 merged; main fast-forwarded before this branch. Implement shared
-sealed packet reuse, safe partial-date support and development-only fake dry runs.
-No frozen workflow/live model execution, automatic PDF approval, dependency change
-or dependency additions. User approved committing/pushing this checkpoint after
-the stress review. macOS stays deferred. Current work F-026.
+PR #17 merge verified with fresh fetch (0f11847); main fast-forwarded before
+creating feature/phase5-pdf-review-checkpoints. F-027 builds isolated PDF intake,
+review templates and explicit human confirmation receipts without grader-answer
+substitution, model calls or workflow dispatch. Actual human attestations must
+come from reviewers; no automatic confirmation. User now authorized commit/push
+after successful stress verification (2026-11-17).
+macOS remains deferred. Base/rollback 0f11847; work/F-027-pdf-review-checkpoints.md.
+
+## F-027 verified local review tooling checkpoint
+
+The helper prepares real PDF extraction into isolated private intake DBs, provides
+unconfirmed editable templates, and records explicit human confirmation atomically
+with audit receipts. Status verifies source/draft/input/action/invoice bindings.
+26 review tests plus 26 existing protocol/runner tests passed (52 total, 55.86 s).
+Full offline suite: 1151 passed, two existing Windows skips, one existing
+Starlette/httpx warning (228.83 s). No model/workflow calls or frozen file edits.
+
+Historical unconfirmed development workspace (now stale after stress code changes):
+var/evaluation/pdf-review-f9_s9fmo, bundle var/evaluation/protocol-3cqxx88d.
+Status: zero confirmed, two pending, zero failed. Both PDFs produce existing pypdf
+xref-recovery warnings during parsing; source bytes are preserved. Templates are
+not human approvals. See PDF_REVIEW_CHECKPOINTS.md for exact reviewer steps.
+The development runner still blocks PDF cases until a separate consumption step;
+actual human review, quota agreement and frozen/live executor are still pending.
+Publication is approved after final stress checks pass. Regenerate a review workspace
+against the final merged build before collecting actual human confirmations.
+
+## F-027 final stress verification (2026-11-17)
+
+Fixed explicit claim-artifact/metadata and pending-version checks, consistent
+transactional status reads, linked report rejection and atomic status replacement.
+All 34 review tests passed (54.15 s), including concurrent identical/competing
+confirmations and a fresh-process status check. Full regression after fixes:
+1159 passed, two existing Windows skips, one existing Starlette/httpx warning,
+281.45 s. All 21 frozen hashes unchanged; environment/runtime files excluded.
+User approved commit/push after these checks. No actual human confirmations,
+model calls or frozen investigation workflows. Prepare new review workspaces
+against the final merged build; prior drafts are deliberately stale, not rebound.
 
 ## F-026 completed local checkpoint
 

@@ -16,3 +16,7 @@ only with fake-model/replayed weather. Three modes share one sealed packet and
 have separate DBs. Holdouts, live mode and automatic PDF confirmation are disabled.
 Read [runner boundaries and nullable-date support](../../docs/EVALUATION_RUNNER.md).
 Regenerate protocol v2 bundles after code/rubric changes; old drafts reject.
+
+PDF intake/review: see [PDF_REVIEW_CHECKPOINTS.md](../../docs/PDF_REVIEW_CHECKPOINTS.md)
+for source-bound drafts, explicit human confirmation and verified private receipts.
+The development runner does not yet consume these records.
