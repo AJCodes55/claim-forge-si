@@ -291,3 +291,13 @@ runner continues to block PDF mode tasks until separate checkpoint integration.
 F-027 stress refinement: pending claim/artifact/version cross-check -> transactional
 status snapshot -> bounded atomic status export; duplicate concurrent confirmations
 serialize through the existing SQLite write transaction, never duplicate invoices.
+
+## F-028 verified PDF consumption
+
+Runner input/task verification -> optional same-protocol review preflight ->
+selected development PDF -> pending/missing BLOCKED or invalid FAILED -> confirmed
+source opened read-only with pinned read snapshot -> bounded PDF byte copy and
+SQLite backup -> verify copied input/audit/invoice -> shared packet preparation ->
+three independent fake mode DBs -> private result and provenance report. Original
+review DB remains untouched. No exported status JSON, reference invoice, old-build
+rebind or model-authored input authorizes execution; held-out/live gates stay closed.

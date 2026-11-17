@@ -1,19 +1,48 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-17. F-026 merged in PR #17 (0f11847).
+Last updated: 2026-11-17. F-027 merged in PR #18 (9db7a2c).
 
-**Active branch:** feature/phase5-pdf-review-checkpoints (F-027 approved for commit/push after stress checks; PR pending).
-Base/rollback: 0f11847. Work: docs/work/F-027-pdf-review-checkpoints.md.
+**Active branch:** feature/phase5-reviewed-pdf-runner (F-028 publication approved after stress checks; PR pending).
+Base/rollback: 9db7a2c. Work: docs/work/F-028-reviewed-pdf-runner.md.
 
 ## Current working agreement
 
-PR #17 merge verified with fresh fetch (0f11847); main fast-forwarded before
-creating feature/phase5-pdf-review-checkpoints. F-027 builds isolated PDF intake,
-review templates and explicit human confirmation receipts without grader-answer
-substitution, model calls or workflow dispatch. Actual human attestations must
-come from reviewers; no automatic confirmation. User now authorized commit/push
-after successful stress verification (2026-11-17).
-macOS remains deferred. Base/rollback 0f11847; work/F-027-pdf-review-checkpoints.md.
+PR #18 merge verified by fresh fetch (9db7a2c); main fast-forwarded before creating
+feature/phase5-reviewed-pdf-runner. F-028 integrates verified confirmed PDF intake
+snapshots into the development-only fake comparison runner. Original review DBs
+stay untouched; pending confirmations stay blocked and invalid checkpoints fail.
+No fabricated human reviews, grader-answer inputs, live/frozen workflow dispatch,
+dependency change or automatic rebind. User authorized commit/push after final
+stress checks pass. macOS remains deferred.
+
+## F-028 verified local integration checkpoint
+
+Optional --pdf-review-workspace now copies verified confirmed development PDF
+intakes read-only into fresh comparison storage, then uses the existing shared
+packet/isolated three-mode path. Original reviews stay untouched. Pending/missing
+confirmations block; invalid supplied checkpoints fail three tasks with zero PDF
+model dispatch. Reports retain receipt/source/draft/version lineage. No exported
+status JSON or grader invoice authorizes execution. 57 focused checks passed
+(130.42 s); full offline regression: 1173 passed, two existing Windows skips,
+one existing Starlette/httpx warning (325.68 s). No actual human confirmations.
+CLI verification with fresh unconfirmed development workspace:
+var/evaluation/protocol-925ga2c8, var/evaluation/pdf-review-gs8yznji ->
+var/evaluation/dry-run-3eh1cbka/report.json: 36 planned, 30 saved, six blocked,
+zero failed; fake-model/replayed and quality_metrics false. No confirmations made.
+Old workspaces remain deliberately stale after code/build changes. All 21 frozen
+hashes match. Live/frozen execution, quota approval and final authoritative-input
+freeze remain pending. Publication is now approved after stress verification.
+macOS stays deferred.
+
+## F-028 final stress verification
+
+Persisted destination PDF bytes now revalidate before dispatch. Added faults for
+copy corruption/write failure/unrelated source cases, plus a concurrent writer
+proof that SQLite backup keeps the validated read snapshot. All 18 integration
+stress tests passed (51.30 s); final full regression 1177 passed, two existing
+Windows skips, one existing Starlette/httpx warning (338.19 s). No actual human
+review, live model or frozen workflow execution. User authorized this checkpoint
+commit/push; regenerate actual review workspaces against the final merged build.
 
 ## F-027 verified local review tooling checkpoint
 

@@ -516,8 +516,9 @@ F-025 prepares/verifies the deterministic private draft and separate input/gradi
 task artifacts; see docs/EVALUATION_PROTOCOL.md. This is preregistration setup,
 not final freeze or execution. F-026 implements verified shared-packet reuse and
 partial-date support with a development-only fake runner (docs/EVALUATION_RUNNER.md).
-F-027 supplies source-bound PDF review tooling; actual human confirmations and
-runner consumption remain pending. Live quota approval, reviewed frozen/live executor and
+F-027 supplies source-bound PDF review tooling; F-028 consumes verified snapshots
+in the development fake runner. Actual human confirmations, approved live quota,
+reviewed frozen/live executor and
 committed final protocol remain explicit prerequisites. No frozen
 workflow/model calls run during preparation. macOS verification is deferred.
 

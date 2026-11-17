@@ -62,3 +62,5 @@ Exactly where to resume; open questions.
 ## Evaluation review checkpoint
 
 - [F-027](F-027-pdf-review-checkpoints.md): source-bound PDF review checkpoints; verified local tooling, actual human reviews pending.
+
+- [F-028](F-028-reviewed-pdf-runner.md): verified PDF snapshot consumption in the development runner; verified checkpoint, user approved publication after stress checks.

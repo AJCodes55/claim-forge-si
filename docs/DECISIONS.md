@@ -267,3 +267,26 @@ truncate the previous report on failed replacement. Concurrent identical reviews
 must yield one invoice/receipt/action; competing actions yield one winner. A fresh
 process must verify the same saved confirmation without replay. No identity/auth
 or host-owner tamper-proof guarantee is added.
+
+**D-074 · 2026-11-17 · Copy verified review snapshots into isolated development comparisons.**
+F-028 accepts optional same-protocol PDF review workspaces. Validate actual DB
+receipt/action/invoice/source/draft/input lineage, never exported status JSON.
+Read-only source connection plus read transaction supplies a consistent SQLite
+backup; bound uploaded bytes retain the original server artifact ID. Validate the
+copy before dispatch and preserve original review DB state. Pending/missing reviews
+block; invalid selected reviews fail all three tasks, never falling back to grader
+answers or silently dropping denominators. Record receipt/version/hash lineage and
+retain identical shared packets and separate mutable mode DBs. Rejected: mutating
+review DBs as workflow state, re-extracting/re-confirming invoices, accepting stale
+builds, trusting status exports, enabling frozen/live execution or treating synthetic
+test reviews/fake replies as quality evidence. Final quality execution must pin
+actual approved review inputs alongside the committed protocol/build.
+
+
+F-028 final stress refinement: rehash the persisted destination PDF before returning
+a copied intake; successful source reads/writes alone are insufficient. Regression
+faults cover destination corruption, copy-write failure and unrelated source cases.
+A concurrent writer test proves backup retains the validated read snapshot rather
+than mixing later invoice changes into the copied receipt. Original source changes
+after the snapshot do not rewrite the independently validated snapshot or authorize
+new work on that mutated source. No human review or quality claim is inferred.

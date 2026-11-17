@@ -20,8 +20,9 @@ bundles reject and must be regenerated. Editing pinned code/rubric changes hashe
 
 Only primary development inputs are eligible. A core/attack case ID rejects
 before a client or run DB is created; unsupported --live/repetition flags reject.
-PDF cases become explicit BLOCKED records until actual human confirmation support
-is supplied. Grader reference invoice/label/rationale files are never substituted
+PDF cases stay BLOCKED unless --pdf-review-workspace supplies a valid, confirmed
+same-protocol checkpoint. F-028 copies confirmed development intake snapshots;
+missing/pending reviews block and invalid supplied reviews fail. Grader reference invoice/label/rationale files are never substituted
 into intake or prompts. The verifier reads grading only for artifact consistency;
 the runner consumes verified input/task byte snapshots, not answer projections.
 The command does not read .env or construct an OpenAICompatibleClient.
@@ -90,7 +91,9 @@ Every command creates ignored private var/evaluation/dry-run-SESSION storage:
 
 Status SAVED_REVIEW means a fake workflow result reached the real human review
 gate; it is not coverage approval or model success. A full development invocation
-plans 36 tasks: 30 structured mode runs and six blocked PDF tasks. Reports carry
+plans 36 tasks. With no confirmed PDF reviews, 30 structured mode runs save results
+and six PDF tasks block; confirming one/two development PDFs enables three/six
+additional fake mode runs. Invalid supplied reviews fail their three tasks. Reports carry
 quality_metrics:false and model:fake-model; never put these outcomes into final
 accuracy/latency/cost tables. Tokens/active counters describe this debug process,
 not live-course model resource estimates. Unknown failures retain a failure type
@@ -106,3 +109,42 @@ its committed protocol/build, and run the three-mode comparison with failure/
 unknown-usage accounting. Independent grounding grading, safeguards evaluation,
 report/PPT/demo and teammate/macOS reproduction remain separate. No new live or
 frozen execution authorization is implied by this development checkpoint.
+
+
+## F-028: consume verified development PDF reviews
+
+```text
+uv run python eval/comparison/runner.py dry-run var/evaluation/protocol-DIRECTORY --pdf-review-workspace var/evaluation/pdf-review-DIRECTORY
+```
+
+First follow [PDF review steps](PDF_REVIEW_CHECKPOINTS.md). Both artifacts must
+bind the same current protocol/build. No rebind, re-extraction, re-confirmation or
+reference-invoice substitution occurs. The runner preflights workspace metadata
+before dispatching any task. For each selected development PDF, it verifies source,
+claim, declarations, draft, product action, audit receipt and authoritative invoice,
+opens the original review DB read-only, pins a read transaction and backs it up to
+a new comparison intake. It copies bounded verified PDF bytes under the original
+server artifact ID and rechecks both the copied DB and persisted PDF bytes before
+dispatch. A partially copied
+or invalid intake never dispatches a PDF model call. Source review DBs remain
+VALIDATED with zero evidence runs; each mode receives its own downstream DB.
+
+The original confirmed invoice, artifact/draft versions and full-PDF security
+signals are preserved. One preparation feeds all three modes identically. Private
+source_groups.review_checkpoint records source/draft hashes, original versions,
+action/request hash and receipt digest/workspace lineage. status.json is only an
+export and is never an execution authority. Pending/missing confirmations remain
+BLOCKED; invalid checkpoints remain FAILED for every planned mode. All 36 tasks
+stay in the report denominator, including partial review sets.
+
+This is still fake-model/replayed development wiring with quality_metrics:false.
+Synthetic test confirmations are not human approvals. A future quality executor
+must freeze the actual approved review evidence/authoritative inputs with its
+execution manifest before dispatch, in addition to protocol/build/source hashes.
+Core/attack, live calls, repeated quality trials and crash auto-replay remain
+unsupported. No new application API, dependency, migration or auth claim is added.
+
+Protocol verification and PDF checkpoint validation/copy are setup overhead outside
+active investigation counters. Human review/extraction is also input preparation,
+not active model investigation time. Disclose setup separately in future latency
+measurements; these fake wiring runs establish no latency or resource advantage.

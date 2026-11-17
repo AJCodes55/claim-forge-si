@@ -18,7 +18,7 @@ import protocol
 from adjudicator.contracts.schemas import ClaimInput, Contract, Id, PDFConfirmationRequest, PolicyDeclarations, Sha256, utcnow
 from adjudicator.ingestion.intake import confirm_invoice, load_case, load_draft, submit_claim
 from adjudicator.ingestion.pdf import artifact_path, store_upload
-from adjudicator.ingestion.private_files import ensure_private_directory
+from adjudicator.ingestion.private_files import ensure_private_directory, open_private_file
 from adjudicator.storage.db import connect, transaction
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -115,6 +115,14 @@ def prepare(bundle,*,split='development'):
     return directory,manifest
 
 
+def _uploaded_pdf(upload_dir,entry):
+    # Re-read a bounded byte snapshot, not a status export or an unbounded file.
+    with artifact_path(upload_dir,entry['artifact_id']).open('rb') as file:
+        data=file.read(10*1024*1024+1)
+    protocol.require(len(data)<=10*1024*1024 and protocol.digest(data)==entry['source_sha256'],'stored PDF changed or exceeds size limit')
+    return data
+
+
 def _bound_case(workspace,manifest,rows,case_id):
     protocol.require(case_id in rows,'case is not a selected PDF review input')
     entry=next(e for e in manifest['cases'] if e['source_case_id']==case_id)
@@ -124,7 +132,7 @@ def _bound_case(workspace,manifest,rows,case_id):
     upload_dir=_child(directory,'uploads')
     row=rows[case_id]
     protocol.require(protocol.file_hash(protocol.source_path(ROOT,row['pdf']['path'],'data/cases/pdf'))==entry['source_sha256'],'original PDF changed')
-    protocol.require(protocol.file_hash(artifact_path(upload_dir,entry['artifact_id']))==entry['source_sha256'],'stored PDF changed')
+    _uploaded_pdf(upload_dir,entry)
     return entry,database
 
 
@@ -232,6 +240,53 @@ def status(workspace):
         'model_calls':0,'cases':cases,'confirmed':sum(c['status']=='CONFIRMED' for c in cases),
         'pending':sum(c['status']=='AWAITING_INPUT_CONFIRMATION' for c in cases),
         'failed':sum(c['status'] in ('PREPARATION_FAILED','INVALID') for c in cases)}
+
+
+def verify_for_runner(workspace,*,protocol_hash):
+    directory,manifest,_=_verify(workspace)
+    protocol.require(manifest['protocol_hash']==protocol_hash,'review workspace belongs to a different runner protocol')
+    return directory
+
+
+def copy_confirmed_intake(workspace,*,row,protocol_hash,destination):
+    """Return copied review receipt, or None for a missing/pending confirmation.
+
+    Only a fresh development comparison intake may consume this private helper.
+    The source is opened read-only and a read transaction pins the same snapshot
+    for checks and backup; no write transaction is held during SQLite backup.
+    """
+    protocol.require(row['split']=='development' and row['pdf'] is not None,'only development PDF snapshots can execute')
+    workspace,manifest,rows=_verify(workspace)
+    protocol.require(manifest['protocol_hash']==protocol_hash,'review workspace belongs to a different runner protocol')
+    case_id=row['source_case_id']
+    if case_id not in rows:return None
+    protocol.require(rows[case_id]==row,'review checkpoint input differs from runner input')
+    entry,database=_bound_case(workspace,manifest,rows,case_id)
+    # A read-only URI also prevents opening a missing/invalid source as a new DB.
+    with closing(sqlite3.connect(database.as_uri()+'?mode=ro',uri=True,isolation_level=None)) as source:
+        source.execute('BEGIN')
+        protocol.require(source.execute('SELECT COUNT(*) FROM cases').fetchone()[0]==1,'review snapshot contains unrelated cases')
+        case=_check_intake(source,entry,row)
+        receipts=source.execute('SELECT receipt_json FROM evaluation_pdf_reviews').fetchall()
+        if not receipts:
+            protocol.require(case.execution_state=='AWAITING_INPUT_CONFIRMATION','validated PDF has no evaluation review receipt')
+            return None
+        protocol.require(len(receipts)==1,'ambiguous PDF review receipts')
+        receipt=json.loads(receipts[0][0]);_check_receipt(source,entry,receipt,protocol_hash)
+        upload=_uploaded_pdf(_child(database.parent,'uploads'),entry)
+        destination=_workspace(destination)
+        protocol.require(not destination.exists(),'comparison intake destination already exists')
+        ensure_private_directory(destination)
+        uploads=_child(destination,'uploads');ensure_private_directory(uploads)
+        with os.fdopen(open_private_file(uploads/(entry['artifact_id']+'.pdf')),'wb') as file:file.write(upload)
+        with closing(connect(destination/'intake.sqlite3')) as target:
+            source.backup(target)
+            with transaction(target):
+                _check_intake(target,entry,row);_check_receipt(target,entry,receipt,protocol_hash)
+        # Validate persisted destination bytes too; successful source reads or
+        # writes alone do not prove that the copied artifact still matches.
+        _uploaded_pdf(uploads,entry)
+        return receipt
 
 
 def save_status(workspace):
