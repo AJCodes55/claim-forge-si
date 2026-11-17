@@ -66,3 +66,5 @@ Exactly where to resume; open questions.
 - [F-028](F-028-reviewed-pdf-runner.md): verified PDF snapshot consumption in the development runner; verified checkpoint, user approved publication after stress checks.
 
 - [F-029](F-029-results-contract.md): shared saved-results contract, synthetic examples and analysis handoff; verified local checkpoint, publication pending.
+
+- [F-031](F-031-controlled-executor.md): controlled course executor, session allowances/recovery and v1 exports; verified local checkpoint, publication pending.

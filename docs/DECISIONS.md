@@ -305,3 +305,28 @@ as approval, unknown-as-zero, model proposals/human overrides as predictions, an
 competing workstreams independently inventing schemas. Existing app schema/DB and
 runner execution remain unchanged. Actual source/review freeze, live exporter and
 human grading are subsequent work; report/PPT remain with Monisha.
+
+**D-076 · 2026-11-17 · Finish controlled execution with frozen inputs, one-shot sessions and explicit exports.**
+F-031 freezes committed protocol/build, actual authoritative source/review/control
+hashes and the complete selected task plan with explicit session call/output caps.
+The exact operator-approved plan is bound to a one-shot SQLite claim. Reserve
+before model I/O, stop on unknown usage, never refund uncertain reservations or
+replay after interruption. Keep code-owned results, all planned denominators,
+partial checkpoints and immutable finalized v1 exports. Readiness is metadata-only.
+Private generalized PDF snapshot copying is only used behind these plan gates;
+the existing development runner retains its strict development wrapper. Finite
+context-local weather replay controls honor timeout fixtures without affecting
+normal app calls. Reject stale inputs/config, reduced held-out cohorts and duplicate
+execution. Failed input preparation does not abandon unrelated sources. No app DB
+migration/dependency or live request is part of this build. Tests use mocked course
+HTTP/development sources, never held-out workflows or fabricated human reviews.
+Rejected: promoting fake output, self-approved quota, copying grader invoices,
+automatic uncertain-call retries, unknown-as-zero, mixing timing allocations and
+adding work merely to distribute it. Actual reviews/quota/final experiment remain.
+
+F-031 timing clarification before any new live/frozen run: saved-result quantiles
+are separate from failed/partial checkpoint durations; unstarted blocked tasks are
+not latency samples. All tasks remain in outcome/failure denominators. Shared
+preparation is charged inside active time and reported once separately, not added
+again as setup. The scoring guide is pinned, so this clarification invalidates old
+drafts instead of retrospectively changing a measured result.

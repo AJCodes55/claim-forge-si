@@ -532,6 +532,9 @@ F-029 supplies the shared saved-results v1 contract, strict validator, generated
 schemas and synthetic examples before parallel exporter/analysis implementation.
 See docs/EVALUATION_RESULTS_CONTRACT.md and docs/ASHUTOSH_EVALUATION_HANDOFF.md.
 No live exports, metrics or judgments are created by this preparation checkpoint.
+F-031 supplies the committed-input/approved-plan course executor and v1 export path;
+see docs/CONTROLLED_EVALUATION.md. Implementation uses mocked development transport;
+actual human reviews, quota approval and real evaluation remain prerequisites.
 
 ### 5C Evaluate triage and grounding
 

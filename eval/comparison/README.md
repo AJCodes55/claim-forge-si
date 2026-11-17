@@ -22,3 +22,8 @@ for source-bound drafts, explicit human confirmation and verified private receip
 F-028 adds optional `--pdf-review-workspace WORKSPACE` to the development-only fake
 runner. Only verified same-protocol confirmed snapshots can dispatch; pending PDFs
 block and invalid supplied checkpoints fail. Original reviews remain untouched.
+
+F-031 provides `controlled.py inspect/freeze/execute/export` with committed-input,
+explicit plan-approval and one-shot session gates. See
+[CONTROLLED_EVALUATION.md](../../docs/CONTROLLED_EVALUATION.md). Protocol v3 is a
+draft until those prerequisites are met; runner.py remains development/fake-only.

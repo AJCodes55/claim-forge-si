@@ -40,7 +40,9 @@ package without redesigning the application.
 3. Separate development diagnostics, primary core, attack-parent groups and repeats.
    Follow the preregistered protocol; repeats/variants are not independent samples.
 4. Active latency p50/p95 using nearest rank with known n and missing n; preserve
-   known partial failure durations. Show model/tool/replan counts and complete vs
+   known partial failure durations separately from saved-result quantiles. Exclude
+   unstarted BLOCKED tasks from latency samples while retaining their planned
+   outcome/failure counts. Show model/tool/replan counts and complete vs
    partial/unknown token usage separately. Dollars remain UNKNOWN without verified
    pricing. Do not claim speed/cost gains from fake runs or omit setup limitations.
 5. Human-grading templates keyed by run_set_id/task_id/finding_id/citation index/

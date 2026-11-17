@@ -136,7 +136,7 @@ def build(root=ROOT):
             relative=path.relative_to(root).as_posix()
             bound=source_path(root,relative,'src/adjudicator')
             code[relative]=file_hash(bound)
-    for name in ['uv.lock','pyproject.toml','eval/comparison/protocol.py','eval/comparison/runner.py','eval/comparison/pdf_review.py']:
+    for name in ['uv.lock','pyproject.toml','eval/comparison/protocol.py','eval/comparison/runner.py','eval/comparison/pdf_review.py','eval/comparison/controlled.py']:
         code[name]=file_hash(root/name)
     limits=ExecutionLimits(max_replans=2,max_tool_attempts=8,max_active_seconds=120.0,max_tokens=36000).model_dump(mode='json')
     try:revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True,stderr=subprocess.DEVNULL).strip()
@@ -152,13 +152,14 @@ def build(root=ROOT):
             for repetition in repetitions:
                 identity=digest(canonical([seed,row['source_case_id'],mode,repetition]).encode())[:24]
                 tasks.append({'task_id':'eval-'+identity,'source_case_id':row['source_case_id'],'split':row['split'],'mode':mode,
+                    'parent_case_id':next(g['parent_case_id'] for g in grading if g['source_case_id']==row['source_case_id']),
                     'repetition':repetition,'stage':'PROPOSED_REPEAT' if repetition>1 else 'PRIMARY',
                     'initial_packet_group':'initial-'+digest(canonical([seed,row['source_case_id']]).encode())[:24],
-                    'blocked_by':(['PDF_REVIEW_REQUIRED'] if row['pdf'] else [])+(['FROZEN_EXECUTION_NOT_ENABLED'] if row['split']!='development' else [])})
+                    'blocked_by':(['PDF_REVIEW_REQUIRED'] if row['pdf'] else [])+(['OPERATOR_PLAN_APPROVAL_REQUIRED'] if row['split']!='development' else [])})
     payloads={'inputs':inputs,'grading':grading,'tasks':tasks}
-    protocol={'protocol_version':'comparison-protocol-v2-development-runner','status':'DRAFT_NOT_AUTHORIZED_TO_EXECUTE','schema_version':SCHEMA_VERSION,
+    protocol={'protocol_version':'comparison-protocol-v3-controlled-executor','status':'DRAFT_NOT_AUTHORIZED_TO_EXECUTE','schema_version':SCHEMA_VERSION,
         'model':{'id':'@30875-fall26-openai/gpt-5-nano','reasoning_effort':'low','provider':'course-managed','pricing':'UNKNOWN'},
-        'executor_status':'OFFLINE_DEVELOPMENT_ONLY_SHARED_PREPARATION_V1','weather_mode':'REPLAYED','modes':MODES,'limits':limits,'build_revision':revision,'code_hashes':code,'source_hashes':sources,
+        'executor_status':'CONTROLLED_OPERATOR_APPROVED_EXECUTOR_V1','weather_mode':'REPLAYED','modes':MODES,'limits':limits,'build_revision':revision,'code_hashes':code,'source_hashes':sources,
         'datasets':datasets,'prompt_versions':{'recommendation':PROMPT_VERSION,'semantic_verifier':VERIFIER_VERSION},
         'counts':{'inputs':len(inputs),'primary_core':90,'attack_variants':45,'development':36,'proposed_additional_repeats':18},
         'outcome_counts':{split:dict(Counter(row['expected_outcome'] for row in grading if row['split']==split)) for split in SPLITS},

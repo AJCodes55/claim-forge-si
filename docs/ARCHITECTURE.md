@@ -301,3 +301,15 @@ it and separate grader truth/human judgments. Model/file/cross-task checks retai
 missing/failure/unknown states and reject unsafe artifacts. App SCHEMA_VERSION and
 SQLite are unchanged; new source modules are automatically pinned by protocol code
 hashing. See EVALUATION_RESULTS_CONTRACT.md and ASHUTOSH_EVALUATION_HANDOFF.md.
+
+## F-031 controlled executor and export
+
+eval/comparison/controlled.py orchestrates inspect/freeze/execute/export. It reuses
+existing typed intake/shared preparation/three-mode engine and exports F-029 v1.
+adjudicator/evaluation/session.py owns a separate private session journal for
+one-shot approval, task transitions, pre-I/O model reservations, usage stops and
+fencing. App SQLite v4 and normal UI/service paths are unchanged. Weather replay
+context is finite and context-local. PDF source copies remain read-only with bound
+human receipts. Controlled plans independently resolve draft protocol prerequisites;
+protocol preparation alone never authorizes a run. CONTROLLED_EVALUATION.md defines
+commands, output/recovery, timing scopes and remaining real-evaluation prerequisites.

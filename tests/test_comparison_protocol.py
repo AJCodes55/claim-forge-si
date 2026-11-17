@@ -64,7 +64,7 @@ def test_missing_policy_dates_are_preserved_and_blocked_not_invented_or_discarde
         assert row['declarations']['deductible_all_perils']==row['partial_declarations']['deductible_all_perils']
         assert row['partial_declarations']['policy_period_start'] is None
         assert row['partial_declarations']['deductible_all_perils'] is not None
-        assert all('FROZEN_EXECUTION_NOT_ENABLED' in task['blocked_by'] for task in rows['tasks'] if task['source_case_id']==row['source_case_id'])
+        assert all('OPERATOR_PLAN_APPROVAL_REQUIRED' in task['blocked_by'] for task in rows['tasks'] if task['source_case_id']==row['source_case_id'])
 
 
 def test_preparation_never_constructs_model_client_or_runs_workflow_tools(protocol,monkeypatch):
