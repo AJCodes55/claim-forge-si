@@ -329,3 +329,9 @@ controlled.py export -> analyze.py grading-template (R1 all primary, R2 six-case
 subset) -> humans fill CSVs -> analyze.py metrics BUNDLE PROTOCOL --grading ... ->
 metrics.json/tables.md. metrics calls validate_bundle, then load_answers (protocol
 self-hash, grading hash, exact source coverage), then per-cohort/mode blocks.
+
+## F-032 picker flow
+
+UI init -> GET /api/dev-cases (hide picker if empty) -> user picks -> GET
+/api/dev-cases/{id} [+ invoice.pdf] -> newClaim/setClaim/setInvoice with fresh
+DEV-NNN-xxxxxxxx ID -> user Save/Upload -> existing uploads -> /api/cases -> confirm.

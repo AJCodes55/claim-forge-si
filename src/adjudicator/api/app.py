@@ -15,7 +15,9 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 
+from fastapi.responses import Response
 from adjudicator.api.boundary import LocalBoundary, error
+from adjudicator.api.dev_cases import load_dev_cases, pdf_bytes as dev_pdf, public as dev_public
 from adjudicator.api.runtime import JobRunner
 from adjudicator.contracts import api as contracts, schemas
 from adjudicator.contracts.api import (
@@ -166,6 +168,29 @@ def create_app(settings=None, *, index=None, client_factory=None):
                 'upload_max_bytes': settings.upload_max_bytes, 'weather_mode': settings.weather_mode,
                 'model_id': 'fake-model' if settings.app_profile == 'test' else settings.course_llm_model,
                 'offline': settings.app_profile == 'test', 'synthetic_only': True}
+
+    # Development cases prefill the browser form only; nothing is saved or run here.
+    dev = load_dev_cases(index.policy_id, index.policy_version)
+
+    def dev_case(source_case_id):
+        if source_case_id not in dev:
+            raise NotFound('unknown development case')
+        return dev[source_case_id]
+
+    @app.get('/api/dev-cases')
+    def list_dev_cases():
+        return [{'source_case_id': key, 'input_mode': case['claim']['input_mode']} for key, case in dev.items()]
+
+    @app.get('/api/dev-cases/{source_case_id}')
+    def get_dev_case(source_case_id: Id):
+        return dev_public(dev_case(source_case_id))
+
+    @app.get('/api/dev-cases/{source_case_id}/invoice.pdf')
+    def get_dev_case_pdf(source_case_id: Id):
+        data = dev_pdf(dev_case(source_case_id), settings.upload_max_bytes)
+        if data is None:
+            raise NotFound('development case has no invoice PDF')
+        return Response(data, media_type='application/pdf')
 
     @app.post('/api/cases/{case_id}/uploads', response_model=ArtifactReference, status_code=201)
     async def upload(case_id: Id, request: Request, conn: DB):

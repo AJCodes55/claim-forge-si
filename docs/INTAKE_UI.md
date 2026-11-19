@@ -146,3 +146,14 @@ are ignored under `var/ui-preview/`. Owned QA servers are stopped after checks.
 No live APIs, frozen core/attack workflows, real credentials or working DBs were
 used. This is intake completion, not Phase 4 completion: progress/evidence,
 investigation controls, triage review/resume UI and final evaluation follow later.
+
+## Development-case picker (F-032)
+
+The sidebar "Development case" select loads one of the 12 synthetic development
+cases into the form with a fresh case ID (`DEV-NNN-` plus eight random hex
+characters, so each load is a new case and run namespace with visible lineage).
+PDF cases attach their invoice PDF to the file input; the user still uploads,
+reviews the extraction and explicitly confirms. Nothing is saved until the normal
+Save/Upload button. Core and attack cases are not offered. Verified in headless
+Chrome: DEV-001 saved as Intake validated; DEV-002 reached Human confirmation
+required; no console errors.

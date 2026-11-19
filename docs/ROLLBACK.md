@@ -175,3 +175,8 @@ execution is authorized by this note.
 Rollback point 16b54cc. F-030 only adds eval/analysis/, its test and docs; no app,
 schema, DB or dependency change. Reverting the branch commit removes it cleanly.
 Analysis outputs and grading sheets live in ignored var/ and are never deleted by rollback.
+
+## F-032 development-case picker rollback
+
+Rollback point e4c1164 (merged PR #22). Adds three read-only GET routes, one small
+module and UI controls; no schema, DB or dependency change. Revert the commit.

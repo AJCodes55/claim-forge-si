@@ -175,3 +175,18 @@ ApiJobResponse gains optional workflow_mode for original INVESTIGATE receipts
 Run execution status gains nullable stop_reason from its saved budget. A normal
 review boundary can have no budget-stop reason; result/case reasons remain
 separate, not inferred. No DB migration or dependency changes.
+
+## Development-case picker (F-032)
+
+Read-only, never saves or runs anything:
+
+- GET `/api/dev-cases`: `[{source_case_id, input_mode}]` for the 12 cases in
+  `data/cases/dev_cases.json`. Empty when the file is absent or its policy differs.
+- GET `/api/dev-cases/{source_case_id}`: `{source_case_id, claim, declarations}` with
+  only claim/declaration fields. Labels, rationales, arithmetic truth, expected
+  invoices and weather fixture keys are never returned. Unknown IDs (including
+  CORE/ATK) return 404.
+- GET `/api/dev-cases/{source_case_id}/invoice.pdf`: the case's own PDF bytes for the
+  two PDF cases; the dataset reference must resolve directly inside `data/cases/pdf`.
+
+The browser then uses the normal upload, `/api/cases` and confirmation endpoints.

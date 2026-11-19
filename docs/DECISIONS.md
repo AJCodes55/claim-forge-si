@@ -343,3 +343,12 @@ strictly; the second-rater subset is protocol repeat_plan.source_case_ids.
 Rejected: calling protocol.verify (breaks after any commit), JSON grading sheets
 (harder for humans), recomputing M1 materiality (duplicate rule), automatic
 consensus, and unknown usage/duration treated as zero.
+
+**D-078 · 2026-11-17 · Development-case picker prefills the form through read-only routes.**
+The UI loads dev cases from three read-only GET routes over an allowlisted projection
+of dev_cases.json; core/attack files are never opened. Each load gets a fresh
+DEV-NNN-<8 hex> case ID for isolation and visible lineage. PDF cases attach their
+own bundled PDF so extraction and human confirmation still run. Rejected: a server
+import that saves cases directly (bypasses the user's review of values), a DB
+lineage column (schema change for little value), client-supplied file paths, and
+offering core/attack cases.

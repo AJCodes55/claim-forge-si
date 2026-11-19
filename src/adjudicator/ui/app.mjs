@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 const form = $('claim-form');
 let config = null, detail = null, dirty = false, busy = false, uploaded = null;
 let attemptedConfirmation = null, uncertain = null, deferred = null;
-let page = 0, hasNext = false, view = 'intake', progressBusy = false, listGeneration = 0;
+let page = 0, hasNext = false, view = 'intake', progressBusy = false, listGeneration = 0, devCases = [];
 const investigation = mountInvestigation({api, caseChanged:syncCase, selected:writeLocation, guardChanges,
   busyChanged:value => { progressBusy = value; updateView(); }});
 const pageSize = 6;
@@ -125,9 +125,10 @@ function updateView() {
   $('confirm-invoice').hidden = !pending;
   $('confirm-invoice').disabled = locked || !config || !!uncertain;
   $('confirm-invoice').textContent = locked && pending ? 'Confirming…' : 'Confirm invoice →';
-  for (const id of ['new-claim', 'refresh-cases', 'load-case', 'load-example', 'check-saved']) $(id).disabled = locked || !config;
+  for (const id of ['new-claim', 'refresh-cases', 'load-case', 'load-example', 'check-saved', 'dev-case', 'load-dev-case']) $(id).disabled = locked || !config;
   $('load-example').hidden = saved;
   $('example-note').hidden = saved;
+  $('dev-case-picker').hidden = saved || !devCases.length;
   document.querySelectorAll('.steps li').forEach((step, index) => {
     const active = index === (pending ? 1 : saved ? 2 : 0);
     step.classList.toggle('active', active);
@@ -296,6 +297,42 @@ function example() {
   dirty = true; notice('Synthetic example loaded. Review or edit it before saving.'); updateView();
 }
 
+async function loadDevCaseList() {
+  // Optional: a server without the development dataset simply hides the picker.
+  try { devCases = await api('/api/dev-cases'); } catch { devCases = []; }
+  if (!Array.isArray(devCases)) devCases = [];
+  const select = $('dev-case'); select.replaceChildren(node('option', 'Choose a development case'));
+  select.firstChild.value = '';
+  for (const item of devCases) {
+    const option = node('option', `${item.source_case_id} · ${item.input_mode === 'PDF_UPLOAD' ? 'PDF invoice' : 'Line items'}`);
+    option.value = item.source_case_id; select.append(option);
+  }
+}
+
+async function devCase() {
+  const sourceId = $('dev-case').value;
+  if (!idPattern.test(sourceId)) throw new InputError([{path:'dev_case', message:'Choose a development case to load.'}]);
+  // Fetch everything before touching the form so a failed load keeps current values.
+  const value = await api('/api/dev-cases/' + encodeURIComponent(sourceId));
+  let file = null;
+  if (value.claim.input_mode === 'PDF_UPLOAD') {
+    const response = await fetch(`/api/dev-cases/${encodeURIComponent(sourceId)}/invoice.pdf`, {credentials:'same-origin', cache:'no-store'});
+    if (!response.ok) throw new ApiFailure({code:'NOT_FOUND'}, response.status);
+    file = new File([await response.blob()], `${sourceId}.pdf`, {type:'application/pdf'});
+  }
+  newClaim();
+  // A fresh suffix gives each load its own case/run identity; the prefix keeps source lineage.
+  setClaim({...value.claim, case_id:`${sourceId}-${crypto.randomUUID().slice(0, 8)}`}, value.declarations);
+  setInvoice(value.claim.invoice || {});
+  if (file) {
+    // The PDF still goes through the normal server upload, extraction and human confirmation.
+    const transfer = new DataTransfer(); transfer.items.add(file);
+    $('pdf-file').files = transfer.files; $('pdf-file').dispatchEvent(new Event('change'));
+  }
+  dirty = true;
+  notice(`Development case ${sourceId} loaded. Review or edit it before ${file ? 'uploading' : 'saving'}.`); updateView();
+}
+
 async function refreshCases() {
   const generation = ++listGeneration;
   try {
@@ -411,6 +448,7 @@ $('intake-view').addEventListener('click', () => setView('intake'));
 $('investigation-view').addEventListener('click', () => setView('investigation'));
 $('new-claim').addEventListener('click', () => guardChanges(newClaim));
 $('load-example').addEventListener('click', () => guardChanges(example));
+$('load-dev-case').addEventListener('click', () => guardChanges(() => task(devCase)));
 $('load-case-form').addEventListener('submit', event => {
   event.preventDefault(); const caseId = $('load-case-id').value;
   guardChanges(() => task(() => loadCase(caseId)));
@@ -505,6 +543,7 @@ async function initialize() {
     $('environment').textContent = config.offline ? 'Offline demo · Synthetic data only' : 'Course model · Synthetic data only';
     $('policy').textContent = `${config.policy_id} / ${config.policy_version}`;
     $('upload-limit').textContent = `${config.upload_max_bytes / 1048576} MiB`;
+    await loadDevCaseList();
     await refreshCases();
     const params = new URLSearchParams(location.hash.slice(1));
     if (params.has('case')) await task(() => loadCase(params.get('case')));
