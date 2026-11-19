@@ -169,3 +169,9 @@ export-only recovery; do not reset/delete a consumed journal or replay its calls
 Protocol preparation remains non-executing; operator review/approval is still
 required. No rollback/deletion, human attestation or actual live/frozen workflow
 execution is authorized by this note.
+
+## F-030 evaluation analysis rollback
+
+Rollback point 16b54cc. F-030 only adds eval/analysis/, its test and docs; no app,
+schema, DB or dependency change. Reverting the branch commit removes it cleanly.
+Analysis outputs and grading sheets live in ignored var/ and are never deleted by rollback.

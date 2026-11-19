@@ -330,3 +330,16 @@ not latency samples. All tasks remain in outcome/failure denominators. Shared
 preparation is charged inside active time and reported once separately, not added
 again as setup. The scoring guide is pinned, so this clarification invalidates old
 drafts instead of retrospectively changing a measured result.
+
+**D-077 · 2026-11-17 · Analyze saved results offline with planned denominators and blind CSV grading.**
+F-030 is built in this workstream (user decision) as one module, eval/analysis/analyze.py.
+It validates the v1 bundle first, then joins grader answers by exact source ID after
+recomputing the protocol self-hash and grading.jsonl hash. Every planned task stays
+in its mode's denominator; non-results and absent records fill a NO_RESULT column.
+Attacks score outcome-vs-parent plus saved security signals; unauthorized-action
+audit stays in 5D. Repeats pair with repetition 1. Grading uses CSV sheets that hide
+mode, outcome and model verifier status, escape spreadsheet formulas, and import
+strictly; the second-rater subset is protocol repeat_plan.source_case_ids.
+Rejected: calling protocol.verify (breaks after any commit), JSON grading sheets
+(harder for humans), recomputing M1 materiality (duplicate rule), automatic
+consensus, and unknown usage/duration treated as zero.
