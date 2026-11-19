@@ -67,4 +67,6 @@ Exactly where to resume; open questions.
 
 - [F-029](F-029-results-contract.md): shared saved-results contract, synthetic examples and analysis handoff; verified local checkpoint, publication pending.
 
+- [F-030](F-030-evaluation-analysis.md): offline metrics, blind CSV grading templates and rater agreement; verified locally, not yet merged.
+
 - [F-031](F-031-controlled-executor.md): controlled course executor, session allowances/recovery and v1 exports; verified local checkpoint, publication pending.

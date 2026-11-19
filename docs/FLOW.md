@@ -322,3 +322,10 @@ private results/masked evidence/sanitized traces. Unknown usage stops later requ
 failures/blocked/interrupted tasks remain in the plan. Export-only recovery fences
 late replies and never dispatches. Real requests/frozen workflows are not run by
 this implementation turn; tests use mocked transport and development inputs only.
+
+## F-030 analysis flow
+
+controlled.py export -> analyze.py grading-template (R1 all primary, R2 six-case
+subset) -> humans fill CSVs -> analyze.py metrics BUNDLE PROTOCOL --grading ... ->
+metrics.json/tables.md. metrics calls validate_bundle, then load_answers (protocol
+self-hash, grading hash, exact source coverage), then per-cohort/mode blocks.

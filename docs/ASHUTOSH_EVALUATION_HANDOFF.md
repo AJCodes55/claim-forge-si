@@ -1,5 +1,9 @@
 # Agent handoff: evaluation analysis and independent grading
 
+> **Status 2026-11-17:** this package was built in the main workstream as F-030
+> (see EVALUATION_ANALYSIS.md). Do not start a parallel implementation; review or
+> extend F-030 instead. The text below is kept as the original specification.
+
 ## Task for Ashutosh's coding agent
 
 Build the offline results-analysis and human-grading package against the shared

@@ -538,6 +538,10 @@ actual human reviews, quota approval and real evaluation remain prerequisites.
 
 ### 5C Evaluate triage and grounding
 
+F-030 implements offline metrics, arithmetic comparison, latency/usage summaries,
+blind CSV citation grading and rater agreement (docs/EVALUATION_ANALYSIS.md). Tested
+on synthetic bundles only; real results need the approved frozen execution first.
+
 Report sample count, outcome accuracy, per-class precision/recall and confusion matrix. Independently grade cited excerpt existence and semantic support, arithmetic correctness and treatment of missing evidence. Inspect all flagged reasons or a predeclared reviewed subset. Keep invalid outputs, failed calls and abstentions visible in denominators and failure summaries.
 
 ### 5D Evaluate safeguards and recovery

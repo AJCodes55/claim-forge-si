@@ -1,9 +1,22 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-17. F-029 merged in PR #20 (d7d97bc).
+Last updated: 2026-11-17. F-031 merged in PR #21 (16b54cc).
 
-**Active branch:** feature/phase5-controlled-executor (F-031 commit/push approved; PR pending).
-Base/rollback: d7d97bc. Work: docs/work/F-031-controlled-executor.md.
+**Active branch:** feature/phase5-evaluation-analysis (F-030; not merged, no PR yet).
+Base/rollback: 16b54cc. Work: docs/work/F-030-evaluation-analysis.md.
+
+## F-030 offline analysis (current)
+
+Built here instead of delegating to Ashutosh (user decision). eval/analysis/analyze.py
+produces deterministic metrics.json/tables.md from a validated v1 bundle plus the
+protocol's grader-only answers, and blind CSV grading templates with strict import
+and rater agreement. Read EVALUATION_ANALYSIS.md and D-077. 21 focused tests pass.
+Native macOS full suite (first recorded): `uv sync --locked`, then 1277 passed, two
+Windows-only skips, one existing warning (118.50 s). The macOS release gate script
+and a teammate clean checkout are still not run. No live
+calls, label/contract/app changes or dependencies. Not yet run on real output:
+remaining Phase 5 order is final UI/build changes, commit, PDF reviews, quota,
+freeze/approve/execute, human grading, then this analysis and report/demo.
 
 ## Current working agreement
 

@@ -313,3 +313,10 @@ context is finite and context-local. PDF source copies remain read-only with bou
 human receipts. Controlled plans independently resolve draft protocol prerequisites;
 protocol preparation alone never authorizes a run. CONTROLLED_EVALUATION.md defines
 commands, output/recovery, timing scopes and remaining real-evaluation prerequisites.
+
+## F-030 offline analysis
+
+eval/analysis/analyze.py sits after the F-031 export. It reads only validated v1
+bundles (adjudicator.evaluation.results) and the protocol's grading.jsonl, and writes
+metrics/tables plus CSV grading sheets. It has no model, tool, DB or workflow access.
+See EVALUATION_ANALYSIS.md.
