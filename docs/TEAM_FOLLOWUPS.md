@@ -2,6 +2,9 @@
 
 ## Existing case datasets in the UI · user decision 2026-11-16
 
+> **Done 2026-11-17 (F-032):** the development-case picker is implemented. See
+> INTAKE_UI.md and docs/work/F-032-dev-case-picker.md. The text below is the original request.
+
 The user will take help from other teammates to connect the existing project case
 datasets to the UI. This is recorded for handoff, not included in F-021 intake or
 the next progress/evidence chunk. No importer or automatic dataset ingestion has

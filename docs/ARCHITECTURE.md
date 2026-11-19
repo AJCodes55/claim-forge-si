@@ -320,3 +320,9 @@ eval/analysis/analyze.py sits after the F-031 export. It reads only validated v1
 bundles (adjudicator.evaluation.results) and the protocol's grading.jsonl, and writes
 metrics/tables plus CSV grading sheets. It has no model, tool, DB or workflow access.
 See EVALUATION_ANALYSIS.md.
+
+## F-032 development-case picker
+
+api/dev_cases.py reads data/cases/dev_cases.json once at app creation and serves an
+allowlisted claim/declaration projection plus each PDF case's own invoice bytes.
+It is a form prefill source only; all saves use the existing intake services.

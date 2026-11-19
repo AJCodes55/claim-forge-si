@@ -1,11 +1,22 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-17. F-031 merged in PR #21 (16b54cc).
+Last updated: 2026-11-17. F-030 merged in PR #22 (e4c1164).
 
-**Active branch:** feature/phase5-evaluation-analysis (F-030; not merged, no PR yet).
-Base/rollback: 16b54cc. Work: docs/work/F-030-evaluation-analysis.md.
+**Active branch:** feature/phase4-dev-case-picker (F-032; pushed, not merged, no PR yet).
+Base/rollback: e4c1164. Work: docs/work/F-032-dev-case-picker.md.
 
-## F-030 offline analysis (current)
+## F-032 development-case picker (current)
+
+Sidebar select loads any of the 12 dev cases into the intake form with a fresh
+DEV-NNN-xxxxxxxx case ID; PDF cases attach their own PDF and still need upload and
+human confirmation. Three read-only GET routes, labels never returned, core/attack
+never offered. See D-078 and INTAKE_UI.md. Full suite 1281 passed on macOS; release
+gate PASS (also PASS when the user ran it on macOS); headless Chrome click-through
+clean. UI design polish remains deferred. Remaining before freeze: teammate clean
+checkout, optional live dev re-check (needs paid calls; ask first), then commit the
+final build and start PDF reviews/quota.
+
+## F-030 offline analysis (merged PR #22)
 
 Built here instead of delegating to Ashutosh (user decision). eval/analysis/analyze.py
 produces deterministic metrics.json/tables.md from a validated v1 bundle plus the
