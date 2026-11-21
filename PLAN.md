@@ -625,18 +625,26 @@ For every work package, record its implementation files, runnable command or tes
 
 ### Mandatory release checks
 
-- [ ] Source and policy validation completed, or explicitly documented unavailable capabilities are reflected in scope and results.
-- [ ] Exactly one invoice input mode per claim; PDF confirmation is versioned and cannot be bypassed.
-- [ ] Arithmetic fixtures pass; tax-rule uncertainty and materiality are handled separately from calculation tolerance.
-- [ ] Evidence/run/document bindings and required-check completion determine outcomes in trusted code.
-- [ ] Baseline, fixed and dynamic modes use the sealed packet protocol without cross-run leakage.
-- [ ] PII failure blocks model submission; detection misses and false positives are measured honestly.
-- [ ] Tested unauthorized tool actions, review bypass, secret exposure and duplicate completion are absent; unresolved failures block release.
-- [ ] Review replay with identical content returns the saved result; changed content, wrong-case access and stale actions are rejected.
-- [ ] Crash/restart preserves evidence, consumed/reserved budgets, cancellation and lease fencing.
-- [ ] UI drives the real workflow, shows provenance and uncertainty, and survives refresh/restart.
-- [ ] Three-mode metrics, citation grading, attack/PII tests and fault-recovery records are reproducible.
+- [x] Source and policy validation completed, or explicitly documented unavailable capabilities are reflected in scope and results.
+- [x] Exactly one invoice input mode per claim; PDF confirmation is versioned and cannot be bypassed.
+- [x] Arithmetic fixtures pass; tax-rule uncertainty and materiality are handled separately from calculation tolerance.
+- [x] Evidence/run/document bindings and required-check completion determine outcomes in trusted code.
+- [x] Baseline, fixed and dynamic modes use the sealed packet protocol without cross-run leakage.
+- [x] PII failure blocks model submission; detection misses and false positives are measured honestly.
+- [x] Tested unauthorized tool actions, review bypass, secret exposure and duplicate completion are absent; unresolved failures block release.
+- [x] Review replay with identical content returns the saved result; changed content, wrong-case access and stale actions are rejected.
+- [x] Crash/restart preserves evidence, consumed/reserved budgets, cancellation and lease fencing.
+- [x] UI drives the real workflow, shows provenance and uncertainty, and survives refresh/restart.
+- [x] Three-mode metrics, citation grading, attack/PII tests and fault-recovery records are reproducible.
 - [ ] Demo, slides, report, AI disclosure and limitations match the frozen build and recorded results.
+
+Release evidence (2026-11-21): docs/source_validation.md; docs/PDF_REVIEW_CHECKPOINTS.md
+and 10 confirmed reviews; arithmetic 45/45 vs independent truth; docs/EVALUATION_RESULTS.md
+(required checks, sealed packets, permission audit 0 violations, privacy scan,
+LLM-judged grounding with human check); docs/PII.md and docs/INJECTION_DEFENSES.md
+(measured misses remain); tests/test_resume*.py and tests/test_recovery.py;
+scripts/check_local_release.py PASS on macOS. Open: demo/slides/report/AI disclosure,
+teammate clean checkout. Known limits: READY never reached; detector misses.
 
 ### Reference inputs
 

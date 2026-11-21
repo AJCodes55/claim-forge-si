@@ -66,3 +66,12 @@ columns from the template) so LLM or spreadsheet output becomes a gradable sheet
 six rejections including a "ROWS GRADED" footer). The LLM file arrived wrapped as
 one quoted column per line; it was unwrapped mechanically (every row parsed to the
 same 7 fields) before merging. Final graded analysis: var/evaluation/analysis-5sda1fmi-graded.
+
+## Adaptive case study, permission audit and privacy scan (2026-11-21)
+Branch feature/phase5-safeguards-case-study. Option (a) chosen for the adaptive
+point (report honestly, live demo). 33 analysis tests pass (4 new, hand-derived
+oracle: adaptive totals, an injected baseline weather call flagged as a violation,
+raw coordinates in a trace detected, changed inputs rejected). Frozen run: 13/45
+dynamic course changes, 0 improved, 1 worsened (ATK-05); 0 permission violations
+across 153 traces; 0 raw coordinates/IDs/PII spans in 306 shared exports.
+Write-up: docs/EVALUATION_RESULTS.md. PLAN.md release checklist 11/12 ticked.

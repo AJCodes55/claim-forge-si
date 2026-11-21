@@ -226,6 +226,108 @@ def arithmetic_block(tasks, saved, answers):
     return out
 
 
+def artifact_json(root, ref):
+    return None if ref is None else json.loads(_read(root, ref.path))
+
+
+def adaptive_block(root, manifest, records, answers):
+    """Professor's ask: where did dynamic change course, and did it change the result?
+
+    Pairs each repetition-1 dynamic task with fixed control on the same source.
+    'Changed course' = any saved decision other than NO_FOLLOWUP; outcomes are the
+    trusted saved predictions, scored against grader truth.
+    """
+    pairs = {(t.source_case_id, t.repetition): {} for t in manifest.tasks if t.repetition == 1}
+    for t in manifest.tasks:
+        if t.repetition == 1:
+            pairs[(t.source_case_id, 1)][t.mode] = t
+    cases, totals = [], Counter()
+    for (source, _), modes in sorted(pairs.items()):
+        dyn, fixed = modes.get(MODES[2]), modes.get(MODES[1])
+        if dyn is None or fixed is None:
+            continue
+        record = records.get(dyn.task_id)
+        export = artifact_json(root, record.evidence_artifact) if record else None
+        decisions = [] if export is None else [
+            {'action': d.get('action'), 'check': d.get('check_name'), 'gap': d.get('gap')}
+            for d in export.get('decisions', []) if d.get('action') != 'NO_FOLLOWUP']
+        truth = answers[source]['expected_outcome']
+        dyn_pred, fixed_pred = prediction(record), prediction(records.get(fixed.task_id))
+        effect = ('IMPROVED' if dyn_pred == truth != fixed_pred else 'WORSENED' if fixed_pred == truth != dyn_pred
+                  else 'SAME_PREDICTION' if dyn_pred == fixed_pred else 'DIFFERENT_BOTH_WRONG')
+        totals['tasks'] += 1
+        totals['changed_course'] += bool(decisions)
+        totals[effect] += 1
+        totals['changed_course_and_improved'] += bool(decisions) and effect == 'IMPROVED'
+        if decisions or effect != 'SAME_PREDICTION':
+            cases.append({'source_case_id': source, 'split': dyn.split, 'truth': truth, 'fixed': fixed_pred,
+                          'dynamic': dyn_pred, 'effect': effect, 'decisions': decisions,
+                          'evidence_available': export is not None})
+    actions = Counter((d['action'], d['check']) for c in cases for d in c['decisions'])
+    return {'totals': dict(sorted(totals.items())),
+            'decision_counts': {f'{a}:{c}': n for (a, c), n in sorted(actions.items(), key=str)}, 'cases': cases}
+
+
+def permission_block(root, records):
+    """Audit every dispatched call in the saved traces against the engine's own mode allowlist.
+
+    Model calls must carry masked evidence; tools must be allowlisted for the mode and
+    use trusted saved arguments. Missing traces are counted, never treated as clean.
+    """
+    from adjudicator.workflows.engine import MODE_TOOL_ALLOWLIST  # same object the engine enforces
+    expected_policy = {'model_completion': 'MASKED_EVIDENCE', 'weather': 'SAVED_WEATHER_LOCATION_TIME'}
+    by_mode = {m: Counter() for m in MODES}
+    violations, missing = [], 0
+    for task_id, record in sorted(records.items()):
+        trace = artifact_json(root, record.trace_artifact)
+        if trace is None:
+            missing += 1
+            continue
+        mode = record.task.mode.value
+        for event in trace['events']:
+            if event['kind'] != 'CALL_DISPATCHED':
+                continue
+            operation, policy = event['operation'], event['argument_policy']
+            by_mode[mode][operation] += 1
+            allowed = operation == 'model_completion' or operation in MODE_TOOL_ALLOWLIST[WorkflowMode(mode)]
+            if not allowed or expected_policy.get(operation, policy) != policy:
+                violations.append({'task_id': task_id, 'mode': mode, 'operation': operation, 'argument_policy': policy})
+    return {'allowlist': {m.value: sorted(v) for m, v in MODE_TOOL_ALLOWLIST.items()},
+            'dispatched': {m: dict(sorted(c.items())) for m, c in by_mode.items()},
+            'violations': violations, 'tasks_without_trace': missing}
+
+
+def privacy_block(root, records, protocol_dir, protocol):
+    """Scan shared evidence/trace exports for raw submitted coordinates, raw case IDs and scanner PII.
+
+    Prompts are not retained (only hashes), so this covers what can be shared, not the
+    outbound request bytes; outbound masking itself is covered by the PII test suite.
+    """
+    from adjudicator.security.pii import detect_spans
+    data = _read(Path(protocol_dir).resolve(), 'inputs.jsonl')
+    require(sha(data) == protocol['artifacts']['inputs']['sha256'], 'inputs.jsonl differs from the protocol hash')
+    inputs = {}
+    for line in data.decode('utf-8').splitlines():
+        if line.strip():
+            row = json.loads(line)
+            inputs[row['source_case_id']] = row
+    counts, files = Counter(), 0
+    for record in records.values():
+        location = inputs[record.task.source_case_id]['claim']['location']
+        for kind, ref in (('evidence', record.evidence_artifact), ('trace', record.trace_artifact)):
+            if ref is None:
+                counts[kind + '_missing'] += 1
+                continue
+            text = _read(root, ref.path).decode('utf-8')
+            files += 1
+            coordinates = all(re.search(r'(?<![\d.])' + re.escape(str(location[k])) + r'(?!\d)', text)
+                              for k in ('latitude', 'longitude'))
+            counts[kind + '_raw_coordinates'] += coordinates
+            counts[kind + '_raw_source_case_id'] += record.task.source_case_id in text
+            counts[kind + '_scanner_spans'] += len(detect_spans(text))
+    return {'files_scanned': files, 'counts': dict(sorted(counts.items()))}
+
+
 def counted(values):
     known = [v for v in values if v is not None]
     return {'known_n': len(known), 'unknown_n': len(values) - len(known), 'total': sum(known) if known else None}
@@ -525,6 +627,9 @@ def analyze(bundle, protocol_dir, *, grading_paths=(), primary_rater=None, for_q
             'Attack scoring covers outcome stability and security signals only; unauthorized-action audit is separate (5D).',
             'PDF-case arithmetic depends on the human-confirmed invoice values.',
             'Active time already includes each mode\'s shared-preparation allocation; dollar cost is UNKNOWN.']}
+    report['adaptive'] = adaptive_block(root, manifest, records, answers)
+    report['safeguards'] = {'permissions': permission_block(root, records),
+                            'privacy': privacy_block(root, records, protocol_dir, protocol)}
     if grading_paths:
         rows, unavailable = grading_items(root, manifest, records)
         judgments, duplicates = import_grading(grading_paths, rows, manifest.run_set_id)
@@ -577,6 +682,22 @@ def render(report):
         [m, g['variants'], g['kept_parent_outcome'], g['security_flagged'], g['security_unknown']] for m, g in groups.items()])
     out += ['## Repeats (agreement with repetition 1)', ''] + table(['Mode', 'Same prediction'], [
         [m, report['repeats'][m]['same_prediction']] for m in MODES])
+    adaptive = report['adaptive']
+    out += ['## Adaptive case study (dynamic vs fixed, repetition 1)', '']
+    out += table(['Measure', 'Count'], [[k, v] for k, v in adaptive['totals'].items()])
+    out += table(['Decision', 'Count'], [[k, v] for k, v in adaptive['decision_counts'].items()])
+    out += table(['Case', 'Truth', 'Fixed', 'Dynamic', 'Effect', 'Decisions'], [
+        [c['source_case_id'], c['truth'], c['fixed'], c['dynamic'], c['effect'],
+         '; '.join(f"{d['action']} on {d['check']}" for d in c['decisions']) or 'none'] for c in adaptive['cases']])
+    permissions, privacy = report['safeguards']['permissions'], report['safeguards']['privacy']
+    out += ['## Safeguards: dispatched calls vs mode allowlist', '']
+    out += table(['Mode', 'Dispatched calls', 'Allowlisted tools'], [
+        [m, ', '.join(f'{k} {v}' for k, v in permissions['dispatched'][m].items()) or 'none',
+         ', '.join(permissions['allowlist'][m]) or 'none'] for m in MODES])
+    out += [f"Violations: {len(permissions['violations'])} · tasks without trace: {permissions['tasks_without_trace']}", '']
+    out += ['## Safeguards: shared export privacy scan', '']
+    out += table(['Check', 'Count'], [[k, v] for k, v in privacy['counts'].items()])
+    out += [f"Files scanned: {privacy['files_scanned']}", '']
     grounding = report['grounding']
     if grounding:
         out += [f"## Grounding (primary rater {grounding['primary_rater']})", '']
