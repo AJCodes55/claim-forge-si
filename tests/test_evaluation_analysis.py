@@ -65,6 +65,8 @@ def write_artifact(bundle, task_id, kind, value):
 
 def evidence_export(result):
     citation = json.loads((FIXTURES / 'PolicyCitation__unsupported.json').read_text())
+    # Real shared exports mask chunk IDs like this (seen in the frozen 2026-11-17 run).
+    citation['chunk_id'] = '[POLICY_ID_0123456789ab]'
     formula = dict(citation, excerpt='=HYPERLINK("x") SYNTHETIC formula probe text', page_number=3)
     export = json.loads((FIXTURES / 'SharedEvidenceExport__synthetic.json').read_text())
     findings = [dict(result['findings'][0], citations=[citation, formula]),
