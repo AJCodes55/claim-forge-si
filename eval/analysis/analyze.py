@@ -5,6 +5,7 @@ Denominators come from the manifest plan, so missing/failed tasks stay visible.
 
   metrics BUNDLE PROTOCOL_DIR --out DIR [--grading CSV ...] [--primary-rater ID]
   grading-template BUNDLE PROTOCOL_DIR --rater-id ID --out FILE [--second-rater-subset]
+  merge-judgments TEMPLATE JUDGMENTS --rater-id ID --out FILE   (CSV or Excel judgments)
 
 BUNDLE is an evaluation-results-v1 export (controlled.py); PROTOCOL_DIR is the
 private protocol-* bundle whose grading.jsonl holds expected answers.
@@ -16,7 +17,9 @@ import hashlib
 import json
 import math
 import re
+import zipfile
 from collections import Counter
+from xml.etree import ElementTree
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
@@ -336,19 +339,106 @@ def import_grading(paths, rows, run_set_id):
                 require(row['run_set_id'] == run_set_id, where + ': run_set_id differs from bundle')
                 require(key in kinds, where + ': unknown task/finding/citation key')
                 require(RATER.match(row['rater_id'] or ''), where + ': invalid rater ID')
-                values = {f: (row[f] or '').strip().upper() for f in ALLOWED}
-                for field, allowed in ALLOWED.items():
-                    require(values[field] in allowed, f'{where}: invalid {field}')
-                if kinds[key] == 'FINDING':
-                    require(values['location_correct'] == '', where + ': location_correct applies to citation rows')
-                else:
-                    require(values['material'] == '', where + ': material applies to finding rows')
+                values = checked_values(row, kinds[key], where)
                 identity = (row['rater_id'],) + key
                 if identity in judgments:
                     require(judgments[identity] == values, where + ': conflicting judgment for the same rater and key')
                     duplicates += 1
                 judgments[identity] = values
     return judgments, duplicates
+
+
+def checked_values(row, kind, where):
+    """Normalize one row's judgment cells and enforce which fields apply to which row kind."""
+    values = {f: (row.get(f) or '').strip().upper() for f in ALLOWED}
+    for field, allowed in ALLOWED.items():
+        require(values[field] in allowed, f'{where}: invalid {field}')
+    if kind == 'FINDING':
+        require(values['location_correct'] == '', where + ': location_correct applies to citation rows')
+    else:
+        require(values['material'] == '', where + ': material applies to finding rows')
+    return values
+
+
+def read_xlsx(path):
+    """First sheet of an Excel workbook as dict rows, standard library only.
+
+    Graders often save from Excel as a workbook even when asked for CSV.
+    shortcut: reads text/shared-string/number cells only, not dates or formulas; enough for grading sheets.
+    """
+    ns = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
+    with zipfile.ZipFile(path) as book:
+        names = book.namelist()
+        shared = [''.join(t.text or '' for t in item.iter(ns + 't'))
+                  for item in ElementTree.fromstring(book.read('xl/sharedStrings.xml')).findall(ns + 'si')] \
+            if 'xl/sharedStrings.xml' in names else []
+        table = []
+        for row in ElementTree.fromstring(book.read('xl/worksheets/sheet1.xml')).iter(ns + 'row'):
+            cells = {}
+            for cell in row.findall(ns + 'c'):
+                letters = re.match(r'[A-Z]+', cell.get('r')).group()
+                index = sum((ord(c) - 64) * 26 ** i for i, c in enumerate(reversed(letters))) - 1
+                value = cell.find(ns + 'v')
+                if cell.get('t') == 's' and value is not None:
+                    cells[index] = shared[int(value.text)]
+                elif cell.get('t') == 'inlineStr':
+                    cells[index] = ''.join(t.text or '' for t in cell.iter(ns + 't'))
+                else:
+                    cells[index] = value.text if value is not None else ''
+            table.append([cells.get(i, '') for i in range(max(cells) + 1)] if cells else [])
+    require(table, 'workbook has no rows')
+    header = table[0]
+    return header, [dict(zip(header, r + [''] * (len(header) - len(r)))) for r in table[1:] if any(r)]
+
+
+def read_judgments(path):
+    """Key + judgment rows from a CSV or Excel file (a full graded sheet or a key-only file)."""
+    with open(path, 'rb') as file:
+        is_xlsx = file.read(4) == b'PK\x03\x04'  # by content: Excel files are often saved with a .csv name
+    if is_xlsx:
+        header, rows = read_xlsx(path)
+    else:
+        with open(path, newline='', encoding='utf-8-sig') as file:
+            reader = csv.DictReader(file)
+            header, rows = reader.fieldnames or [], list(reader)
+    required = ['task_id', 'finding_id', 'citation_index', *ALLOWED, 'notes']
+    require(all(name in header for name in required), 'judgment file needs columns: ' + ', '.join(required))
+    return rows
+
+
+def merge_judgments(template_path, judgments_path, rater_id, out):
+    """Fill a blank template's judgment columns from another tool's output, then write a gradable sheet.
+
+    Every template row must appear exactly once in the judgments (identical repeats
+    dedupe); unknown keys reject. Display columns always come from the template, so
+    an LLM or spreadsheet cannot alter the excerpts or IDs being graded.
+    """
+    require(RATER.match(rater_id), 'rater ID must be 1-64 letters, digits, dot, dash or underscore')
+    with open(template_path, newline='', encoding='utf-8') as file:
+        reader = csv.DictReader(file)
+        require(reader.fieldnames == HEADER, 'template header differs')
+        template = list(reader)
+    kinds = {(r['task_id'], r['finding_id'], r['citation_index']): 'FINDING' if r['citation_index'] == '' else 'CITATION'
+             for r in template}
+    found = {}
+    for number, row in enumerate(read_judgments(judgments_path), start=2):
+        where = f'{Path(judgments_path).name} row {number}'
+        index = (row['citation_index'] or '').strip()
+        index = index[:-2] if index.endswith('.0') else index  # spreadsheet number formatting of 0, 1, 2
+        key = ((row['task_id'] or '').strip(), (row['finding_id'] or '').strip(), index)
+        require(key in kinds, where + ': unknown task/finding/citation key')
+        values = {**checked_values(row, kinds[key], where), 'notes': (row.get('notes') or '').strip()}
+        require(key not in found or found[key] == values, where + ': conflicting judgments for the same key')
+        found[key] = values
+    missing = [k for k in kinds if k not in found]
+    require(not missing, f'{len(missing)} template rows have no judgment, first: {"/".join(missing[0]) if missing else ""}')
+    with open(out, 'x', newline='', encoding='utf-8') as file:
+        writer = csv.writer(file, lineterminator='\n')
+        writer.writerow(HEADER)
+        for row in template:
+            judged = found[(row['task_id'], row['finding_id'], row['citation_index'])]
+            writer.writerow([rater_id if h == 'rater_id' else cell(judged[h]) if h in judged else row[h] for h in HEADER])
+    return len(template)
 
 
 def grounding_block(rows, unavailable, judgments, duplicates, primary, manifest):
@@ -515,9 +605,17 @@ def main(argv=None):
     metrics.add_argument('--expected-manifest-sha256')
     template.add_argument('--rater-id', required=True)
     template.add_argument('--second-rater-subset', action='store_true')
+    merge = commands.add_parser('merge-judgments')
+    merge.add_argument('template', type=Path)
+    merge.add_argument('judgments', type=Path)
+    merge.add_argument('--rater-id', required=True)
+    merge.add_argument('--out', type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        if args.command == 'metrics':
+        if args.command == 'merge-judgments':
+            rows = merge_judgments(args.template, args.judgments, args.rater_id, args.out)
+            print(json.dumps({'status': 'MERGED', 'out': str(args.out), 'rows': rows, 'rater_id': args.rater_id}))
+        elif args.command == 'metrics':
             report = analyze(args.bundle, args.protocol, grading_paths=args.grading, primary_rater=args.primary_rater,
                              for_quality=args.for_quality, expected_manifest_sha256=args.expected_manifest_sha256)
             args.out.mkdir(parents=True, exist_ok=False)  # a fresh directory per analysis; never overwrite
@@ -535,7 +633,7 @@ def main(argv=None):
     except AnalysisError as failure:
         print(json.dumps({'status': 'REJECTED', 'reason': str(failure)}))
         return 1
-    except (ValueError, KeyError, OSError) as failure:
+    except (ValueError, KeyError, OSError, zipfile.BadZipFile, ElementTree.ParseError) as failure:
         # Pydantic/JSON errors can quote untrusted values; report only the type.
         print(json.dumps({'status': 'REJECTED', 'failure_type': type(failure).__name__}))
         return 1

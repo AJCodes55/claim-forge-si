@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-17. F-030 merged in PR #22 (e4c1164).
 
-**Active branch:** fix/analysis-masked-chunk-ids (pushed, not merged, no PR yet). Base 13347ac.
+**Active branch:** feature/phase5-grading-merge (pushed, not merged). Base 30a2493 (PR #24 merged).
 
 ## Evaluation freeze (2026-11-17): LIFTED after the one approved execution
 
@@ -53,7 +53,13 @@ Finished in ~45 min: 153/153 SAVED_RESULT, 370 network calls (all usage KNOWN),
 Grading sheets: var/evaluation/grading-5sda1fmi/grading-R1.csv (82 findings, 65
 citations, 28 cases), grading-R2.csv (subset: 18 findings, 14 citations, 5 cases;
 one subset case has no findings). Fix: masked chunk IDs broke template parsing
-(fix/analysis-masked-chunk-ids). Next: human grading, adaptive-example decision,
+(fix/analysis-masked-chunk-ids, PR #24 merged).
+GRADING DONE 2026-11-21 (D-079): llm-judge graded R1 147/147; human R2 32 rows.
+LLM-judged grounding: location 35/35 fixed, 30/30 dynamic; SUPPORTED 13/35 fixed,
+10/30 dynamic (rest mostly UNCLEAR: coverage cites only the insuring clause);
+baseline returns no citations. Human vs LLM: location 14/14, material 18/18,
+support 21/26. Graded analysis: var/evaluation/analysis-5sda1fmi-graded.
+Next: adaptive-example decision,
 5D safeguards summary, report/demo, then UI polish.
 
 ## F-032 development-case picker (current)
