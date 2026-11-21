@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-21. Evaluation, grading and safeguards analysis merged (PR #26, da5367a).
 
-**Active branch:** none. PR #26 merged (da5367a); local main = origin/main.
+**Active branch:** feature/followup-exclusion-presentation (F-033 follow-up; pushed, not merged). Base 74e4068.
 
 ## Evaluation freeze (2026-11-17): LIFTED after the one approved execution
 

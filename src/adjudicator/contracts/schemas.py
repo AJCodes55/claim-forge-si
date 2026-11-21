@@ -741,7 +741,7 @@ class TraceEvent(Contract):
     inherited_calls: int | None = Field(default=None, ge=0)
     model: Literal["gpt-5-nano", "gpt-5-nano-2025-08-07", "fake", "fake-model", "fake-verifier", "OTHER"] | None = None
     model_ref: TraceRef | None = None
-    prompt_version: Literal["baseline-v9-framed-evidence", "policy-support-v8-human-context", "baseline-v10-exact-evidence-ids", "policy-support-v9-strict-conditions", "OTHER"] | None = None
+    prompt_version: Literal["baseline-v9-framed-evidence", "policy-support-v8-human-context", "baseline-v10-exact-evidence-ids", "policy-support-v9-strict-conditions", "baseline-v11-exclusion-clause-guide", "OTHER"] | None = None
     fence: int | None = Field(default=None, ge=1)
 
 
