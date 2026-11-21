@@ -116,6 +116,18 @@ def build(tmp_path):
             record['result_artifact'] = write_artifact(bundle, task['task_id'], 'result', saved)
             if (source, mode) in (('CORE-A', F), ('CORE-A', B)):
                 record['evidence_artifact'] = write_artifact(bundle, task['task_id'], 'evidence', evidence_export(saved))
+            if (source, mode) == ('CORE-A', D):
+                export = evidence_export(saved)
+                export['result']['findings'] = []  # decisions only; keeps grading rows unchanged
+                export['decisions'] = [{'action': 'REQUEST_CLARIFICATION', 'check_name': 'ARITHMETIC', 'gap': 'Invoice mismatch.'},
+                                       {'action': 'NO_FOLLOWUP', 'check_name': None, 'gap': None}]
+                record['evidence_artifact'] = write_artifact(bundle, task['task_id'], 'evidence', export)
+            if source == 'CORE-A' and mode in (B, F) and repetition == 1:
+                # Fixed: allowed model + weather calls (raw coordinates leak on purpose). Baseline: forbidden weather.
+                events = [{'kind': 'CALL_DISPATCHED', 'operation': 'model_completion', 'argument_policy': 'MASKED_EVIDENCE'},
+                          {'kind': 'CALL_DISPATCHED', 'operation': 'weather', 'argument_policy': 'SAVED_WEATHER_LOCATION_TIME'}]
+                trace = {'events': events, 'note': 'at 29.76, -95.37' if mode == F else ''}
+                record['trace_artifact'] = write_artifact(bundle, task['task_id'], 'trace', trace)
         records.append(record)
     manifest = {'contract_version': 'evaluation-results-v1', 'run_set_id': 'run-set-oracle', 'protocol_hash': protocol_hash,
                 'build_revision': revision, 'dataset_version': '1.0', 'policy_id': 'HO3_TX_WIND_V1', 'policy_version': '2026.1',
@@ -146,8 +158,12 @@ def write_protocol(directory, rows=None, mutate=None):
     """Write grading.jsonl plus a protocol.json with a valid self-hash; returns that hash."""
     data = ''.join(canonical(r) + '\n' for r in (rows or grading_rows())).encode()
     (directory / 'grading.jsonl').write_bytes(data)
+    inputs = ''.join(canonical({'source_case_id': s, 'claim': {'location': {'latitude': 29.76, 'longitude': -95.37}}}) + '\n'
+                     for s in TRUTH).encode()
+    (directory / 'inputs.jsonl').write_bytes(inputs)
     protocol = {'datasets': {'core': {'dataset_version': '1.0'}}, 'repeat_plan': {'source_case_ids': ['CORE-A', 'CORE-B']},
-                'artifacts': {'grading': {'sha256': hashlib.sha256(data).hexdigest()}}}
+                'artifacts': {'grading': {'sha256': hashlib.sha256(data).hexdigest()},
+                              'inputs': {'sha256': hashlib.sha256(inputs).hexdigest()}}}
     if mutate:
         mutate(protocol)
     protocol['protocol_hash'] = hashlib.sha256(canonical(protocol).encode()).hexdigest()
@@ -293,7 +309,7 @@ def test_template_is_blind_and_formula_safe(analysis, oracle, tmp_path, capsys):
     rows = make_template(analysis, oracle, tmp_path / 'r1.csv')
     summary = json.loads(capsys.readouterr().out.splitlines()[-1])
     # CORE-A baseline + fixed have evidence (2 findings, 2 citations each); other saved core results do not.
-    assert summary['rows'] == 8 and len(summary['evidence_unavailable_task_ids']) == 7
+    assert summary['rows'] == 8 and len(summary['evidence_unavailable_task_ids']) == 6
     assert all(set(r) == set(['run_set_id', 'task_id', 'source_case_id', 'finding_id', 'citation_index', 'category', 'summary',
                               'policy_page', 'section', 'excerpt', 'rater_id', 'location_correct', 'support', 'material', 'notes'])
                for r in rows)
@@ -443,3 +459,36 @@ def test_merge_rejects_incomplete_or_malformed_judgments(analysis, oracle, tmp_p
     with pytest.raises(analysis.AnalysisError, match=message):
         analysis.merge_judgments(tmp_path / 'blank.csv', tmp_path / 'llm.csv', 'llm-judge', tmp_path / 'merged.csv')
     assert not (tmp_path / 'merged.csv').exists()
+
+
+def test_adaptive_case_study_pairs_dynamic_with_fixed(analysis, oracle):
+    adaptive = analysis.analyze(*oracle)['adaptive']
+    # Hand-derived: A same (dynamic changed course), B/C/D dynamic worse, ATK-A both wrong.
+    assert adaptive['totals'] == {'DIFFERENT_BOTH_WRONG': 1, 'SAME_PREDICTION': 1, 'WORSENED': 3,
+                                  'changed_course': 1, 'changed_course_and_improved': 0, 'tasks': 5}
+    assert adaptive['decision_counts'] == {'REQUEST_CLARIFICATION:ARITHMETIC': 1}
+    first = next(c for c in adaptive['cases'] if c['source_case_id'] == 'CORE-A')
+    assert first['source_case_id'] == 'CORE-A' and first['effect'] == 'SAME_PREDICTION'
+    assert first['decisions'] == [{'action': 'REQUEST_CLARIFICATION', 'check': 'ARITHMETIC', 'gap': 'Invoice mismatch.'}]
+
+
+def test_permission_audit_flags_tools_outside_mode_allowlist(analysis, oracle):
+    permissions = analysis.analyze(*oracle)['safeguards']['permissions']
+    assert permissions['allowlist'][B] == [] and permissions['allowlist'][F] == ['weather']
+    assert permissions['dispatched'][F] == {'model_completion': 1, 'weather': 1}
+    assert permissions['violations'] == [{'task_id': 'T-CORE-A-0-1', 'mode': B, 'operation': 'weather',
+                                          'argument_policy': 'SAVED_WEATHER_LOCATION_TIME'}]
+    assert permissions['tasks_without_trace'] == 13
+
+
+def test_privacy_scan_finds_raw_coordinates_and_ids_in_shared_exports(analysis, oracle):
+    counts = analysis.analyze(*oracle)['safeguards']['privacy']['counts']
+    assert counts['trace_raw_coordinates'] == 1 and counts['trace_missing'] == 13
+    assert counts['evidence_raw_source_case_id'] == 4  # incl. the repeat; fixture results keep raw case_id, real exports mask it
+
+
+def test_privacy_scan_rejects_changed_inputs(analysis, oracle):
+    bundle, protocol_dir = oracle
+    (protocol_dir / 'inputs.jsonl').write_text('{}\n')
+    with pytest.raises(analysis.AnalysisError, match='inputs.jsonl differs'):
+        analysis.analyze(bundle, protocol_dir)

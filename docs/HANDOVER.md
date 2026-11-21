@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-17. F-030 merged in PR #22 (e4c1164).
 
-**Active branch:** feature/phase5-grading-merge (pushed, not merged). Base 30a2493 (PR #24 merged).
+**Active branch:** feature/phase5-safeguards-case-study (pushed, not merged). Base e54cc73 (PR #25 merged).
 
 ## Evaluation freeze (2026-11-17): LIFTED after the one approved execution
 
@@ -59,7 +59,9 @@ LLM-judged grounding: location 35/35 fixed, 30/30 dynamic; SUPPORTED 13/35 fixed
 10/30 dynamic (rest mostly UNCLEAR: coverage cites only the insuring clause);
 baseline returns no citations. Human vs LLM: location 14/14, material 18/18,
 support 21/26. Graded analysis: var/evaluation/analysis-5sda1fmi-graded.
-Next: adaptive-example decision,
+Adaptive point: option (a) chosen. Case study, permission audit, privacy scan,
+READY explanation and release checklist: docs/EVALUATION_RESULTS.md (final
+analysis var/evaluation/analysis-5sda1fmi-final). Next:
 5D safeguards summary, report/demo, then UI polish.
 
 ## F-032 development-case picker (current)

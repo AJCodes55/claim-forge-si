@@ -110,3 +110,13 @@ insuring clause: human SUPPORTED x4 / UNSUPPORTED x1 where the LLM said UNCLEAR)
 Results are LLM-judge grounding validated on a small human subset, not
 human-graded grounding. The seven uncited material findings per mode are rule-M1
 invoice-arithmetic findings, which need no policy citation.
+
+## Adaptive case study and safeguards sections (2026-11-21)
+
+`metrics` now also writes `adaptive` (each first-run dynamic task paired with fixed
+control: decisions other than NO_FOLLOWUP, effect IMPROVED / WORSENED /
+SAME_PREDICTION / DIFFERENT_BOTH_WRONG) and `safeguards`: a permission audit of
+every CALL_DISPATCHED trace event against the engine's MODE_TOOL_ALLOWLIST and
+expected argument policy, and a privacy scan of shared evidence/trace exports for
+raw submitted coordinates, raw source case IDs and scanner PII. The protocol's
+inputs.jsonl is hash-checked before the scan. Results: docs/EVALUATION_RESULTS.md.
