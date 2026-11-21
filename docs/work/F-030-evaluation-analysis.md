@@ -58,3 +58,11 @@ chunk_id (pol_p8_... -> [POLICY_ID_<hex>]), which fails the PolicyCitation patte
 Templates now read only the displayed citation fields (GradingCitation/
 GradingFinding); the test fixture uses the real masked chunk_id. Metrics never
 parsed citations, so the frozen-run metrics are unaffected. 21 tests pass.
+
+## merge-judgments and frozen-run grading (2026-11-21)
+Added `merge-judgments` (CSV or Excel by content, strict key coverage, display
+columns from the template) so LLM or spreadsheet output becomes a gradable sheet.
+29 analysis tests pass (8 new: key-only merge, real xlsx with numeric indexes,
+six rejections including a "ROWS GRADED" footer). The LLM file arrived wrapped as
+one quoted column per line; it was unwrapped mechanically (every row parsed to the
+same 7 fields) before merging. Final graded analysis: var/evaluation/analysis-5sda1fmi-graded.

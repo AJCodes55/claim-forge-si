@@ -83,3 +83,30 @@ Only the judgment columns are read back; edits to display or notes columns are i
 - PDF-case arithmetic reflects the human-confirmed invoice values.
 - Synthetic fixture bundles carry stub result artifacts, so arithmetic and security
   fields are empty for them.
+
+## Merging judgments from another tool (LLM judge or Excel)
+
+```text
+uv run python eval/analysis/analyze.py merge-judgments BLANK_TEMPLATE.csv JUDGMENTS --rater-id ID --out GRADED.csv
+```
+
+JUDGMENTS is a CSV or Excel file (detected by content, so a workbook saved with a
+.csv name works) with at least task_id, finding_id, citation_index,
+location_correct, support, material and notes. Every template row must appear
+exactly once; unknown keys, conflicting repeats, invalid values, wrong-row fields
+and trailing lines such as "ROWS GRADED: 147" reject. Display columns always come
+from the blank template, so the tool's output cannot change the excerpts being graded.
+Pass the merged files to `metrics --grading ... --primary-rater ID`.
+
+## Frozen-run grading (2026-11-17/21)
+
+Primary rater `llm-judge`: an external LLM given the blank R1 sheet, the policy PDF
+and a fixed prompt, returning key + judgment rows (147/147). Human check `R2`: one
+team member graded the 32-row subset by hand from GRADING_INSTRUCTIONS.md without
+AI tools or the LLM output. An earlier R2 that had been filled in by the LLM was
+discarded, not used. Agreement with the human: location 14/14, material 18/18,
+support 21/26 (5 disagreements, all on coverage statements citing only the general
+insuring clause: human SUPPORTED x4 / UNSUPPORTED x1 where the LLM said UNCLEAR).
+Results are LLM-judge grounding validated on a small human subset, not
+human-graded grounding. The seven uncited material findings per mode are rule-M1
+invoice-arithmetic findings, which need no policy citation.

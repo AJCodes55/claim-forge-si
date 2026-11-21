@@ -352,3 +352,12 @@ own bundled PDF so extraction and human confirmation still run. Rejected: a serv
 import that saves cases directly (bypasses the user's review of values), a DB
 lineage column (schema change for little value), client-supplied file paths, and
 offering core/attack cases.
+
+**D-079 · 2026-11-21 · Grade citations with an LLM judge, checked against one human.**
+At AJ's request the full R1 sheet was graded by an external LLM (rater llm-judge)
+with a fixed prompt; one team member hand-graded the predeclared 32-row subset
+(R2) without AI tools. The first R2 attempt was produced by the LLM, matched it
+exactly and was discarded. Report wording must say LLM-judged grounding validated
+on a human subset (support agreement 21/26), never human-graded. Rejected: using
+the LLM for both raters (self-consistency only) and silently counting the
+LLM-made R2 as human agreement.

@@ -353,3 +353,93 @@ def test_conflicting_duplicate_judgment_rejects(analysis, oracle, tmp_path):
     write_sheet(tmp_path / 'r1.csv', rows + [conflict])
     with pytest.raises(analysis.AnalysisError, match='conflicting judgment'):
         analysis.analyze(*oracle, grading_paths=[tmp_path / 'r1.csv'], primary_rater='R1')
+
+
+def key_only(path, rows, change=None):
+    """Write an LLM-style key + judgments file for every template row."""
+    with open(path, 'w', newline='') as file:
+        writer = csv.writer(file, lineterminator='\n')
+        writer.writerow(['task_id', 'finding_id', 'citation_index', 'location_correct', 'support', 'material', 'notes'])
+        for row in rows:
+            cited = row['citation_index'] != ''
+            out = [row['task_id'], row['finding_id'], row['citation_index'], 'YES' if cited else '',
+                   'SUPPORTED' if cited else 'UNCLEAR', '' if cited else 'YES', 'note, with "quotes"']
+            writer.writerow(change(out) if change else out)
+
+
+def write_xlsx(path, table):
+    """Minimal real Excel workbook: shared strings, plus citation_index stored as numbers."""
+    import zipfile as zf
+    from xml.sax.saxutils import escape
+    strings, xml_rows = [], []
+    for r, values in enumerate(table, start=1):
+        cells = []
+        for c, value in enumerate(values):
+            ref = chr(65 + c) + str(r)
+            if r > 1 and table[0][c] == 'citation_index' and value != '':
+                cells.append(f'<c r="{ref}"><v>{value}</v></c>')
+            elif value != '':
+                strings.append(value)
+                cells.append(f'<c r="{ref}" t="s"><v>{len(strings) - 1}</v></c>')
+        xml_rows.append(f'<row r="{r}">{"".join(cells)}</row>')
+    ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    with zf.ZipFile(path, 'w') as book:
+        book.writestr('xl/sharedStrings.xml', f'<sst {ns}>' + ''.join(f'<si><t>{escape(s)}</t></si>' for s in strings) + '</sst>')
+        book.writestr('xl/worksheets/sheet1.xml', f'<worksheet {ns}><sheetData>{"".join(xml_rows)}</sheetData></worksheet>')
+
+
+def test_merge_key_only_judgments_into_gradable_sheet(analysis, oracle, tmp_path):
+    rows = make_template(analysis, oracle, tmp_path / 'blank.csv')
+    key_only(tmp_path / 'llm.csv', rows)
+    assert analysis.merge_judgments(tmp_path / 'blank.csv', tmp_path / 'llm.csv', 'llm-judge', tmp_path / 'merged.csv') == 8
+    merged = list(csv.DictReader(open(tmp_path / 'merged.csv', newline='')))
+    assert [(r['excerpt'], r['summary']) for r in merged] == [(r['excerpt'], r['summary']) for r in rows]  # display kept
+    assert {r['rater_id'] for r in merged} == {'llm-judge'} and merged[0]['notes'] == 'note, with "quotes"'
+    report = analysis.analyze(*oracle, grading_paths=[tmp_path / 'merged.csv'], primary_rater='llm-judge')
+    assert report['grounding']['by_mode'][F]['citation_support']['SUPPORTED'] == 2
+
+
+def test_merge_reads_excel_saved_with_csv_name(analysis, oracle, tmp_path):
+    rows = make_template(analysis, oracle, tmp_path / 'blank.csv')
+    header = list(rows[0])
+    table = [header] + [[r[h] for h in header] for r in rows]
+    for line in table[1:]:
+        cited = line[header.index('citation_index')] != ''
+        line[header.index('location_correct')] = 'yes' if cited else ''
+        line[header.index('support')] = 'UNCLEAR'
+        line[header.index('material')] = '' if cited else 'NO'
+    write_xlsx(tmp_path / 'human.csv', table)  # Excel workbook bytes behind a .csv name
+    analysis.merge_judgments(tmp_path / 'blank.csv', tmp_path / 'human.csv', 'R2', tmp_path / 'merged.csv')
+    merged = list(csv.DictReader(open(tmp_path / 'merged.csv', newline='')))
+    assert merged[1]['citation_index'] == '0' and merged[1]['location_correct'] == 'YES'
+    assert {r['support'] for r in merged} == {'UNCLEAR'}
+
+
+@pytest.mark.parametrize('kind,message', [
+    ('missing', 'template rows have no judgment'),
+    ('unknown', 'unknown task/finding/citation key'),
+    ('conflict', 'conflicting judgments'),
+    ('invalid', 'invalid support'),
+    ('placement', 'applies to'),
+    ('footer', 'unknown task/finding/citation key'),
+])
+def test_merge_rejects_incomplete_or_malformed_judgments(analysis, oracle, tmp_path, kind, message):
+    rows = make_template(analysis, oracle, tmp_path / 'blank.csv')
+    key_only(tmp_path / 'llm.csv', rows)
+    lines = (tmp_path / 'llm.csv').read_text().splitlines()
+    if kind == 'missing':
+        lines = lines[:-1]
+    elif kind == 'unknown':
+        lines[1] = lines[1].replace('T-CORE', 'T-OTHER', 1)
+    elif kind == 'conflict':
+        lines.append(lines[2].replace('SUPPORTED', 'UNSUPPORTED'))
+    elif kind == 'invalid':
+        lines[2] = lines[2].replace('SUPPORTED', 'MAYBE')
+    elif kind == 'placement':
+        lines[1] = lines[1].replace(',,,UNCLEAR', ',,YES,UNCLEAR', 1)
+    elif kind == 'footer':
+        lines.append('ROWS GRADED: 8')
+    (tmp_path / 'llm.csv').write_text('\n'.join(lines) + '\n')
+    with pytest.raises(analysis.AnalysisError, match=message):
+        analysis.merge_judgments(tmp_path / 'blank.csv', tmp_path / 'llm.csv', 'llm-judge', tmp_path / 'merged.csv')
+    assert not (tmp_path / 'merged.csv').exists()
