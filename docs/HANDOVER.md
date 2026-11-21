@@ -1,6 +1,6 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-17. F-030 merged in PR #22 (e4c1164).
+Last updated: 2026-11-21. Evaluation, grading and safeguards analysis merged (PR #26, da5367a).
 
 **Active branch:** none. PR #26 merged (da5367a); local main = origin/main.
 
