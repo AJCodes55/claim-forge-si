@@ -21,8 +21,10 @@ from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 
+from pydantic import BaseModel, Field
+
 from adjudicator.contracts.enums import TriageOutcome, WorkflowMode
-from adjudicator.contracts.schemas import Finding, InvestigationResult, SharedEvidenceExport
+from adjudicator.contracts.schemas import InvestigationResult, SharedEvidenceExport
 from adjudicator.evaluation.results import Manifest, ResultRecord, _read, canonical, validate_bundle
 
 ANALYSIS_VERSION = 'evaluation-analysis-v1'
@@ -280,7 +282,7 @@ def grading_items(root, manifest, records, subset=None):
             unavailable.append(task.task_id)
             continue
         export = SharedEvidenceExport.model_validate_json(_read(root, record.evidence_artifact.path))
-        for finding in (Finding.model_validate(f) for f in export.result.get('findings', [])):
+        for finding in (GradingFinding.model_validate(f) for f in export.result.get('findings', [])):
             base = {'run_set_id': manifest.run_set_id, 'task_id': task.task_id, 'source_case_id': task.source_case_id,
                     'finding_id': finding.finding_id, 'category': finding.category, 'summary': finding.summary}
             rows.append({**base, 'citation_index': '', 'cited': len(finding.citations)})
@@ -288,6 +290,22 @@ def grading_items(root, manifest, records, subset=None):
                 rows.append({**base, 'citation_index': str(index), 'policy_page': citation.page_number,
                              'section': citation.section, 'excerpt': citation.excerpt})
     return rows, unavailable
+
+
+class GradingCitation(BaseModel):
+    """The citation fields a grader sees. The full PolicyCitation contract can't be
+    used: the shared export masks chunk IDs (pol_p8_… -> [POLICY_ID_…]), which then
+    fails its pattern. Extra masked fields are ignored, never shown."""
+    page_number: int = Field(ge=1)
+    section: str | None = None
+    excerpt: str = Field(max_length=1200)
+
+
+class GradingFinding(BaseModel):
+    finding_id: str = Field(min_length=1, max_length=64)
+    category: str = Field(min_length=1, max_length=32)
+    summary: str = Field(max_length=600)
+    citations: list[GradingCitation] = Field(default_factory=list, max_length=50)
 
 
 def write_template(path, rows, rater_id):

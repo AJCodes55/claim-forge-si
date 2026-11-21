@@ -1,6 +1,6 @@
 # F-030: offline evaluation analysis and human grading
 
-Status: IN PROGRESS (implemented and verified locally; not yet committed)
+Status: DONE (merged PR #22; masked-ID fix on fix/analysis-masked-chunk-ids)
 Owner: AJ with Kiro · Started: 2026-11-17 · Rollback point: 16b54cc (merged PR #21)
 Branch: feature/phase5-evaluation-analysis
 Plan reference: PLAN.md 5C/5E; SRS FR03, FR15–FR17, NFR02 evidence
@@ -51,3 +51,10 @@ signals; CSV sheets; second-rater subset = protocol repeat_plan.source_case_ids.
 ## Pick-up notes
 - Real use waits on PDF reviews, quota approval, frozen plan and execution.
 - Rerun metrics with `--for-quality --expected-manifest-sha256` for the final table.
+
+## Fix after first real run (2026-11-17)
+grading-template rejected every real evidence export: shared exports mask
+chunk_id (pol_p8_... -> [POLICY_ID_<hex>]), which fails the PolicyCitation pattern.
+Templates now read only the displayed citation fields (GradingCitation/
+GradingFinding); the test fixture uses the real masked chunk_id. Metrics never
+parsed citations, so the frozen-run metrics are unaffected. 21 tests pass.

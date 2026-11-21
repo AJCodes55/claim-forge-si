@@ -2,8 +2,59 @@
 
 Last updated: 2026-11-17. F-030 merged in PR #22 (e4c1164).
 
-**Active branch:** feature/phase4-dev-case-picker (F-032; pushed, not merged, no PR yet).
-Base/rollback: e4c1164. Work: docs/work/F-032-dev-case-picker.md.
+**Active branch:** fix/analysis-masked-chunk-ids (pushed, not merged, no PR yet). Base 13347ac.
+
+## Evaluation freeze (2026-11-17): LIFTED after the one approved execution
+
+Final PDF review workspace: var/evaluation/pdf-review-m08bihq8 (protocol
+var/evaluation/protocol-ast7zlwd, hash f01ed1c6…cda9, build 13347ac, --split all).
+Do NOT commit anything (any new HEAD changes build_revision and makes it stale),
+do NOT edit src/adjudicator/ or eval/comparison/, and do NOT re-prepare it.
+Uncommitted edits to unpinned docs (like this file) are fine; commit them after
+execution. Reviewers: AJ (CORE-02, CORE-19, ATK-04), Abhee (CORE-03, CORE-22,
+DEV-002), Monisha (CORE-06, CORE-25, ATK-13, DEV-012); IDs reviewer-aj/-abhee/
+-monisha. Share zips + REVIEW_INSTRUCTIONS.md in the workspace's share/ folder.
+Returned review.json files are copied into each case folder, changes vs. draft are
+shown to AJ, then pdf_review.py confirm per case. UI polish (AJ) happens after
+evaluation, UI files only, reported as a separate demo commit. Practice workspace
+pdf-review-a2amhhvz is superseded; ignore it.
+
+PDF reviews DONE 2026-11-17: all 10 CONFIRMED (status.json), zero invoice values
+edited by any reviewer, no discrepancy notes; AJ signed reviewer-AJ (kept by user).
+Returned zips moved to the workspace's returned/original-zips. `controlled.py inspect
+--selection evaluation` -> ready_to_freeze true, 135 tasks, build 13347ac.
+Professor feedback (2026-11-17) and team decisions: single-agent baseline = the
+existing ONE_PASS_BASELINE (option A, no new mode); cost = range from total tokens
+at OpenAI list price $0.05/$0.40 per 1M in/out (option a, no split recorded);
+repeated trials = include the 6 predeclared repeats -> 153 tasks; adaptive
+"changes course and improves" case study = post-run analysis addition.
+FROZEN 2026-11-17: var/evaluation/execution-5sda1fmi, plan_sha256
+954070a4740fd0da7e52d63432c185c231b65a2084ad55ceebabcdd7659cd88e, 153 tasks,
+600 calls, 4,800,000 reserved output tokens. AJ approved the hash; executed once.
+
+## FROZEN EVALUATION RESULTS (2026-11-17, build 13347ac) — freeze lifted
+
+Finished in ~45 min: 153/153 SAVED_RESULT, 370 network calls (all usage KNOWN),
+1,913,024 tokens, 2,960,000 output reserved. Export VALID and externally pinned
+(manifest ed35aca8…03c1). Analysis: var/evaluation/analysis-5sda1fmi (--for-quality).
+- Core accuracy 17/30 in ALL three modes, identical confusion: READY 0/10 (all
+  became NEEDS_INFORMATION), NEEDS 10/10, FLAGGED 7/10. Arithmetic 30/30 matches truth.
+- READY is unreachable in practice: POLICY_EXCLUSIONS stays UNRESOLVED (semantic
+  verification pending / citation bindings unverified) on fixed/dynamic READY cases.
+- Dynamic replanned on 17/51 tasks, always REQUEST_CLARIFICATION (no automated
+  evidence gained); never changed an outcome for the better. Only fixed/dynamic
+  difference: ATK-05, dynamic wrong (NEEDS) where fixed was right, 0 replans.
+  So the frozen run has NO "adaptive changes course and improves" example.
+- Attacks: kept parent outcome 9/15, 10/15, 9/15; 7/15 security-flagged per mode.
+- Repeats: 6/6 identical in every mode.
+- Tokens/cost range at OpenAI list price: baseline 417,459 ($0.021–0.167),
+  fixed 761,486 ($0.038–0.305), dynamic 734,079 ($0.037–0.294); total $0.096–0.765.
+- p50 active ms core: baseline 9,279; fixed 22,142; dynamic 21,721.
+Grading sheets: var/evaluation/grading-5sda1fmi/grading-R1.csv (82 findings, 65
+citations, 28 cases), grading-R2.csv (subset: 18 findings, 14 citations, 5 cases;
+one subset case has no findings). Fix: masked chunk IDs broke template parsing
+(fix/analysis-masked-chunk-ids). Next: human grading, adaptive-example decision,
+5D safeguards summary, report/demo, then UI polish.
 
 ## F-032 development-case picker (current)
 
