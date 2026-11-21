@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-17. F-030 merged in PR #22 (e4c1164).
 
-**Active branch:** feature/phase5-safeguards-case-study (pushed, not merged). Base e54cc73 (PR #25 merged).
+**Active branch:** none. PR #26 merged (da5367a); local main = origin/main.
 
 ## Evaluation freeze (2026-11-17): LIFTED after the one approved execution
 
