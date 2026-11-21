@@ -4,7 +4,7 @@ Last updated: 2026-11-17. F-030 merged in PR #22 (e4c1164).
 
 **Active branch:** fix/analysis-masked-chunk-ids (pushed, not merged, no PR yet). Base 13347ac.
 
-## FREEZE IN EFFECT: no commits until execution (2026-11-17)
+## Evaluation freeze (2026-11-17): LIFTED after the one approved execution
 
 Final PDF review workspace: var/evaluation/pdf-review-m08bihq8 (protocol
 var/evaluation/protocol-ast7zlwd, hash f01ed1c6…cda9, build 13347ac, --split all).
