@@ -323,6 +323,13 @@ failures/blocked/interrupted tasks remain in the plan. Export-only recovery fenc
 late replies and never dispatches. Real requests/frozen workflows are not run by
 this implementation turn; tests use mocked transport and development inputs only.
 
+## F-035 controlled continuation
+
+Closed parent and approval -> validated final export and journal -> exact
+unstarted task list and remaining reservations -> frozen continuation hash ->
+operator approval -> claim once -> existing controlled dispatch -> combined export
+with immutable parent artifacts and cumulative usage certainty.
+
 ## F-030 analysis flow
 
 controlled.py export -> analyze.py grading-template (R1 all primary, R2 six-case

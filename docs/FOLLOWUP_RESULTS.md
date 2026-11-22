@@ -102,3 +102,70 @@ Reproduce the three-way development comparison with:
 ```text
 uv run python var/followup/compare.py --f034 var/evaluation/execution-ctn9dz7n var/evaluation/protocol-j0e3nm7a
 ```
+
+# F-034 separate held-out comparison (post-hoc)
+
+The first attempt ended after the course gateway returned HTTP 500 on the second
+model call. With usage unknown, the executor blocked the remaining 151 tasks.
+The frozen export contains two saved baseline results for the same source,
+including the conservative fallback after the gateway error. The run cannot
+support a comparison of triage accuracy, grounding, or READY outcomes.
+
+The consumed plan `fdf7850a…9151` ran on build `a78c78f` with 153 planned tasks.
+It reserved two calls and 16,000 output tokens. Reported total usage was at least
+9,405 tokens, with one call's usage unknown. The validated export is in
+`var/evaluation/execution-0o_jfihb` and the offline analysis is in
+`var/evaluation/analysis-f034-held-out-0o_jfihb`. The original frozen evaluation
+remains the primary result.
+
+## Replacement attempt also ended early
+
+The replacement plan `3c226bfc…eb30` ran once on build `a78c78f`. Call 161,
+a semantic verifier call in the CORE-12 dynamic repeat, returned UNAVAILABLE
+with unknown usage. The saved record has no more specific network or HTTP error.
+The executor again stopped later dispatch. It reserved 1,287,693 output tokens,
+and the 160 calls with known usage reported 763,054 total tokens. The validated
+export has 48 saved results and 105 blocked tasks.
+
+The run saved 12 primary core tasks per mode and four of six repeats per mode.
+The remaining 54 primary core tasks, six repeats and all 45 attack tasks were
+blocked. In each mode the saved primary cases included all ten READY-labeled
+cases and two NEEDS_INFORMATION cases. No FLAGGED-labeled core cases ran.
+
+| Mode | Original correct on the same 12 cases | F-034 correct on those 12 | F-034 correct READY / expected READY |
+| --- | ---: | ---: | ---: |
+| Baseline | 2/12 | 2/12 | 0/10 |
+| Fixed | 2/12 | 2/12 | 0/10 |
+| Dynamic | 2/12 | 4/12 | 2/10 |
+
+CORE-06 and CORE-07 changed from NEEDS_INFORMATION to the expected READY in
+dynamic mode. Both satisfied all six required checks and had zero replans.
+The checker marked three NO_EXCLUSION findings SUPPORTED on each case. It
+discussed the weather exclusion when assessing the workmanship finding in both
+cases. CORE-07's citation stopped at the preceding list item, before the text
+that names workmanship. The changed triage labels therefore do not establish
+that the checker grounded every conclusion in the right clause.
+
+No other saved task changed its prediction. No saved result was a false READY,
+but most non-READY cases did not run. The partial results cannot establish
+full-cohort accuracy, false READY rates, or attack safeguards performance.
+
+The export is in `var/evaluation/execution-23w4xqup`, with manifest SHA-256
+`79da5df8930cced72af4c1ad58a0a197e242f68c572d40080db5633bffce7f78`. The offline
+analysis and the paired comparison are in `var/evaluation/analysis-f034-held-out-23w4xqup`.
+The paired comparison verifies both approved manifest hashes and matches tasks by
+source, mode and repetition.
+
+## Third attempt also stopped on unknown usage
+
+Plan `1c96af56…58a1` ran once on build `a78c78f`. Call 32, a semantic verifier
+call in the CORE-02 fixed repeat, returned UNAVAILABLE with unknown usage. The
+executor saved 10 results and blocked the other 143 tasks. All 10 saved outcomes
+were NEEDS_INFORMATION and matched their corresponding predictions in the original
+run. Five were primary core tasks and five were repeats. No attack tasks ran.
+
+The plan reserved 256,000 output tokens. The 31 calls with known usage reported
+157,400 total tokens. The validated export is in `var/evaluation/execution-1trfcnbq`
+with manifest SHA-256 `eba9e0af226af3c4c8e1a088c1823c65b3088fa8c38cde8eb23f4260ac748132`.
+The offline analysis is in `var/evaluation/analysis-f034-held-out-1trfcnbq`.
+All three attempts have separate exports and remain incomplete.

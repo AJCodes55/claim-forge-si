@@ -386,3 +386,25 @@ the change and keeps the existing bounded format correction. A guide-only or
 checker-only fix would leave one known failure intact. Loosening readiness would
 allow evidence gaps to pass. Measure the combined change on development cases
 and keep the held-out results primary.
+
+**D-082 · 2026-11-21 · Reuse the original cohort for a separate F-034 comparison.**
+AJ requested a post-hoc comparison of the F-034 build against the original
+frozen results. Use the same inputs, labels, 45 held-out sources, three modes,
+and six repeated cases. Keep the course model, replayed weather, and original
+session limits. Fresh human reviews bind the eight PDF inputs to this build.
+Compare the outcome for each case and distinguish matched triage labels from
+correct supporting reasons. The original evaluation retains its primary status.
+The previous results informed F-034, so the comparison cannot measure blind
+performance on unseen cases. A fresh blind study would require new cases and
+would answer a different question.
+
+**D-083 · 2026-11-21 · Preserve stopped evaluations and continue only unstarted work.**
+AJ requested continuing the second F-034 attempt at task 49 after three runs
+stopped on unknown usage. A separately approved continuation keeps the original
+cohort and copies completed artifacts. It deducts every earlier call and output
+reservation from the original ceilings, including any call with unknown usage.
+The active segment still stops on unknown usage. A parent can have one executed
+child, and another approved child can extend that segment. Reusing a consumed
+plan, changing an unknown call into zero usage, or replacing a saved fallback
+would change the audited experiment. The controller can change while the original
+workflow, data, settings, dependencies and approved intake snapshots stay pinned.
