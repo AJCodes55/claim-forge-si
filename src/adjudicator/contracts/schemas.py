@@ -449,7 +449,9 @@ class FindingSupportAssessment(Contract):
     @model_validator(mode="after")
     def _supported(self):
         if self.support_status == SupportStatus.SUPPORTED and (
-            self.method != "COURSE_MODEL" or not self.model_id or self.counters.model_calls not in ((1, 2) if self.verifier_version == "policy-support-v9-strict-conditions" else (1,))
+            self.method != "COURSE_MODEL" or not self.model_id or self.counters.model_calls not in ((1, 2) if self.verifier_version in (
+                "policy-support-v9-strict-conditions", "policy-support-v10-clause-specific-no-exclusion"
+            ) else (1,))
             or self.counters.tokens_used is None
             or not self.source_hash or self.validation_errors or not self.finding.citations
             or any(not c.location_verified or c.support_status != SupportStatus.SUPPORTED for c in self.finding.citations)
@@ -741,7 +743,7 @@ class TraceEvent(Contract):
     inherited_calls: int | None = Field(default=None, ge=0)
     model: Literal["gpt-5-nano", "gpt-5-nano-2025-08-07", "fake", "fake-model", "fake-verifier", "OTHER"] | None = None
     model_ref: TraceRef | None = None
-    prompt_version: Literal["baseline-v9-framed-evidence", "policy-support-v8-human-context", "baseline-v10-exact-evidence-ids", "policy-support-v9-strict-conditions", "baseline-v11-exclusion-clause-guide", "OTHER"] | None = None
+    prompt_version: Literal["baseline-v9-framed-evidence", "policy-support-v8-human-context", "baseline-v10-exact-evidence-ids", "policy-support-v9-strict-conditions", "baseline-v11-exclusion-clause-guide", "policy-support-v10-clause-specific-no-exclusion", "OTHER"] | None = None
     fence: int | None = Field(default=None, ge=1)
 
 

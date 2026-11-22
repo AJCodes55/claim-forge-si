@@ -370,3 +370,19 @@ frozen run showed relaxing creates a false READY on neglect case CORE-29) and ov
 a new retrieve/reverify loop (bigger change; may follow if this is not enough).
 Measured on the 12 development cases only, before (13347ac) and after, and never
 used to replace or re-tune the frozen held-out results.
+
+**D-081 · 2026-11-21 · F-034 pairs continuous quotes with clause-specific exclusion checking.**
+F-033 exposed two separate failures. The guide offered a heading and a separate
+workmanship item, which the recommender joined into a quote that did not exist
+in the policy. The checker treated a stated wind cause as evidence against a
+correct NO_EXCLUSION assertion about wear or neglect. Option (c) addresses both.
+The guide offers at most one exact source span. The workmanship span includes the
+heading and intervening item in the policy's original order. If the combined
+span exceeds the existing bounds or is ambiguous, the guide can offer the item
+alone if that text is bounded and unique. The checker now explicitly compares
+the facts with the cause excluded by the cited clause and retains UNKNOWN for
+uncertainty. Version `policy-support-v10-clause-specific-no-exclusion` records
+the change and keeps the existing bounded format correction. A guide-only or
+checker-only fix would leave one known failure intact. Loosening readiness would
+allow evidence gaps to pass. Measure the combined change on development cases
+and keep the held-out results primary.

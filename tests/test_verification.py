@@ -344,6 +344,7 @@ def test_two_call_audit_is_accepted_only_for_the_bounded_current_protocol(source
     original=assess(source,client=client(),remaining_tokens=1000,deadline_s=10)
     two=original.model_copy(update={'counters':original.counters.model_copy(update={'model_calls':2})})
     FindingSupportAssessment.model_validate(two.model_dump())
+    FindingSupportAssessment.model_validate(two.model_copy(update={'verifier_version':'policy-support-v9-strict-conditions'}).model_dump())
     with pytest.raises(ValidationError):
         FindingSupportAssessment.model_validate(two.model_copy(update={'verifier_version':'policy-support-v8-human-context'}).model_dump())
     with pytest.raises(ValidationError):
