@@ -1,6 +1,6 @@
 # F-035: continue a stopped controlled evaluation
 
-Status: Implemented. Live continuation requires a new plan approval.
+Status: Complete. The approved chain finished all 153 tasks.
 Rollback point: `a78c78f`.
 Branch: `feature/followup-checker-no-exclusion`.
 
@@ -22,3 +22,9 @@ Offline tests cover immutable parent artifacts, wrong approval, tampering,
 remaining budget enforcement, competing children, exact shared packets after a
 mid-source stop, and chained continuations. The local release gate passed all
 nine checks. No held-out workflow was executed during implementation.
+
+The approved chain dispatched successive unstarted slots at tasks 49, 70, 73,
+105, 117, and 126. It preserved all retained records and artifact bytes across
+each segment. The final manifest and results are recorded in
+`docs/FOLLOWUP_RESULTS.md`. The continuation from task 105 also verified reuse of
+CORE-29's sealed packet after the preceding segment stopped mid-source.

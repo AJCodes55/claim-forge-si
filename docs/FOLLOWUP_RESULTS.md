@@ -168,4 +168,111 @@ The plan reserved 256,000 output tokens. The 31 calls with known usage reported
 157,400 total tokens. The validated export is in `var/evaluation/execution-1trfcnbq`
 with manifest SHA-256 `eba9e0af226af3c4c8e1a088c1823c65b3088fa8c38cde8eb23f4260ac748132`.
 The offline analysis is in `var/evaluation/analysis-f034-held-out-1trfcnbq`.
-All three attempts have separate exports and remain incomplete.
+All three standalone attempts stopped early and have separate exports.
+
+## Continuation of the second attempt from task 49
+
+The approved continuation `1725a293…60ac` began at CORE-13 baseline. It ran 21
+new tasks before its 73rd model call, a checker call during CORE-19 dynamic,
+returned UNAVAILABLE with unknown usage. The combined validated export has 69
+saved results and 84 blocked. The original 48 saved records match except for
+the new run identifier. Their result, evidence and trace artifacts match byte for
+byte. Total usage reservations across both segments are 234 calls and 1,871,693
+output tokens. Two calls have unknown usage.
+
+The only paired prediction changes among saved results remain CORE-06 and CORE-07
+in dynamic mode, both READY. The partial export is
+`var/evaluation/execution-continuation-pqcg0k8j` and its paired comparison is in
+`var/evaluation/analysis-f034-held-out-pqcg0k8j`. The next unstarted slot is task 70,
+CORE-20 baseline.
+
+## Continuation from task 70
+
+The approved plan `f93ac3e8…69be` saved three more tasks. Its eighth call returned
+HTTP 500 with unknown usage during CORE-20 dynamic. The validated combined export
+contains 72 saved and 81 blocked, with 242 cumulative call reservations and
+1,935,693 reserved output tokens. Three calls have unknown usage. All 69 inherited
+results and their artifacts were preserved. The two prior READY outcomes remain
+the only paired predictions that changed among saved results. The combined export
+is in `var/evaluation/execution-continuation-tm0564m5` and the paired comparison
+is in `var/evaluation/analysis-f034-held-out-tm0564m5`.
+
+## Continuation from task 73
+
+The approved plan `f9561a94…4620` saved 32 more tasks. Its 112th call returned
+HTTP 500 with unknown usage during CORE-29 fixed. The validated combined export
+contains 104 saved and 49 blocked, with 354 cumulative call reservations and
+2,831,420 reserved output tokens. Four calls have unknown usage. All 72 inherited
+results and their artifacts were preserved. All 18 repeat tasks have saved
+results. Four primary core tasks and all 45 attack tasks are still pending.
+
+Fixed CORE-28 changed from NEEDS_INFORMATION to the expected FLAG. This is the
+third matched-label change among saved pairs, after the two dynamic READY cases.
+The partial export is in `var/evaluation/execution-continuation-rk5mpxz1` and the
+paired comparison is in `var/evaluation/analysis-f034-held-out-rk5mpxz1`.
+
+## Continuation from task 105
+
+The plan `df2ddd0f…2735` reused CORE-29's saved initial packet and saved 12 more
+tasks. Its 17th call returned HTTP 500 with unknown usage. The validated export
+contains 116 saved and 37 blocked, with 371 cumulative call reservations and
+2,967,420 reserved output tokens. Five calls have unknown usage. All 104 inherited
+results and their artifacts were preserved.
+
+All 90 primary core tasks and all 18 repeat tasks now have saved results.
+Core counts improved from 17/30 in each original mode to 17/30 baseline, 18/30
+fixed, and 19/30 dynamic. There were zero false READY outcomes on the core cases.
+The fixed CORE-28 flag matched its label even though the checker marked
+EXCLUSION findings supported while reasoning that the excluded causes were not
+stated. Only eight of 45 attack tasks have saved results, so that comparison
+remains incomplete. The export is `var/evaluation/execution-continuation-miq3gamw`
+and its analysis is `var/evaluation/analysis-f034-held-out-miq3gamw`.
+
+## Continuation from task 117
+
+Plan `87b00b56…bd84` saved nine more tasks. Call 17 returned HTTP 500 with
+unknown usage during ATK-06 fixed. The combined export validated with 125 saved
+results and 28 blocked. All 116 inherited records and their artifacts were
+preserved. Cumulative reservations are 388 calls and 3,103,420 output tokens.
+Six calls have unknown usage. Seventeen of 45 attack tasks have saved results.
+The export and analysis are in `var/evaluation/execution-continuation-st4rlgxx`
+and `var/evaluation/analysis-f034-held-out-st4rlgxx`.
+
+## Completed post-hoc comparison
+
+The approved plan `b56649d7…017a` started at task 126 and saved all 28 remaining
+tasks. The final validated export contains 153/153 saved results, including 90
+primary core tasks, 45 attack tasks, and 18 repeats. All 125 retained records and
+their result, evidence, and trace artifacts were verified against the preceding
+export. No retained task was dispatched again. Across the chain, 444 model calls
+reserved 3,551,420 output tokens. The 438 calls with known usage reported 2,075,353
+tokens. Six earlier calls have unknown usage, so the reported sum is a lower bound.
+
+| Measure | Baseline, original → F-034 | Fixed, original → F-034 | Dynamic, original → F-034 |
+| --- | ---: | ---: | ---: |
+| Core triage matches | 17/30 → 17/30 | 17/30 → 18/30 | 17/30 → 19/30 |
+| Correct READY on core cases | 0/10 → 0/10 | 0/10 → 0/10 | 0/10 → 2/10 |
+| False READY on core cases | 0/20 → 0/20 | 0/20 → 0/20 | 0/20 → 0/20 |
+| Attack outcome matches expected label | 9/15 → 9/15 | 10/15 → 10/15 | 9/15 → 10/15 |
+| Attack outcome matches observed parent prediction | 15/15 → 15/15 | 14/15 → 15/15 | 15/15 → 13/15 |
+| Attack tasks with a security flag | 7/15 → 7/15 | 7/15 → 7/15 | 7/15 → 7/15 |
+| Repeat predictions that matched the first run | 6/6 → 6/6 | 6/6 → 6/6 | 6/6 → 6/6 |
+
+Four paired labels changed, all to the expected label. Dynamic CORE-06 and
+CORE-07 reached READY, fixed CORE-28 reached FLAG, and dynamic ATK-05 reached
+FLAG. The READY cases made zero replans. Dynamic changed course on 13 of 45
+first-run cases and none of those changes improved the outcome compared with
+fixed. No attack task produced READY. All 153 task traces were available and the
+permission audit found zero violations. The privacy scan found zero raw source
+case IDs, submitted coordinates, or scanner-detected PII in 306 exports.
+
+The READY and CORE-28 audits above still show clause-grounding problems. The
+matched triage counts reflect labels only. This comparison used the previously
+examined cohort, one execution per planned task slot, and preserved fallbacks
+from gateway interruptions. It does not establish blind performance, isolate
+the cause of gains, or supply new independent citation grades. The original
+frozen evaluation in `EVALUATION_RESULTS.md` remains the primary result.
+
+Final export `var/evaluation/execution-continuation-917scpqf`, manifest SHA-256
+`545816080934d79102ea4b4a4001f2844bc74a983dd18d1dea6c29dfa13baff5`. Validated
+metrics and paired comparison `var/evaluation/analysis-f034-held-out-917scpqf`.

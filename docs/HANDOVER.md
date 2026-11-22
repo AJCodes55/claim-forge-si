@@ -12,7 +12,15 @@ DEV-011 flag label using incorrect supporting reasons. See docs/FOLLOWUP_RESULTS
 F-033 dev follow-up ran (before 13347ac / after 8f77d82): no outcome change, 0 READY;
 see docs/FOLLOWUP_RESULTS.md. Frozen results unchanged and primary.
 
-## F-034 separate held-out comparison stopped after partial results
+## F-034 separate held-out comparison complete
+
+The approved chain finished with 153/153 saved results in
+`var/evaluation/execution-continuation-917scpqf`. Manifest SHA-256
+`545816080934d79102ea4b4a4001f2844bc74a983dd18d1dea6c29dfa13baff5`.
+Core accuracy: 17/30 baseline, 18/30 fixed, 19/30 dynamic. CORE-06 and CORE-07
+reached READY in dynamic without replanning. Zero false READY. The original
+frozen evaluation remains primary. See `docs/FOLLOWUP_RESULTS.md` for the full
+comparison, limitations, and earlier stopped attempts.
 
 AJ authorized preparing a separate post-hoc comparison (D-082). Build `a78c78f`
 has the same application and harness code as the F-034 development build `c730eda`.
@@ -45,10 +53,35 @@ export has 10 saved and 143 blocked. Every saved prediction matched its paired
 prediction in the original run. All three plans are consumed.
 
 F-035 adds a separate continuation approval for the unstarted suffix of a closed
-run. The second attempt's first pending slot is task 49, CORE-13 baseline. Its 48
-saved results stay in the combined export. The remaining 105 tasks can reserve at
-most 439 calls and 3,512,307 output tokens. See
+run. The second attempt's first pending slot was task 49, CORE-13 baseline. Its
+48 saved results stayed in the combined export. The remaining 105 tasks could
+reserve up to 439 calls and 3,512,307 output tokens. See
 `docs/work/F-035-controlled-evaluation-continuation.md` and `docs/CONTROLLED_EVALUATION.md`.
+The continuation in `var/evaluation/execution-continuation-pqcg0k8j` is frozen
+under SHA-256 `1725a293639246e427962504c0f812e643c3af263d2805b1da66e9c1dc5860ac`.
+AJ approved it and it ran once. The 73rd call of the segment returned UNAVAILABLE
+with unknown usage during CORE-19 dynamic. The validated combined export has 69
+saved results and 84 blocked. The first 48 artifacts were verified byte for byte.
+AJ approved the continuation `f93ac3e8…69be` in
+`var/evaluation/execution-continuation-tm0564m5`. It started at task 70 and saved
+three more results. Its eighth call returned HTTP 500 with unknown usage in
+CORE-20 dynamic. The validated export has 72 saved and 81 blocked. Earlier 69
+artifacts were verified byte for byte. AJ approved the continuation
+`f9561a94…4620` in `var/evaluation/execution-continuation-rk5mpxz1`. It began at
+task 73 and saved 32 more results. Call 112 returned HTTP 500 with unknown usage
+in CORE-29 fixed. The validated combined export has 104 saved and 49 blocked.
+AJ approved the continuation `df2ddd0f…2735` in
+`var/evaluation/execution-continuation-miq3gamw`. It started at task 105 and reused
+CORE-29's saved packet. The segment saved 12 results. Call 17 returned HTTP 500
+with unknown usage. The validated export has 116 saved and 37 blocked. All core
+and repeat tasks are saved. Core accuracy was 17/30 baseline, 18/30 fixed and
+19/30 dynamic. AJ approved `87b00b56…bd84` in
+`var/evaluation/execution-continuation-st4rlgxx`. It started at task 117, saved
+nine more results, and stopped on HTTP 500 with unknown usage in ATK-06 fixed.
+The validated export had 125 saved and 28 blocked. AJ approved `b56649d7…017a` in
+`var/evaluation/execution-continuation-917scpqf`. It started at task 126 and
+finished all 28 remaining tasks. The 125 inherited records and their artifacts
+were verified against the preceding segment. There are no unstarted tasks.
 
 ## Evaluation freeze (2026-11-17): LIFTED after the one approved execution
 
