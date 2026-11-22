@@ -6,7 +6,7 @@ add anything not recorded here, and adapt it to the course's required format.
 ## Building the system
 
 - Most application code, tests and documentation were written by AI coding agents
-  (Kiro, and in earlier phases Codex) working in this repository under the team's
+  (Kiro; confirm which other agents were used in earlier phases) working under the team's
   direction. The team set scope, made design decisions (docs/DECISIONS.md),
   reviewed changes, approved every commit, push and merge, and ran the checks.
 - Agents worked under written rules (AGENTS.md, docs/CONSTRAINTS.md): no real
