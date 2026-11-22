@@ -2,7 +2,8 @@
 
 Last updated: 2026-11-21. Evaluation, grading and safeguards analysis merged (PR #26, da5367a).
 
-**Active branch:** feature/followup-checker-no-exclusion (F-034 and F-035, not merged). Base b09693e.
+**Active branch:** docs/report-demo-materials (pushed, not merged). Base bc31f70 (PR #29 merged).
+Report/slides/demo sources: docs/REPORT_NUMBERS.md, docs/DEMO_SCRIPT.md, docs/AI_DISCLOSURE.md (draft).
 F-033 merged in PR #28. F-034 combines a continuous exclusion quote with a
 clause-specific checker instruction. See docs/work/F-034-checker-no-exclusion.md.
 Offline verification passed (1,300 tests, two skips, nine release checks). The
