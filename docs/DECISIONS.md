@@ -370,3 +370,41 @@ frozen run showed relaxing creates a false READY on neglect case CORE-29) and ov
 a new retrieve/reverify loop (bigger change; may follow if this is not enough).
 Measured on the 12 development cases only, before (13347ac) and after, and never
 used to replace or re-tune the frozen held-out results.
+
+**D-081 · 2026-11-21 · F-034 pairs continuous quotes with clause-specific exclusion checking.**
+F-033 exposed two separate failures. The guide offered a heading and a separate
+workmanship item, which the recommender joined into a quote that did not exist
+in the policy. The checker treated a stated wind cause as evidence against a
+correct NO_EXCLUSION assertion about wear or neglect. Option (c) addresses both.
+The guide offers at most one exact source span. The workmanship span includes the
+heading and intervening item in the policy's original order. If the combined
+span exceeds the existing bounds or is ambiguous, the guide can offer the item
+alone if that text is bounded and unique. The checker now explicitly compares
+the facts with the cause excluded by the cited clause and retains UNKNOWN for
+uncertainty. Version `policy-support-v10-clause-specific-no-exclusion` records
+the change and keeps the existing bounded format correction. A guide-only or
+checker-only fix would leave one known failure intact. Loosening readiness would
+allow evidence gaps to pass. Measure the combined change on development cases
+and keep the held-out results primary.
+
+**D-082 · 2026-11-21 · Reuse the original cohort for a separate F-034 comparison.**
+AJ requested a post-hoc comparison of the F-034 build against the original
+frozen results. Use the same inputs, labels, 45 held-out sources, three modes,
+and six repeated cases. Keep the course model, replayed weather, and original
+session limits. Fresh human reviews bind the eight PDF inputs to this build.
+Compare the outcome for each case and distinguish matched triage labels from
+correct supporting reasons. The original evaluation retains its primary status.
+The previous results informed F-034, so the comparison cannot measure blind
+performance on unseen cases. A fresh blind study would require new cases and
+would answer a different question.
+
+**D-083 · 2026-11-21 · Preserve stopped evaluations and continue only unstarted work.**
+AJ requested continuing the second F-034 attempt at task 49 after three runs
+stopped on unknown usage. A separately approved continuation keeps the original
+cohort and copies completed artifacts. It deducts every earlier call and output
+reservation from the original ceilings, including any call with unknown usage.
+The active segment still stops on unknown usage. A parent can have one executed
+child, and another approved child can extend that segment. Reusing a consumed
+plan, changing an unknown call into zero usage, or replacing a saved fallback
+would change the audited experiment. The controller can change while the original
+workflow, data, settings, dependencies and approved intake snapshots stay pinned.

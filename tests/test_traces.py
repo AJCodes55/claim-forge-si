@@ -258,8 +258,9 @@ def test_actual_semantic_calls_and_support_audits_have_separate_trace_events(tmp
     trace=export_trace(conn,case_id=result.case_id,run_id=result.run_id)
     dispatches=[e for e in trace['events'] if e['kind']=='CALL_DISPATCHED' and e['operation']=='model_completion']
     assert len(dispatches)==3
-    assert [e['prompt_version'] for e in dispatches]==['baseline-v11-exclusion-clause-guide','policy-support-v9-strict-conditions','policy-support-v9-strict-conditions']
-    assert len([e for e in trace['events'] if e['kind']=='SUPPORT_ASSESSED'])==2
+    verifier_version='policy-support-v10-clause-specific-no-exclusion'
+    assert [e['prompt_version'] for e in dispatches]==['baseline-v11-exclusion-clause-guide',verifier_version,verifier_version]
+    assert [e['prompt_version'] for e in trace['events'] if e['kind']=='SUPPORT_ASSESSED']==[verifier_version,verifier_version]
     assert trace['counters']['tokens_used']==300 and trace['run_local_counters']['model_calls']==3
     assert trace['stop_reason']==result.stop_reason
     conn.close()

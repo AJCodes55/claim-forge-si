@@ -24,6 +24,7 @@ ROOT=Path(__file__).resolve().parents[2]
 MODES=['ONE_PASS_BASELINE','FIXED_SEQUENCE_CONTROL','DYNAMIC_ADAPTIVE_WORKFLOW']
 SPLITS={'development':'dev_cases','core':'core_cases','attack':'attack_cases'}
 FILES={'inputs':'inputs.jsonl','grading':'grading.jsonl','tasks':'tasks.jsonl'}
+CONTINUATION_CONTROL_FILES=('eval/comparison/protocol.py','eval/comparison/controlled.py')
 
 class DatasetDeclarations(Contract):
     """Preserve authored missing dates without inventing executable declarations."""
@@ -53,7 +54,23 @@ def source_path(root,relative,area):
     require(path.is_file(),'referenced source is missing')
     return path
 
-def build(root=ROOT):
+def _build_revision(root):
+    try:return subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True,stderr=subprocess.DEVNULL).strip()
+    except (OSError,subprocess.CalledProcessError):return 'unavailable'
+
+
+def _historical_control_hashes(root,revision):
+    require(isinstance(revision,str) and re.fullmatch(r'[0-9a-f]{40}',revision),'invalid continuation build revision')
+    try:
+        subprocess.check_output(['git','--no-replace-objects','merge-base','--is-ancestor',revision,'HEAD'],
+            cwd=root,stderr=subprocess.DEVNULL)
+        return {name:digest(subprocess.check_output(['git','--no-replace-objects','show',f'{revision}:{name}'],
+            cwd=root,stderr=subprocess.DEVNULL)) for name in CONTINUATION_CONTROL_FILES}
+    except (OSError,subprocess.CalledProcessError) as failure:
+        raise ProtocolError('continuation build is not a readable ancestor of HEAD') from failure
+
+
+def build(root=ROOT,*,_historical_revision=None):
     root=Path(root).resolve()
     freeze=read_json(root/'data/cases/FREEZE.json')
     sources={}
@@ -136,11 +153,14 @@ def build(root=ROOT):
             relative=path.relative_to(root).as_posix()
             bound=source_path(root,relative,'src/adjudicator')
             code[relative]=file_hash(bound)
-    for name in ['uv.lock','pyproject.toml','eval/comparison/protocol.py','eval/comparison/runner.py','eval/comparison/pdf_review.py','eval/comparison/controlled.py']:
+    for name in ('uv.lock','pyproject.toml','eval/comparison/runner.py','eval/comparison/pdf_review.py',*CONTINUATION_CONTROL_FILES):
         code[name]=file_hash(root/name)
     limits=ExecutionLimits(max_replans=2,max_tool_attempts=8,max_active_seconds=120.0,max_tokens=36000).model_dump(mode='json')
-    try:revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True,stderr=subprocess.DEVNULL).strip()
-    except (OSError,subprocess.CalledProcessError):revision='unavailable'
+    revision=_build_revision(root)
+    if _historical_revision is not None and _historical_revision!=revision:
+        # Recreate the original task IDs and protocol while still hashing live inputs and workflow code.
+        code.update(_historical_control_hashes(root,_historical_revision))
+        revision=_historical_revision
     seed=digest(canonical({'sources':sources,'code':code,'limits':limits}).encode())
     repeat_ids=[]
     for label in TriageOutcome:
@@ -200,17 +220,31 @@ def prepare(root=ROOT):
     (directory/'protocol.json').write_text(json.dumps(protocol,indent=2)+'\n',encoding='utf-8')
     return directory
 
-def verify(directory,root=ROOT):
+def _verify(directory,root,*,continuation=False):
     candidate=Path(directory)
     require(not candidate.is_symlink() and not candidate.is_junction(),'bundle directory must not be a link')
     directory=candidate.resolve();base=output_root(root).resolve()
     require(directory!=base and directory.is_relative_to(base),'bundle must be inside private evaluation output root')
     actual=read_json(bundle_file(directory,'protocol.json'))
-    expected,payloads=build(root)
+    if continuation:
+        revision=actual.get('build_revision') if isinstance(actual,dict) else None
+        require(isinstance(revision,str) and re.fullmatch(r'[0-9a-f]{40}',revision),'invalid continuation build revision')
+        expected,payloads=build(root,_historical_revision=revision)
+    else:
+        expected,payloads=build(root)
     require(actual==expected,'protocol or pinned source/code settings changed; prepare a new draft')
     for key,rows in payloads.items():
         require(bundle_file(directory,FILES[key]).read_bytes()==lines(rows),'evaluation artifact changed: '+key)
     return actual
+
+
+def verify(directory,root=ROOT):
+    return _verify(directory,root)
+
+
+def verify_for_continuation(directory,root=ROOT):
+    """Verify an approved parent's bundle after controller-only changes."""
+    return _verify(directory,root,continuation=True)
 
 def main():
     try:

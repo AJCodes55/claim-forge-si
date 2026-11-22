@@ -83,8 +83,8 @@ def _committed(metadata):
     protocol.require(tracked.returncode==0 and clean.returncode==0,'freeze requires committed current code and pinned sources')
 
 
-def _read_protocol(bundle):
-    metadata=protocol.verify(bundle)
+def _read_protocol(bundle, *, continuation=False):
+    metadata=protocol.verify_for_continuation(bundle) if continuation else protocol.verify(bundle)
     rows={}
     for kind in ('inputs','tasks'):
         data=protocol.bundle_file(Path(bundle).resolve(),protocol.FILES[kind]).read_bytes()
@@ -168,13 +168,13 @@ def freeze(bundle,*,selection='development',case_id=None,include_repeats=False,p
     return directory,protocol.file_hash(directory/'plan.json')
 
 
-def verify_plan(directory,approved_hash):
+def verify_plan(directory,approved_hash,*,continuation=False):
     directory=pdf_review._workspace(directory)
     data=protocol.bundle_file(directory,'plan.json').read_bytes()
     protocol.require(protocol.digest(data)==approved_hash,'explicit approved plan hash does not match')
     plan=FrozenPlan.model_validate_json(data)
     bundle=pdf_review._child(protocol.output_root(ROOT).resolve(),plan.protocol_bundle)
-    metadata,rows=_read_protocol(bundle);_committed(metadata)
+    metadata,rows=(_read_protocol(bundle,continuation=True) if continuation else _read_protocol(bundle));_committed(metadata)
     protocol.require(plan.protocol_hash==metadata['protocol_hash'],'frozen protocol changed')
     raw=protocol.bundle_file(directory,'manifest.json').read_bytes()
     protocol.require(protocol.digest(raw)==plan.manifest_sha256,'frozen task manifest changed')
@@ -242,19 +242,32 @@ def _course_client(settings):
     return OpenAICompatibleClient(settings.course_llm_base_url,settings.course_llm_api_key.get_secret_value(),MODEL,reasoning_effort='low')
 
 
-def execute(directory,*,approved_plan_sha256):
-    directory,plan,manifest,metadata=verify_plan(directory,approved_plan_sha256)
+def _live_settings():
     settings=Settings();settings.require_live_model()
     protocol.require(settings.app_profile=='live' and settings.course_llm_model==MODEL and settings.course_llm_reasoning_effort=='low'
         and settings.course_llm_base_url.rstrip('/')==BASE_URL,'course model/gateway/reasoning differs from approved configuration')
+    return settings
+
+
+def execute(directory,*,approved_plan_sha256):
+    directory,plan,manifest,metadata=verify_plan(directory,approved_plan_sha256)
+    settings=_live_settings()
     journal=_journal(directory,plan);journal.claim(approved_plan_sha256)
+    _run_tasks(directory,directory/'intakes',plan.sources,manifest.tasks,metadata,journal,settings)
+    return export_results(directory,approved_plan_sha256=approved_plan_sha256)
+
+
+def _run_tasks(directory,intakes,snapshots,planned,metadata,journal,settings,*,prepare=None):
+    """Dispatch only the claimed segment's task list from sealed source inputs."""
+    prepare=prepare or prepare_investigation
     try:
         index=load_policy(ROOT/'configs/policy_manifest.json')
         runs=directory/'runs';ensure_private_directory(runs)
-        for snap in plan.sources:
-            tasks=[t for t in manifest.tasks if t.source_case_id==snap.source_case_id]
+        for snap in snapshots:
+            tasks=[t for t in planned if t.source_case_id==snap.source_case_id]
+            if not tasks:continue
             if not journal.available():break
-            source_dir=directory/'intakes'/snap.source_case_id
+            source_dir=intakes/snap.source_case_id
             raw_source=protocol.bundle_file(source_dir,'source.json').read_bytes()
             protocol.require(protocol.digest(raw_source)==snap.source_row_sha256,'source controls changed before dispatch')
             row=json.loads(raw_source)
@@ -263,7 +276,7 @@ def execute(directory,*,approved_plan_sha256):
                 source.execute('BEGIN')
                 protocol.require(inputs(source,snap.source_case_id)[-1]==snap.input_binding,'source changed before preparation')
                 case=load_case(source,snap.source_case_id)
-                try:prepared=prepare_investigation(source,case_id=case.case_id,expected_case_version=case.version,index=index)
+                try:prepared=prepare(source,case_id=case.case_id,expected_case_version=case.version,index=index)
                 except Exception:
                     for task in tasks:journal.task(task.task_id,'FAILED','PREPARATION_FAILED',math.ceil((time.monotonic()-setup_started)*1000))
                     continue
@@ -293,7 +306,6 @@ def execute(directory,*,approved_plan_sha256):
         journal.finish()
     except BaseException:
         journal.halt();raise
-    return export_results(directory,approved_plan_sha256=approved_plan_sha256)
 
 
 def _tokens(calls,total=None):
@@ -307,6 +319,13 @@ def export_results(directory,*,approved_plan_sha256,acknowledge_interruption=Fal
     journal=_journal(directory,plan)
     protocol.require(journal.approval()==approved_plan_sha256,'session approval does not match original claimed plan')
     if acknowledge_interruption:journal.halt()
+    return _export(directory,plan,manifest,journal)
+
+
+def _export(directory,plan,manifest,journal,*,inherited=None,prior_summary=None,manifest_sha256=None):
+    inherited=inherited or {}
+    prior_summary=prior_summary or {}
+    manifest_sha256=manifest_sha256 or plan.manifest_sha256
     phase,calls,task_rows=journal.state()
     protocol.require(phase in ('FINISHED','HALTED'),'execution is not finalized; explicitly acknowledge interruption to fence and export without replay')
     # Hold only the controller write lock while finalizing immutable local files;
@@ -316,12 +335,15 @@ def export_results(directory,*,approved_plan_sha256,acknowledge_interruption=Fal
         prior=control.execute('SELECT records_hash,summary_json FROM final_export WHERE id=1').fetchone()
         if prior:
             protocol.require(protocol.file_hash(protocol.bundle_file(directory,'task_results.jsonl'))==prior[0],'finalized terminal export changed')
-            validate_bundle(directory,require_complete=True,expected_manifest_sha256=plan.manifest_sha256)
+            validate_bundle(directory,require_complete=True,expected_manifest_sha256=manifest_sha256)
             protocol.require(protocol.bundle_file(directory,'session_summary.json').read_bytes()==(canonical(json.loads(prior[1]))+'\n').encode(),'finalized session summary changed')
             return json.loads(prior[1])
         statuses={r[0]:r for r in task_rows};snapshots={s.source_case_id:s for s in plan.sources};records=[]
         artifacts=directory/'artifacts';ensure_private_directory(artifacts)
         for task in manifest.tasks:
+            if task.task_id in inherited:
+                records.append(inherited[task.task_id])
+                continue
             _,status,code,setup_ms=statuses[task.task_id]
             task_calls=[c for c in calls if c[1]==task.task_id]
             base={'contract_version':VERSION,'run_set_id':manifest.run_set_id,'protocol_hash':manifest.protocol_hash,
@@ -371,11 +393,16 @@ def export_results(directory,*,approved_plan_sha256,acknowledge_interruption=Fal
                                 reason_code='SAVED_STATE_INVALID')
             records.append(ResultRecord.model_validate_json(canonical(base)))
         data=''.join(canonical(r.model_dump(mode='json'))+'\n' for r in records).encode();_write(directory,'task_results.jsonl',data)
-        summary=validate_bundle(directory,require_complete=True,expected_manifest_sha256=plan.manifest_sha256)
-        summary.update(session_phase=phase,network_reservations=len(calls),reserved_output_tokens=sum(c[3] for c in calls),
-            unknown_network_calls=sum(c[2]!='KNOWN' for c in calls),max_model_calls=plan.max_model_calls,max_reserved_output_tokens=plan.max_reserved_output_tokens)
-        summary['shared_preparation']=[{'source_case_id':s[0],'actual_preparation_ms':s[1],'actual_preparation_operations':2,
-            'allocated_preparation_operations_per_task':2,'source_setup_ms_outside_active':s[2]} for s in journal.setup_records()]
+        summary=validate_bundle(directory,require_complete=True,expected_manifest_sha256=manifest_sha256)
+        summary.update(session_phase=phase,network_reservations=prior_summary.get('network_reservations',0)+len(calls),
+            reserved_output_tokens=prior_summary.get('reserved_output_tokens',0)+sum(c[3] for c in calls),
+            unknown_network_calls=prior_summary.get('unknown_network_calls',0)+sum(c[2]!='KNOWN' for c in calls),
+            max_model_calls=plan.max_model_calls,max_reserved_output_tokens=plan.max_reserved_output_tokens)
+        previous_setup=prior_summary.get('shared_preparation',[])
+        prepared_ids={s['source_case_id'] for s in previous_setup}
+        summary['shared_preparation']=[*previous_setup,*[{'source_case_id':s[0],'actual_preparation_ms':s[1],
+            'actual_preparation_operations':2,'allocated_preparation_operations_per_task':2,
+            'source_setup_ms_outside_active':s[2]} for s in journal.setup_records() if s[0] not in prepared_ids]]
         summary['setup_scope']='Per-source overhead outside preparation plus per-task DB clone. Freeze, global preflight, export and human wait are excluded.'
         _write(directory,'session_summary.json',(canonical(summary)+'\n').encode())
         control.execute('INSERT INTO final_export VALUES (1,?,?)',(protocol.digest(data),canonical(summary)))

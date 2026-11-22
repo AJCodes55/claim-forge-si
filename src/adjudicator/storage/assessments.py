@@ -81,7 +81,8 @@ def save_assessment(conn: sqlite3.Connection, assessment: FindingSupportAssessme
         managed_trace(conn,assessment.case_id,assessment.run_id,'SUPPORT_ASSESSED',
             refs={'evidence_refs':list(dict.fromkeys([*assessment.context_evidence_ids,*assessment.fact_evidence_ids]))},
             support_status=assessment.support_status,prompt_version=assessment.verifier_version
-                if assessment.verifier_version in ('policy-support-v8-human-context','policy-support-v9-strict-conditions') else 'OTHER')
+                if assessment.verifier_version in ('policy-support-v8-human-context','policy-support-v9-strict-conditions',
+                    'policy-support-v10-clause-specific-no-exclusion') else 'OTHER')
     return assessment
 
 

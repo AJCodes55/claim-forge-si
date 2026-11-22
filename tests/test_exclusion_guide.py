@@ -1,9 +1,4 @@
-"""F-033 follow-up: exclusion clause guide in the recommendation prompt (presentation only).
-
-Verifier and readiness rules are unchanged; these tests prove the guide points at the
-right clause, stays exact and bounded, and cannot weaken the neglect safeguard.
-"""
-import json
+"""Development regressions for exclusion quotes, semantic support and triage."""
 from types import SimpleNamespace
 from adjudicator.retrieval.exclusion_guide import QUOTE_MAX, QUOTE_MIN, exclusion_guide
 from adjudicator.retrieval.questions import retrieve_questions
@@ -29,11 +24,12 @@ def test_guide_points_each_exclusion_at_its_own_clause_in_the_pinned_policy(inde
     for topic, (must, must_not) in expected.items():
         entry = guide[topic]
         assert entry['evidence_id'] in texts and entry['quote_candidates'], topic
-        joined = ' '.join(entry['quote_candidates'])
-        assert must in joined and must_not not in joined, topic
-        for quote in entry['quote_candidates']:
-            # Exactly the span rules the prompt states: copied, bounded and unique in that excerpt.
-            assert QUOTE_MIN <= len(quote) <= QUOTE_MAX and texts[entry['evidence_id']].count(quote) == 1
+        quote, = entry['quote_candidates']
+        assert must in quote and must_not not in quote, topic
+        assert QUOTE_MIN <= len(quote) <= QUOTE_MAX and texts[entry['evidence_id']].count(quote) == 1
+    workmanship, = guide['faulty workmanship']['quote_candidates']
+    assert workmanship.startswith('3. Faulty, inadequate or defective:\na. Planning')
+    assert '\nb. Design, specifications, workmanship' in workmanship
 
 
 def test_missing_clause_is_listed_without_evidence_and_prose_neglect_is_not_a_heading():
@@ -81,7 +77,20 @@ def test_guided_quotes_bind_and_reach_ready_under_unchanged_rules(tmp_path, monk
     result, client, checks, _ = run(tmp_path, monkeypatch, index, [recommend(findings), *[judgment()] * 4])
     assert {n: c.status for n, c in checks.items()} == dict.fromkeys(checks, 'SATISFIED')
     assert result.triage_outcome == 'READY_FOR_REVIEW', result.unresolved_issues
-    assert all(c.location_verified for f in result.findings for c in f.citations)
+    workmanship = next(f for f in result.findings if f.category == 'NO_EXCLUSION' and 'workmanship' in f.summary)
+    citation, = workmanship.citations
+    assert citation.location_verified and citation.support_status == 'SUPPORTED'
+
+
+def test_checker_prompt_treats_wind_as_compatible_with_no_neglect(tmp_path, monkeypatch, index):
+    no_neglect = guided(index, 'neglect', 'NO_EXCLUSION', 'The facts state sudden wind damage; no neglect is stated.')
+    result, client, _, _ = run(tmp_path, monkeypatch, index, [recommend([no_neglect]), judgment()])
+    system = ' '.join(client.calls[1]['system'].split())
+    assert 'For NO_EXCLUSION, identify the cause excluded by the one cited clause' in system
+    assert 'Wind damage without stated neglect supports NO_EXCLUSION for the neglect clause.' in system
+    assert 'If the facts state the cited excluded cause, return UNSUPPORTED.' in system
+    citation, = next(f.citations for f in result.findings if f.category == 'NO_EXCLUSION')
+    assert citation.location_verified and citation.support_status == 'SUPPORTED'
 
 
 def test_neglect_stated_in_facts_still_flags_m3(tmp_path, monkeypatch, index):
@@ -98,8 +107,11 @@ def test_neglect_stated_in_facts_still_flags_m3(tmp_path, monkeypatch, index):
 
 
 def test_unsupported_no_neglect_claim_cannot_become_ready(tmp_path, monkeypatch, index):
-    # A CORE-29-style miss: the model says "no neglect", the checker disagrees.
+    # The recommender contradicts the synthetic claim facts and the checker rejects its assertion.
+    neglected = CLAIM.model_copy(update={'narrative': CLAIM.narrative + ' We neglected to cover the roof opening for five weeks.'})
     findings = [coverage(index), *no_exclusions(index)]
     result, _, checks, _ = run(tmp_path, monkeypatch, index,
-                               [recommend(findings), judgment(), judgment(), judgment('UNSUPPORTED'), judgment()])
-    assert checks['POLICY_EXCLUSIONS'].status == 'UNRESOLVED' and result.triage_outcome != 'READY_FOR_REVIEW'
+                               [recommend(findings), judgment(), judgment(), judgment('UNSUPPORTED'), judgment()],
+                               claim=neglected)
+    assert checks['POLICY_EXCLUSIONS'].status == 'UNRESOLVED'
+    assert result.triage_outcome == 'NEEDS_INFORMATION'

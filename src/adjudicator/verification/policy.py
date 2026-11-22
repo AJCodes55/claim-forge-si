@@ -20,7 +20,7 @@ from adjudicator.security.injection import evidence_message, packet_signals, scr
 from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 from adjudicator.workflows.baseline import _strip_fences, verify_seal
 
-VERIFIER_VERSION = "policy-support-v9-strict-conditions"
+VERIFIER_VERSION = "policy-support-v10-clause-specific-no-exclusion"
 MAX_CONTEXT_CHARS = 18_000
 MAX_CONTEXT_ENTRIES = 12
 MAX_OUTPUT_TOKENS = 8000  # same hidden-reasoning headroom as the recommendation (F-013)
@@ -37,6 +37,10 @@ This is an HO-3 form: Coverage A (dwelling) is open perils. It insures against r
 unless an exclusion applies, so wind does not need to be named as a covered peril.
 An EXCLUSION or NO_EXCLUSION assertion concerns only the one cited exclusion clause: judge whether the claim facts
 state the cause that clause excludes. Other exclusions are assessed in separate assertions.
+For NO_EXCLUSION, identify the cause excluded by the one cited clause and compare it with the supplied claim facts.
+If the facts state the cited excluded cause, return UNSUPPORTED. If the facts are clear and do not state that cause,
+return SUPPORTED even if they state a different cause. Wind damage without stated neglect supports NO_EXCLUSION for the neglect clause.
+If the facts or clause are ambiguous about the cited cause, return UNKNOWN.
 Wind, hurricane and storm damage is not an excluded cause. Exclusion B.1 Weather Conditions applies only when weather
 combines with a cause or event excluded in Section A to produce the loss; wind alone does not trigger it.
 Within the cited sections, consider all clauses, exceptions, ensuing-loss provisions and missing conditions that bear on the assertion.

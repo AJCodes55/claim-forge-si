@@ -114,6 +114,33 @@ revisions are not silently overwritten. Modified result/summary artifacts reject
 Local consistency and an approval hash are not authentication against an owner
 who can replace all code/files/journals; no such host-owner guarantee is claimed.
 
+## Continue a closed session (F-035)
+
+`continuation.py` freezes a separate plan from an already exported session. It
+retains the full cohort, previously saved outcomes, and any failed or interrupted
+tasks. Only tasks that the old journal still marks pending and that have no call
+reservations can execute. A fallback saved by the old run stays in the results.
+
+```text
+uv run python eval/comparison/continuation.py freeze PARENT_DIRECTORY --approved-plan-sha256 PARENT_HASH
+uv run python eval/comparison/continuation.py execute CHILD_DIRECTORY --approved-plan-sha256 NEW_APPROVED_HASH
+uv run python eval/comparison/continuation.py export CHILD_DIRECTORY --approved-plan-sha256 NEW_APPROVED_HASH --acknowledge-interruption
+```
+
+The new approval binds the parent export, exact task list, and remaining calls and
+reserved output tokens. The original reservation for every uncertain call stays
+charged, and its actual usage remains unknown. Uncertain usage in the new segment
+still stops dispatch. Only one approved child can claim a parent. If needed, a
+later segment can continue from the child's new finalized export under another
+approval. Keep all ancestors and the original frozen intakes available.
+
+The combined export keeps one record per planned task and copies retained
+result, trace and evidence artifacts byte for byte. If execution stopped partway
+through a source's modes, the continuation validates and reuses its sealed
+initial packet for the rest. An ancestor build may differ in the Python controller
+and protocol implementation. The workflow code, source inputs, review receipts,
+policy, settings and dependency pins must still match the original checkpoint.
+
 ## Output for analysis
 
 - manifest.json: immutable evaluation-results-v1 task plan/provenance.
