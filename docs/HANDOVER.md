@@ -2,12 +2,13 @@
 
 Last updated: 2026-11-21. Evaluation, grading and safeguards analysis merged (PR #26, da5367a).
 
-**Active branch:** feature/followup-checker-no-exclusion (F-034 follow-up; local, not merged). Base b09693e.
+**Active branch:** feature/followup-checker-no-exclusion (F-034 complete, not merged). Base b09693e.
 F-033 merged in PR #28. F-034 combines a continuous exclusion quote with a
 clause-specific checker instruction. See docs/work/F-034-checker-no-exclusion.md.
 Offline verification passed (1,300 tests, two skips, nine release checks). The
-development run needs fresh DEV-002 and DEV-012 reviews, followed by AJ's plan
-hash approval. Keep the build fixed from freeze through execution.
+approved development run finished once at build c730eda with 36/36 saved. One
+correct READY (dynamic DEV-003) and no false READY. Fixed and dynamic matched the
+DEV-011 flag label using incorrect supporting reasons. See docs/FOLLOWUP_RESULTS.md.
 F-033 dev follow-up ran (before 13347ac / after 8f77d82): no outcome change, 0 READY;
 see docs/FOLLOWUP_RESULTS.md. Frozen results unchanged and primary.
 
