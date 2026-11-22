@@ -20,8 +20,9 @@ from adjudicator.tools.arithmetic import check_invoice
 from adjudicator.security.evidence import MASKING_VERSION, EvidenceMasker, make_masking_metadata, masker_for_packet, masker_for_view
 from adjudicator.workflows.budget import BudgetExceeded, BudgetedClient, RunBudget
 from adjudicator.security.injection import evidence_message, packet_signals
+from adjudicator.retrieval.exclusion_guide import exclusion_guide
 
-PROMPT_VERSION = "baseline-v10-exact-evidence-ids"
+PROMPT_VERSION = "baseline-v11-exclusion-clause-guide"  # F-033 follow-up; frozen run used v10
 # shortcut: contextual PII/injection detection is fallible; synthetic-only use remains.
 SANITIZER_VERSION = MASKING_VERSION
 MAX_OUTPUT_TOKENS = 8000  # gpt-5-nano spent all of 4000 on hidden reasoning in 20/23 live calls (F-013)
@@ -42,6 +43,9 @@ Policy finding categories:
 - NO_EXCLUSION: the claim facts do not state the cause that one exclusion clause excludes.
 Always include exactly three exclusion findings, one per exclusion clause shown: wear and tear, neglect, and faulty workmanship.
 Each is EXCLUSION if the facts state that cause, otherwise NO_EXCLUSION, and cites only that clause.
+exclusion_clause_guide names, for each exclusion, the evidence_id whose payload.text holds that clause and exact quote_candidates
+copied from it by the application. Cite that evidence_id with one or more of its quote_candidates, never another clause of the same
+excerpt. The whole excerpt stays the context for exceptions. If an exclusion has no evidence_id there, record that as unresolved.
 When the facts support it, also include one COVERAGE finding citing the insuring clause.
 The application checks arithmetic, the policy period and the deductible amount from declarations; do not make policy findings for them.
 For policy assertions, propose citations using only evidence_id and excerpt. The application resolves source spans. Do not propose source identity or verification fields.
@@ -323,6 +327,8 @@ def run_recommendation(packet: EvidencePacket, client: ModelClient, *, case_id: 
         "evidence": [{"evidence_id": e.evidence_id, "kind": e.kind, "payload": _model_payload(e)} for e in evidence],
         "policy_retrieval_gaps": [{"check": q.check_name, "query": q.query, "gap": q.gap}
                                   for q in questions if q.gap],
+        # F-033: exact clause quotes cut from the excerpts above; presentation only, no new source.
+        "exclusion_clause_guide": exclusion_guide(evidence),
     }
     masker = masker_for_view(packet, view, extra_identifiers={"CLAIM_ID": [case_id]})
     if any(masker.mask_text(eid) != eid for eid in ids):

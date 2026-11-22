@@ -69,6 +69,8 @@ Exactly where to resume; open questions.
 
 - [F-030](F-030-evaluation-analysis.md): offline metrics, blind CSV grading templates and rater agreement; verified locally, not yet merged.
 
+- [F-033](F-033-exclusion-clause-guide.md): follow-up exclusion clause guide, development runs only; done, no outcome change.
+
 - [F-032](F-032-dev-case-picker.md): development-case picker in the intake UI; verified locally.
 
 - [F-031](F-031-controlled-executor.md): controlled course executor, session allowances/recovery and v1 exports; verified local checkpoint, publication pending.

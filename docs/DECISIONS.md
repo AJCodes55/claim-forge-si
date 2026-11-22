@@ -361,3 +361,12 @@ exactly and was discarded. Report wording must say LLM-judged grounding validate
 on a human subset (support agreement 21/26), never human-graded. Rejected: using
 the LLM for both raters (self-consistency only) and silently counting the
 LLM-made R2 as human agreement.
+
+**D-080 · 2026-11-21 · Follow-up: show each exclusion's exact clause, keep every rule.**
+After the frozen results, a separately labeled follow-up adds a code-built
+exclusion_clause_guide (evidence_id + exact quote candidates per exclusion) to the
+recommendation prompt. Chosen over relaxing the readiness rule (re-scoring the
+frozen run showed relaxing creates a false READY on neglect case CORE-29) and over
+a new retrieve/reverify loop (bigger change; may follow if this is not enough).
+Measured on the 12 development cases only, before (13347ac) and after, and never
+used to replace or re-tune the frozen held-out results.
