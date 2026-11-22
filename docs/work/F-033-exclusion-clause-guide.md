@@ -1,6 +1,6 @@
 # F-033: exclusion clause guide (follow-up experiment)
 
-Status: IN PROGRESS (code verified offline; development runs pending)
+Status: DONE (negative result recorded; further steps need a new decision)
 Owner: AJ with Kiro · Started: 2026-11-21 · Rollback point: 74e4068 (main after PR #27)
 Branch: feature/followup-exclusion-presentation
 Plan reference: follow-up to Phase 5 results; NOT part of the frozen evaluation.
@@ -36,3 +36,24 @@ unchanged. Out of scope: the verify/retrieve/reverify loop (possible later step)
 ## Pick-up notes
 Development cases were used to build the system, so follow-up numbers are optimistic
 and not held-out accuracy. Frozen results remain the primary results.
+
+## Run setup (2026-11-21)
+- Before (build 13347ac): git worktree var/followup/build-13347ac (own locked env,
+  copies of protocol-ast7zlwd and the confirmed review workspace). Frozen dev plan
+  var/followup/build-13347ac/var/evaluation/execution-4ynx9e1c, plan_sha256
+  3918b5e64394226436dc30471b2af9c70384af5168e2cb02c29b9836b94016f6, 36 tasks,
+  limits 150 calls / 1,200,000 output tokens. Awaiting AJ's hash approval.
+- After (build 8f77d82): protocol var/evaluation/protocol-_vekagt9; review workspace
+  var/evaluation/pdf-review-4ot_p14c (DEV-002 Abhee, DEV-012 Monisha), share zips
+  in its share/ folder. Freeze after both reviews are confirmed.
+- No commits on this branch until the after-run freeze (a new HEAD makes the
+  after protocol and reviews stale). Docs edits stay uncommitted meanwhile.
+
+## Results (2026-11-21)
+Both runs executed once under AJ's hash approvals; 36/36 saved each. No outcome
+change: 7/12 every mode, 0 READY, exclusions unresolved in all 24 fixed/dynamic tasks.
+The guide fixed clause targeting (wear and tear quoted correctly 22x vs 4x) but
+(1) the two non-adjacent workmanship candidates were joined by the model and never
+bound (guide defect), and (2) the checker marked 39 correct wear/neglect statements
+UNSUPPORTED by misreading NO_EXCLUSION. See docs/FOLLOWUP_RESULTS.md. Reviews:
+DEV-002 Abhee, DEV-012 Monisha, both confirmed unchanged.
