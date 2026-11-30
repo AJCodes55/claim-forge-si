@@ -78,3 +78,5 @@ Exactly where to resume; open questions.
 - [F-031](F-031-controlled-executor.md): controlled course executor, session allowances/recovery and v1 exports; verified local checkpoint, publication pending.
 
 - [F-037](F-037-followup-scope.md): explicit invoice-only clarification, inherited proof preservation and budget-stop explanations; local, not committed.
+
+- [F-038](F-038-demo-presentation.md): navy and cobalt demo UI, shorter copy, and a more prominent recommendation.

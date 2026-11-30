@@ -163,7 +163,7 @@ function reviewDom(t) {
     fire(type){return this.events.get(type)?.({preventDefault(){}});}
     reset(){} append(...items){this.children.push(...items);} replaceChildren(...items){this.children=items;}
     querySelector(){return this.option ||= new Element();} querySelectorAll(){return [];}
-    showModal(){this.open=true;} close(){this.open=false;}
+    showModal(){this.open=true;} close(){this.open=false;} focus(){this.focused=true;}
   }
   const previous=globalThis.document, elements=new Map();
   const get=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
@@ -189,4 +189,40 @@ test('changed recovery gate dismisses its confirmation even when no editable dra
   get('recover-submit').fire('click');assert.equal(get('review-action-dialog').open,true);assert.equal(s.reviewDirty,false);
   s.case.version=5;s.case.execution_state='AWAITING_REVIEW';s.status.execution.status='REVIEW';view.render(s);
   assert.equal(get('review-action-dialog').open,false);assert.match(get('review-error').textContent,/old confirmation was closed/);
+});
+
+test('review explains missing fields and opens a confirmation before saving',t=>{
+  const get=reviewDom(t), s=ready(), sent=[];s.checks=[];
+  const view=mountReview({s,makeId:id,submitPrepared:action=>sent.push(action),select:()=>{}});
+  view.render(s);
+
+  const review=get('review-form'), alert=get('review-error'), dialog=get('review-action-dialog');
+  get('review-decision').value='ACCEPT_RECOMMENDATION';
+  get('review-confirmed').checked=true;
+  review.fire('submit');
+  assert.match(alert.textContent,/Enter your name or reviewer ID/);
+  assert.equal(alert.hidden,false);
+  assert.equal(alert.focused,true);
+  assert.equal(dialog.open,false);
+  assert.equal(sent.length,0);
+
+  get('review-reviewer').value='QA';
+  get('review-confirmed').checked=false;
+  review.fire('input');
+  assert.equal(alert.hidden,true);
+  review.fire('submit');
+  assert.match(alert.textContent,/Check the box/);
+  assert.equal(dialog.open,false);
+
+  get('review-confirmed').checked=true;
+  review.fire('submit');
+  assert.equal(alert.hidden,true);
+  assert.equal(dialog.open,true);
+  assert.equal(get('review-action-title').textContent,'Confirm review decision');
+  assert.equal(sent.length,0);
+  get('review-action-confirm').fire('click');
+  assert.equal(dialog.open,false);
+  assert.equal(sent.length,1);
+  assert.equal(sent[0].body.reviewer_id,'QA');
+  assert.equal(sent[0].body.decision,'ACCEPT_RECOMMENDATION');
 });

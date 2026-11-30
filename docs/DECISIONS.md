@@ -481,3 +481,16 @@ SQLite backup of DEV-009-feeb138a completed approval/resume/reload: all six stat
 retained as inherited, calculation 600/555/45, reported calls 4 and tokens 22466
 unchanged; no paid calls. Original live database not modified by this test.
 Full regression and release gate are recorded in F-037 after completion.
+
+**D-085 · 2026-11-30 · Prioritize the recommendation and next action in the demo UI.**
+
+Use a navy and cobalt palette with light backgrounds. Show discrepancies alongside
+the recommendation, keep the reviewer action visible, and use existing disclosures
+for detailed findings, calculations, exports and run history. This keeps evidence
+close at hand and reduces the amount of text competing with the current action.
+Retain the offline indicator and confirmation prompts because they describe the
+data source and the conditions for recording a decision.
+
+The review form shows required-input errors beside the submit action and moves
+focus to the message so it stays visible after scrolling. The existing saved
+review gate and explicit confirmation still apply.
