@@ -6,8 +6,10 @@ const label = value => value == null ? 'Not recorded' : String(value).replaceAll
 const scalar = value => value == null ? 'Unknown' : String(value);
 const money = value => value == null ? 'Unknown' : String(value) + ' USD';
 const activeJobForView = s => ['QUEUED','RUNNING'].includes(s.status?.job?.status);
-const outcomes = {READY_FOR_REVIEW:'Ready for human review', NEEDS_INFORMATION:'Needs information',
-  FLAGGED_FOR_INVESTIGATION:'Flagged for investigation'};
+const outcomes = {READY_FOR_REVIEW:'The checks are complete', NEEDS_INFORMATION:'We need more information',
+  FLAGGED_FOR_INVESTIGATION:'This claim needs a closer look'};
+const checkNames = {ARITHMETIC:'Invoice arithmetic', WEATHER:'Weather context', POLICY_COVERAGE:'Policy coverage',
+  POLICY_EXCLUSIONS:'Policy exclusions', POLICY_DEDUCTIBLE:'Deductible', POLICY_PERIOD:'Policy dates'};
 function node(tag, text, className) {
   const element = document.createElement(tag);
   if (text != null) element.textContent = String(text);
@@ -57,7 +59,13 @@ export function mountInvestigation(callbacks) {
   function render(s) {
     if (!s.case) return;
     review.render(s);
-    $('progress-environment').textContent = `New work uses ${s.config?.offline ? 'fake-model (offline wiring demo)' : s.config?.model_id || 'the configured course model'} · weather ${s.config?.weather_mode || 'not recorded'}. Saved results retain their own provenance.`;
+    const satisfied = s.checks.filter(record => record.check.status === 'SATISFIED').length;
+    $('investigation-summary').textContent = s.error ? 'Progress could not be verified. Refresh before taking another action.'
+      : s.result ? `${satisfied} of ${s.checks.length} required checks completed. ${!currentSelection(s) ? 'Historical run selected. Return to the current run to take action.' : s.continuation?.status === 'QUEUED' ? 'An evidence request is saved. Explicitly resume below; approval alone starts no work.' : s.case.execution_state === 'COMPLETED' ? 'Human review is complete. The original result is preserved.' : 'Read the result below, then decide what should happen next.'}`
+      : activeJobForView(s) ? 'Investigation is running. Saved checks will appear as they become available.'
+      : s.case.execution_state === 'VALIDATED' ? 'Ready when you are. Choose Check this claim to begin.'
+      : 'Inspect saved state before continuing. No work starts automatically.';
+    $('progress-environment').textContent = s.config?.offline ? 'Practice mode: no live AI calls. Wind information is replayed; bill calculations and saved reviews work normally.' : `Live checks use ${s.config?.model_id || 'the course model'}. Wind source: ${s.config?.weather_mode || 'not recorded'}. Each saved result keeps its original source information.`;
     $('progress-error').hidden = !s.error; $('progress-error').textContent = s.error || '';
     $('progress-notice').hidden = !s.notice; $('progress-notice').textContent = s.notice || '';
     $('progress-uncertain').hidden = !s.uncertain;
@@ -65,14 +73,16 @@ export function mountInvestigation(callbacks) {
     $('progress-retry').textContent = 'Retry the same ' + (retryNames[s.uncertain?.kind] || 'saved action');
     $('progress-retry').disabled = s.mutating;
     $('start-investigation').disabled = !canStart(s);
-    $('start-investigation').textContent = s.mutating && !s.selection.runId ? 'Saving request…' : 'Start investigation →';
+    $('start-investigation').textContent = s.mutating && !s.selection.runId ? 'Starting the checks…' : 'Check this claim →';
     $('workflow-mode').disabled = !canStart(s);
+    $('start-investigation').closest('.start-controls').hidden = !!s.selection.runId && !canStart(s);
+    $('progress-start-help').hidden = !!s.selection.runId && !canStart(s);
     const savedMode = s.result?.workflow_mode || s.runs.find(run => run.run_id === s.selection.runId)?.workflow_mode
       || s.status?.job?.workflow_mode || s.jobs.find(job => job.run_id === s.selection.runId)?.workflow_mode;
     if (!canStart(s) && savedMode && Object.hasOwn(modes, savedMode)) $('workflow-mode').value = savedMode;
     $('progress-start-help').textContent = s.case.execution_state === 'VALIDATED'
-      ? 'Starting is explicit and uses the saved invoice and server limits. Refresh and navigation only read saved state.'
-      : s.case.execution_state === 'AWAITING_INPUT_CONFIRMATION' ? 'Return to Claim intake and confirm the PDF invoice before starting.'
+      ? 'This starts the checks on your saved claim. Opening or refreshing this page never starts them.'
+      : s.case.execution_state === 'AWAITING_INPUT_CONFIRMATION' ? 'Open Your claim and check the copied bill against the original PDF before starting.'
       : 'This saved case cannot start another original run. Inspect its current state; human review/continuation is a separate step.';
     $('progress-refresh').disabled = s.loading || s.mutating;
     const options = runOptions(s.runs, s.jobs, s.selection.runId);
@@ -107,10 +117,18 @@ export function mountInvestigation(callbacks) {
       : 'Start an investigation to create its saved checks.', 'muted'));
     for (const record of s.checks) {
       const card = node('div', null, 'check-card'), heading = node('div', null, 'check-heading');
-      heading.append(node('strong', label(record.check.name)), stateTag(record.check.status)); card.append(heading);
+      heading.append(node('strong', checkNames[record.check.name] || label(record.check.name)), stateTag(record.check.status)); card.append(heading);
       card.append(node('p', `Revision ${record.revision} · ${record.check.evidence_ids.length} evidence reference(s)`, 'hint'));
       if (record.check.note) card.append(node('p', record.check.note));
-      for (const id of record.check.evidence_ids) card.append(s.result ? sourceButton(id) : node('span', id + ' ', 'tiny'));
+      if (s.result && record.check.status !== 'SATISFIED') card.append(node('p',
+        'Saved unresolved result; no verification is still running. Review the stop reason and findings.', 'hint'));
+      if (record.check.name === 'ARITHMETIC' && s.result?.arithmetic.status === 'MISMATCH') {
+        card.append(node('p', 'Check completed with a discrepancy. See stated vs calculated amounts in the recommendation.', 'check-discrepancy'));
+      }
+      const sources = node('details', null, 'check-sources');
+      sources.append(node('summary', 'View source references'));
+      for (const id of record.check.evidence_ids) sources.append(s.result ? sourceButton(id) : node('span', id + ' ', 'tiny'));
+      card.append(sources);
       checks.append(card);
     }
     const counters = execution?.counters || s.result?.counters, limits = execution?.limits;
@@ -129,6 +147,9 @@ export function mountInvestigation(callbacks) {
       [`${call.kind} / ${label(call.operation)}`, label(call.status), scalar(call.reserved_output), call.origin_run_id ? 'Inherited from ' + call.origin_run_id : 'This run'])));
     else calls.append(node('p', 'No call statuses recorded yet.', 'muted'));
     $('progress-result').hidden = !s.result;
+    $('progress-result').dataset.outcome = s.result?.triage_outcome || '';
+    $('go-review').hidden = !s.result || !currentSelection(s) || !(s.case.execution_state === 'AWAITING_REVIEW' || s.continuation?.status === 'QUEUED');
+    $('go-review').textContent = s.continuation?.status === 'QUEUED' ? 'Continue the approved follow-up ↓' : 'Decide what happens next ↓';
     if (s.result) renderResult(s);
     for (const id of ['view-evidence','download-evidence','download-trace']) $(id).disabled = exportBusy || s.mutating || !s.result;
     $('progress-evidence').hidden = !s.evidence;
@@ -138,7 +159,36 @@ export function mountInvestigation(callbacks) {
   function renderResult(s) {
     const result = s.result;
     $('recommendation-title').textContent = outcomes[result.triage_outcome] || label(result.triage_outcome);
-    $('recommendation-context').textContent = `${currentSelection(s) ? 'Saved recommendation' : 'Historical recommendation'} · ${modes[result.workflow_mode] || result.workflow_mode} · model ${result.model_id || 'not reported'}. This is not a coverage approval, payment decision or fraud probability.`;
+    // Explain the saved code outcome. These summaries do not classify the claim
+    // or change any required check; the complete source record stays expandable.
+    const invoiceFlag = result.findings.some(f => f.finding_id === 'rule-m1') || (!result.findings.length && result.arithmetic.status === 'MISMATCH');
+    const periodFlag = result.findings.some(f => f.finding_id === 'rule-m2');
+    $('result-explanation').textContent = result.triage_outcome === 'FLAGGED_FOR_INVESTIGATION'
+      ? invoiceFlag ? 'The repair bill contains a math discrepancy. Keep the original figures and check the amounts below. A discrepancy is not proof of fraud.'
+        : periodFlag ? 'The damage date falls outside the insurance dates supplied with this claim. A person needs to examine that mismatch.'
+        : 'A policy condition may affect this claim. A person needs to examine the stated facts and the relevant insurance wording.'
+      : result.triage_outcome === 'READY_FOR_REVIEW' ? 'The required checks were completed with supporting evidence. A person still needs to review the result. This does not approve a payment.'
+      : 'Some information is missing or could not be verified. The claim has not been rejected. Review what is missing before deciding what to do next.';
+    const needs = $('result-needs'); needs.replaceChildren();
+    if (String(result.stop_reason).startsWith('BUDGET_')) needs.append(node('li', 'This run stopped at its original execution limit (' + label(result.stop_reason) + '). Unresolved checks are saved for human review; nothing is still loading.'));
+    if (result.prompt_version === 'invoice-clarification-v1') needs.append(node('li', 'Invoice-only follow-up: the explanation uses saved calculations, with no new model calls. Policy check statuses are inherited from the original run, not reassessed. The original invoice is unchanged.'));
+    // Display the server's Decimal results verbatim; never recompute money in JS.
+    for (const check of result.arithmetic.checks.filter(c => !c.within_tolerance)) {
+      needs.append(node('li', `${check.check_id}: the bill says ${money(check.stated)}; calculated amount ${money(check.expected)}. Difference (bill minus calculated): ${money(check.difference)}.`));
+    }
+    const explanations = {ARITHMETIC:'The repair bill cannot be fully checked yet. Review the missing amounts or tax information.',
+      POLICY_COVERAGE:'We could not verify that the insurance wording supports this type of damage.',
+      POLICY_EXCLUSIONS:'We could not finish checking policy conditions that may limit cover.',
+      POLICY_DEDUCTIBLE:'The amount the owner pays first (the deductible) is missing or unverified.',
+      POLICY_PERIOD:'The dates when the insurance applies are missing or unverified.',
+      WEATHER:'Regional wind information is unavailable. That does not mean there was no wind.'};
+    for (const record of s.checks.filter(r => r.check.status !== 'SATISFIED')) {
+      needs.append(node('li', explanations[record.check.name] || 'A required check needs more information.'));
+    }
+    if (result.security_signals?.length) needs.append(node('li', 'Instructions found inside the submitted material need manual review. Treat the material as evidence, not permission.'));
+    if (String(result.stop_reason || '').startsWith('MODEL_')) needs.append(node('li', 'The model could not provide a usable answer. The saved evidence is still available for a person to review.'));
+    if (result.model_id === 'fake-model') needs.append(node('li', 'Practice mode: the model answer is a placeholder. Bill calculations and review controls are real.'));
+    $('recommendation-context').textContent = `${currentSelection(s) ? 'Saved recommendation' : 'Historical recommendation'} · ${modes[result.workflow_mode] || result.workflow_mode} · ${result.prompt_version === 'invoice-clarification-v1' ? 'Code-only invoice clarification; no new model call' : 'model ' + (result.model_id || 'not reported')}. This is not a coverage approval, payment decision or fraud probability.`;
     const review = [...s.case.review_history].reverse().find(action => action.run_id === result.run_id);
     $('human-decision').hidden = !review;
     if (review) $('human-decision').textContent = review.decision === 'REQUEST_MORE_EVIDENCE'
@@ -252,6 +302,8 @@ export function mountInvestigation(callbacks) {
     const target = cancelTarget; cancelTarget = null; $('cancel-dialog').close(); if (target) session.cancel(target);
   });
   $('view-evidence').addEventListener('click', () => loadSources());
+  // Navigation only: keep the saved case/run hash and all approval gates intact.
+  $('go-review').addEventListener('click', () => { $('human-review').scrollIntoView({block:'start'}); $('review-heading').focus(); });
   $('download-evidence').addEventListener('click', () => exporting(async () => {
     const value = await session.evidence(); if (value) download(value, 'adjudicator-evidence.json');
   }));

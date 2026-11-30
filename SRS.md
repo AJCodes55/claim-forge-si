@@ -170,3 +170,14 @@ omitted in favor of fixed argument policies/check enums; unknown time, token use
 and pricing remain explicit. Missing legacy history is not backfilled. See
 docs/TRACING.md. Live course-model validation and remaining release gates are
 pending; finite offline tests do not establish production security or quality.
+
+
+### FR11 clarification: invoice-only follow-up (2026-11-30)
+
+Explicit singleton ARITHMETIC approval on a saved invoice MISMATCH produces a
+code-only explanation from the sealed calculations. It accepts no new facts,
+fetches no sources, calls no model, does not amend inputs or upgrade the outcome,
+and carries original policy assessments as explicitly inherited evidence. Other
+follow-ups retain current-context semantic re-verification and remaining-budget
+limits. A question alone grants no tool or source permission. Existing contract
+fields are used; wire schema version remains unchanged.

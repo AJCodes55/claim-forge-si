@@ -66,7 +66,10 @@ export function buildReview(s, form, makeId, timestamp=new Date().toISOString())
     const blocked=allowanceReason(s); if (blocked) throw new Error(blocked);
     if (!form.question?.trim() || form.question.length>500) throw new Error('Enter a follow-up question of 1–500 characters.');
     body.followup_question=form.question.trim();
-    if (form.plan==='CONTEXT') body.followup_checks=[];
+    if (form.plan==='INVOICE') {
+      if (s.result.arithmetic?.status!=='MISMATCH') throw new Error('Invoice clarification requires a saved arithmetic mismatch.');
+      body.followup_checks=['ARITHMETIC'];
+    } else if (form.plan==='CONTEXT') body.followup_checks=[];
     else if (form.plan==='SELECT') {
       if (!form.checks?.length || new Set(form.checks).size!==form.checks.length || form.checks.some(name=>!checkNames.includes(name)
           || !s.checks.some(r=>r.check.name===name && r.check.status!=='SATISFIED'))) throw new Error('Select distinct, currently unsatisfied checks.');
@@ -78,6 +81,7 @@ export function buildReview(s, form, makeId, timestamp=new Date().toISOString())
 export function buildResume(s, context, confirmed, makeId) {
   if (!canResume(s) || !confirmed) throw new Error('Inspect the saved approval and explicitly confirm continuation.');
   const text=String(context || '');
+  if (s.continuation.selected_checks.join(',')==='ARITHMETIC' && text.trim()) throw new Error('Invoice-only explanation uses saved amounts. Choose context reassessment to introduce new evidence.');
   if (text.length>2000 || (text && !text.trim()) || (!s.continuation.selected_checks.length && !text.trim())) throw new Error('Context-only continuation requires new context; use at most 2,000 characters.');
   return {kind:'resume',body:{action_id:makeId(),case_id:s.case.case_id,parent_run_id:s.continuation.parent_run_id,
     review_action_id:s.continuation.review_action_id,expected_case_version:s.case.version,

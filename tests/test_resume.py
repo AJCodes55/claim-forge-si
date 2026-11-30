@@ -25,12 +25,14 @@ def model(usage=25):
                                       usage={'total_tokens': usage} if usage is not None else None)])
 
 
-def initial(tmp_path, monkeypatch, *, mode='ONE_PASS_BASELINE', usage=25, **limits):
+def initial(tmp_path, monkeypatch, *, mode='ONE_PASS_BASELINE', usage=25, invoice_mismatch=False, **limits):
     from adjudicator.workflows import engine
     from test_engine import weather
     conn = connect(tmp_path / 'resume.sqlite3')
     claim = ClaimInput.model_validate_json((FIX / 'contracts/ClaimInput__structured_ready.json').read_text())
     chunks = TypeAdapter(list[PolicyChunk]).validate_json((FIX / 'policy_chunks_synthetic.json').read_text())
+    if invoice_mismatch:
+        claim.invoice.line_items[0].stated_amount += 45
     case = submit_claim(conn, tmp_path / 'uploads', claim)
     monkeypatch.setattr(engine, 'fetch_wind', lambda *a, **k: weather())
     result = investigate_case(conn, case_id=case.case_id, run_id='run-original', expected_case_version=case.version,

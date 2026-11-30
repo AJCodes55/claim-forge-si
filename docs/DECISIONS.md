@@ -408,3 +408,76 @@ child, and another approved child can extend that segment. Reusing a consumed
 plan, changing an unknown call into zero usage, or replacing a saved fallback
 would change the audited experiment. The controller can change while the original
 workflow, data, settings, dependencies and approved intake snapshots stay pinned.
+
+**D-084 · 2026-11-28 · Keep the UI refresh separate from evaluated behavior.**
+User requested clearer UI, a case walkthrough and explanation of prior-course
+feedback, with no commit or push. Change presentation files only: retain all
+existing controls and explicit actions, surface next steps and recommendations,
+and make technical details expandable. All API, prompts, rules, budgets and
+frozen results remain unchanged. A completed arithmetic check can report a
+discrepancy; the UI must not equate successful execution with a correct invoice
+or a READY result. Teach using DEV-009 and show offline provenance prominently.
+The case guide distinguishes measured results from remaining paraphrase,
+ablation, duplicate-review and private-artifact reproducibility limitations.
+Rejected: changing the engine to make a prettier demo, hiding unresolved checks,
+automatically starting work on navigation, and implying UI tests measure model
+quality. Rollback source baseline: 70ebec3.
+
+
+### Guided UI revision — 2026-11-28 (local, no commit/push)
+
+The first cleanup still required insurance knowledge. The revision starts with
+one filled-in DEV-009 example, separates story and bill into two screens, opens
+the check screen after saving without dispatch, and explains saved outcomes in
+plain language. Modes, source records, check revisions and budgets remain
+expandable. All original controls, IDs and submission values remain available.
+The result displays server-calculated discrepancy amounts without JavaScript
+money calculations. PDF attestation, review confirmation, approval/resume and
+all backend rules remain unchanged. Opening saved claims never starts work.
+Affected UI suite: 12 passed (existing Starlette warning). Full regression and
+release verification are recorded below after completion. No paid model calls.
+
+
+### Review choices and recommendation navigation — 2026-11-30
+
+Added a read-only Back to recommendation button next to human review. It scrolls
+and focuses the selected run's result without changing the URL hash, sending a
+request or losing the review draft. Clarified that overriding to NEEDS_INFORMATION
+records a final human category and completes review, whereas REQUEST_MORE_EVIDENCE
+saves follow-up approval and requires a separate resume. No enum, contract,
+workflow, budget, model prompt or server behavior changed. Browser verified
+navigation preserves override category/reason and case/run hash; both branches
+show distinct explanatory text. Test-only in-memory drafts were discarded;
+no human decision was submitted and no model calls were made for verification.
+User still prohibits commits and pushes. Branch includes current origin/main
+(fetch comparison 0 ahead / 0 behind); existing local changes preserved.
+
+
+### F-037 explicit invoice follow-up — 2026-11-30 (local only)
+
+An observed DEV-009 automatic follow-up selected POLICY_EXCLUSIONS for a bill
+question. Its child hit BUDGET_TOKENS_EXHAUSTED after policy proof reset, leaving
+coverage and exclusions unresolved. This saved historical run is not changed.
+
+The UI now requires an explicit subject. Invoice amounts sends the existing
+singleton followup_checks=[ARITHMETIC], accepted only for a sealed MISMATCH.
+This is a deterministic explanation of saved Decimal amounts: no model or source
+calls, no new context/facts, no invoice amendment and no outcome upgrade. Existing
+parent policy findings, statuses and audits carry into the child with original
+assessment timestamps and usage, explicitly labelled inherited. The check registry
+still validates the carried proofs; no proof gate is bypassed. Mixed arithmetic
+and source plans are rejected. New facts require a separately approved context
+reassessment, which retains the existing conservative policy-reset behavior.
+
+Legacy AUTO receipts retain their old behavior. No schema fields or enum values
+changed. Approval/resume, immutable parents, security screening, idempotency and
+original cumulative limits remain. Partial budget results now retain code-proven
+M1 findings; old partial records get accurate mismatch/budget-stop UI explanations.
+Policy semantic reliability and gateway/model budget limits remain limitations.
+No budget increase, new dependency, prompt tuning or benchmark rerun.
+
+Verification so far: 78 focused tests passed. Isolated offline browser test on a
+SQLite backup of DEV-009-feeb138a completed approval/resume/reload: all six statuses
+retained as inherited, calculation 600/555/45, reported calls 4 and tokens 22466
+unchanged; no paid calls. Original live database not modified by this test.
+Full regression and release gate are recorded in F-037 after completion.
