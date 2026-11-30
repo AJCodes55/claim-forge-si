@@ -13,15 +13,29 @@ export function mountReview(session) {
   }
   function conditional() {
     const decision=$('review-decision').value;
+    $('review-action-help').textContent=decision==='ACCEPT_RECOMMENDATION'
+      ? 'Keep the displayed recommendation and complete this human review. This does not approve a payment or change the check results.'
+      : decision==='OVERRIDE_OUTCOME' ? 'Record a different human decision with a reason. No follow-up investigation starts.'
+      : decision==='REQUEST_MORE_EVIDENCE' ? 'Approve a follow-up question first, then explicitly resume to start further work within the remaining limits.'
+      : 'Keep or change the recorded decision, or approve a separate follow-up. Nothing is saved until you inspect and confirm.';
     $('review-override').hidden=decision!=='OVERRIDE_OUTCOME';
     $('review-followup').hidden=decision!=='REQUEST_MORE_EVIDENCE';
     $('review-checks').hidden=$('review-plan').value!=='SELECT';
+    const plan=$('review-plan').value, invoice=plan==='INVOICE';
+    $('followup-scope-help').textContent=invoice
+      ? 'Explain saved invoice calculations only. No model calls or policy/weather rechecks. The reason for a billed amount still requires external evidence; the original figures stay unchanged.'
+      : plan==='SELECT' ? 'Select the unresolved policy or weather checks related to your question. A resumed model assessment may leave policy checks unresolved and consumes the remaining budget.'
+      : plan==='CONTEXT' ? 'Requires new supporting context at resume. No new sources are fetched, but model and policy verification use the remaining budget. Context does not amend the invoice.'
+      : 'Choose the subject explicitly. An invoice question will not silently select unresolved policy checks.';
+    $('invoice-followup-preview').hidden=!invoice;
+    $('invoice-followup-preview').textContent=(session.s.result?.arithmetic?.checks || [])
+      .filter(c=>!c.within_tolerance).map(c=>`${c.check_id}: bill ${c.stated} USD; calculated ${c.expected} USD; difference ${c.difference} USD.`).join(' ');
   }
   function open(attempt) {
     prepared=attempt;
     const body=attempt.body;
-    const description=attempt.kind==='review' ? `${decisions[body.decision]}${body.final_outcome ? ': '+outcomes[body.final_outcome] : ''}. Reviewer: ${body.reviewer_id}.${body.reason ? ' Reason: '+body.reason : ''}${body.followup_question ? ' Question: '+body.followup_question+' Plan: '+(body.followup_checks==null?'derive from saved checks':body.followup_checks.length?body.followup_checks.join(', '):'context only')+'. No work dispatches yet.' : ''}`
-      : attempt.kind==='resume' ? `Start the already approved child ${session.s.continuation.child_run_id}. Original cumulative budgets apply. New context: ${body.additional_context || '(none)'}`
+    const description=attempt.kind==='review' ? `${decisions[body.decision]}${body.final_outcome ? ': '+outcomes[body.final_outcome] : ''}. Reviewer: ${body.reviewer_id}.${body.reason ? ' Reason: '+body.reason : ''}${body.followup_question ? ' Question: '+body.followup_question+' Plan: '+(body.followup_checks==null?'derive from saved checks':body.followup_checks.join(',')==='ARITHMETIC'?'invoice amounts only; saved calculation, no model/source calls':body.followup_checks.length?body.followup_checks.join(', '):'context only')+'. No work dispatches yet.' : ''}`
+      : attempt.kind==='resume' ? `Start the already approved child ${session.s.continuation.child_run_id}. Original cumulative budgets apply. ${session.s.continuation.selected_checks.join(',')==='ARITHMETIC'?'Invoice amounts only: saved calculations; no model or source calls. Policy checks stay inherited; additional context does not change them.':''} New context: ${body.additional_context || '(none)'}`
       : 'Recover this interrupted execution to review without making any external calls. Usage may remain unknown.';
     $('review-action-summary').textContent=`Case ${body.case_id}, version ${body.expected_case_version}, run ${body.run_id || body.parent_run_id}. ${description}`;
     $('review-action-dialog').showModal();
@@ -55,9 +69,15 @@ export function mountReview(session) {
     prepared=null;
     render(session.s);
   });
+  // Read-only navigation preserves the case/run hash and any unsaved review draft.
+  $('back-to-recommendation').addEventListener('click',()=>{
+    if(!session.s.result) return;
+    $('progress-result').scrollIntoView({block:'start'}); $('recommendation-title').focus();
+  });
   $('review-decision').addEventListener('change',conditional);
   $('review-plan').addEventListener('change',conditional);
   function render(s) {
+    $('back-to-recommendation').hidden=!s.result;
     const currentKey=key(s), priorConfirmation=prepared;
     if(bound!==currentKey) {
       if(s.reviewDirty && bound && !s.uncertain) stale=true;
@@ -80,7 +100,7 @@ export function mountReview(session) {
       : s.case.execution_state==='COMPLETED' ? 'Human review is completed. The original recommendation and recorded decision remain available.'
       : 'Actions depend on verified saved state. Refresh to reconnect; approval never starts a continuation automatically.';
     const reason=allowanceReason(s);
-    $('review-allowance').textContent=reason || 'Known remaining allowance is displayed above; server preflight validates the actual saved receipts and selected operations.';
+    $('review-allowance').textContent=reason || 'Expand Usage & execution details below to inspect remaining allowance. The server validates saved receipts and selected operations before work starts.';
     $('review-decision').querySelector('option[value="REQUEST_MORE_EVIDENCE"]').disabled=!!reason;
     const signature=JSON.stringify(s.checks.map(r=>[r.check.name,r.check.status]));
     if(signature!==lastChecks) {
@@ -90,7 +110,7 @@ export function mountReview(session) {
         const record=s.checks.find(r=>r.check.name===name); if(!record) continue;
         const row=node('label',''); row.className='check-field';
         const input=document.createElement('input'); input.type='checkbox'; input.value=name;
-        input.disabled=record.check.status==='SATISFIED'; input.checked=!input.disabled && selected.has(name);
+        input.disabled=name==='ARITHMETIC' || record.check.status==='SATISFIED'; input.checked=!input.disabled && selected.has(name);
         row.append(input,document.createTextNode(label(name)+' / '+label(record.check.status))); $('review-checks').append(row);
       }
       lastChecks=signature;
@@ -106,14 +126,16 @@ export function mountReview(session) {
       history.append(card);
     }
     const q=s.continuation;
+    $('review-plan').querySelector('option[value="INVOICE"]').disabled=s.result?.arithmetic?.status!=='MISMATCH';
     $('continuation-panel').hidden=!q;
     if(q) {
+      $('resume-context').closest('label').hidden=q.selected_checks.join(',')==='ARITHMETIC';
       const terms=$('continuation-state'); terms.replaceChildren();
-      for(const [name,value] of [['Status',q.status],['Approval',q.review_action_id],['Parent run',q.parent_run_id],['Child run',q.child_run_id],['Approved case version',q.approved_case_version],['Checks',q.selected_checks.length?q.selected_checks.map(label).join(', '):'Context only']]) {
+      for(const [name,value] of [['Status',q.status],['Approval',q.review_action_id],['Parent run',q.parent_run_id],['Child run',q.child_run_id],['Approved case version',q.approved_case_version],['Approved scope',q.selected_checks.join(',')==='ARITHMETIC'?'Invoice amounts only (saved calculation; no model/source calls)':q.selected_checks.length?q.selected_checks.map(label).join(', '):'New context only']]) {
         const item=node('div','');item.append(node('dt',name),node('dd',value));terms.append(item);
       }
       $('continuation-question').textContent=s.case.review_history.find(a=>a.action_id===q.review_action_id)?.followup_question || '';
-      $('continuation-help').textContent=q.status==='QUEUED' ? reason || 'Approval is saved. No continuation runs until you explicitly confirm and start it.'
+      $('continuation-help').textContent=q.status==='QUEUED' ? (reason || (q.selected_checks.join(',')==='ARITHMETIC'?'Invoice-only approval saved. Confirm and start to record the saved calculation explanation. No model or policy/weather source calls; original amounts and policy statuses remain unchanged.':'Approval is saved. No continuation runs until you explicitly confirm and start it.'))
         : q.status==='RUNNING' ? 'The saved child was already claimed. Inspect it; never submit a replacement resume.'
         : q.status==='DONE' ? 'This approved continuation is complete. Inspect the saved child result.' : 'This approval was cancelled.';
       $('resume-fields').hidden=q.status!=='QUEUED'; $('resume-fields').disabled=locked || !canResume(s);

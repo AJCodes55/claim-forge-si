@@ -235,3 +235,7 @@ packet, missing-date declaration, PDF review and live-quota requirements.
 Development comparison wiring: see [EVALUATION_RUNNER.md](docs/EVALUATION_RUNNER.md)
 for fake-only dry runs, shared sealed preparation, partial declaration dates and
 remaining gates before actual evaluation.
+
+For a first app walkthrough, start with [DEV-009 and the test-case guide](docs/TEST_CASE_WALKTHROUGH.md).
+It explains the 12 development scenarios, held-out evaluation counts, what a
+completed workflow means, and the limits of the evidence behind the results.

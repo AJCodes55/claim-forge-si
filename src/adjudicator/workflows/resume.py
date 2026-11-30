@@ -3,21 +3,22 @@ import hashlib
 import json
 import time
 
-from adjudicator.contracts.enums import CheckStatus, ExecutionState, ProvenanceMode, WorkflowMode
-from adjudicator.contracts.schemas import ClaimInput, EvidenceEntry, InvoicePayload, ResumeRequest, utcnow
+from adjudicator.contracts.enums import CheckStatus, ExecutionState, ProvenanceMode, StopReason, WorkflowMode
+from adjudicator.contracts.schemas import ClaimInput, EvidenceEntry, Finding, InvoicePayload, InvestigationResult, ResumeRequest, utcnow
 from adjudicator.ingestion.errors import Conflict
 from adjudicator.ingestion.intake import _save_state, load_case
 from adjudicator.security.evidence import masker_for_packet
 from adjudicator.security.injection import packet_signals, screen
 from adjudicator.storage.checks import initialize_checks, list_checks, record_check
+from adjudicator.storage.assessments import list_assessments, save_assessment
 from adjudicator.storage.continuations import (
     ensure_queue, load_continuation, review_hash, save_continuation, selected_checks, validate_allowance,
 )
 from adjudicator.storage.db import transaction
 from adjudicator.storage.execution import execution_context, list_calls, load_execution
 from adjudicator.storage.ledger import append_evidence, create_run, list_evidence, load_packet, load_result
-from adjudicator.verification.service import validate_policy_result
-from adjudicator.workflows.baseline import partial_result, run_recommendation, security_review_result
+from adjudicator.verification.service import validate_policy_result, _m1_finding
+from adjudicator.workflows.baseline import is_material, partial_result, run_recommendation, security_review_result
 from adjudicator.workflows.budget import BudgetExceeded, RunBudget
 from adjudicator.workflows.durable import DurableRunBudget, create_execution
 from adjudicator.workflows.engine import _policy_followup, _weather
@@ -29,6 +30,8 @@ def _fingerprint(request):
 
 
 def _source_plan(checks, selected):
+    if selected == ['ARITHMETIC']:
+        return []  # Explicit saved-calculation explanation; no external source dispatch.
     by_name = {item.check.name: item for item in checks}
     sources = []
     for name in selected:
@@ -55,7 +58,7 @@ def _index_binding(packet, index, sources):
             raise Conflict('continuation index differs from the sealed policy source')
 
 
-def _clone_context(conn, case_id, parent, child, packet, records, mode):
+def _clone_context(conn, case_id, parent, child, packet, records, mode, *, invoice_only=False):
     # Copy immutable source facts into the child namespace, never mutate parent
     # results or masquerade copied receipts as fresh calls. Semantic proofs stay
     # with their original facts/context; the child must assess its current context.
@@ -64,10 +67,19 @@ def _clone_context(conn, case_id, parent, child, packet, records, mode):
     for entry in list_evidence(conn, case_id=case_id, run_id=parent.run_id):
         if entry.evidence_id not in initial:
             append_evidence(conn, entry.model_copy(update={'run_id': child}))
+    if invoice_only:
+        # No new claim facts are admitted in this branch. Carry the original
+        # immutable proofs with their original timestamps, usage and source hashes,
+        # labelled inherited; never bypass the check registry's proof validation.
+        for audit in list_assessments(conn, case_id=case_id, run_id=parent.run_id):
+            save_assessment(conn, audit.model_copy(update={'run_id': child,
+                'limitations': [*audit.limitations, f'Inherited from {parent.run_id}; no new semantic verification in invoice-only clarification.']}))
     initialize_checks(conn, case_id=case_id, run_id=child)
     for record in records:
         check = record.check.model_copy(update={'superseded_attempt_ids': []})
-        if check.name in ('POLICY_COVERAGE', 'POLICY_EXCLUSIONS'):
+        if invoice_only and check.name != 'ARITHMETIC':
+            check = check.model_copy(update={'note': f'Inherited from {parent.run_id}; not rechecked during invoice-only clarification. ' + (check.note or '')})
+        elif check.name in ('POLICY_COVERAGE', 'POLICY_EXCLUSIONS'):
             check = check.model_copy(update={'status': CheckStatus.UNRESOLVED,
                 'note': 'Human continuation requires support assessment in the current evidence context.'})
         record_check(conn, check, case_id=case_id, run_id=child, expected_revision=1,
@@ -129,6 +141,11 @@ def preflight_resume(conn, request: ResumeRequest, *, index=None):
     packet = load_packet(conn, case_id=case.case_id, run_id=request.parent_run_id)
     masker_for_packet(packet)
     records = list_checks(conn, case_id=case.case_id, run_id=request.parent_run_id)
+    if 'ARITHMETIC' in queued.selected_checks and (queued.selected_checks != ['ARITHMETIC']
+            or packet.arithmetic.status != 'MISMATCH'):
+        raise Conflict('invoice clarification requires a saved mismatch and an invoice-only plan')
+    if queued.selected_checks == ['ARITHMETIC'] and request.additional_context is not None:
+        raise Conflict('invoice-only explanation accepts no new facts; approve context reassessment for new evidence')
     sources = _source_plan(records, queued.selected_checks)
     if not sources and not queued.selected_checks and request.additional_context is None:
         raise Conflict('provide supplemental context or approve an unresolved check; completed work will not be repeated')
@@ -175,7 +192,9 @@ def resume_case(conn, request: ResumeRequest, *, client_factory, index=None,
         # ownership/run switch, not permission for a general lifecycle self-loop.
         started = _save_state(conn, case.model_copy(update={'version': case.version + 1,
             'run_id': queued.child_run_id, 'counters': preparation.snapshot(), 'updated_at': utcnow()}), case.version)
-        _clone_context(conn, case.case_id, parent, queued.child_run_id, packet, records, case.workflow_mode)
+        invoice_only = queued.selected_checks == ['ARITHMETIC']
+        _clone_context(conn, case.case_id, parent, queued.child_run_id, packet, records, case.workflow_mode,
+                       invoice_only=invoice_only)
         prior_result = load_result(conn, case_id=case.case_id, run_id=parent.run_id)
         append_evidence(conn, EvidenceEntry(case_id=case.case_id, run_id=queued.child_run_id,
             evidence_id='ev_prior_' + hashlib.sha256(parent.run_id.encode()).hexdigest()[:24],
@@ -230,6 +249,25 @@ def resume_case(conn, request: ResumeRequest, *, client_factory, index=None,
                 if signals:
                     result = security_review_result(packet, **scope, workflow_mode=case.workflow_mode,
                                                     budget=budget, signals=signals)
+                elif invoice_only:
+                    # Question/context cannot grant new tools or change invoice facts.
+                    # Explain saved results only; inherited policy statuses are explicitly
+                    # historical, and no fresh policy assertion or proof is manufactured.
+                    differences = '; '.join(f'{c.check_id}: stated {c.stated} USD, calculated {c.expected} USD, '
+                        f'difference {c.difference} USD' for c in packet.arithmetic.checks if not c.within_tolerance)
+                    result = InvestigationResult(case_id=case.case_id, run_id=queued.child_run_id,
+                        case_version=started.version, workflow_mode=case.workflow_mode, packet_hash=packet.packet_hash,
+                        triage_outcome=prior_result.triage_outcome, arithmetic=packet.arithmetic,
+                        findings=[f for f in prior_result.findings if f.finding_id != 'invoice-clarification'],
+                        unresolved_issues=list(prior_result.unresolved_issues), stop_reason=StopReason.CHECKS_COMPLETED,
+                        counters=budget.snapshot(), prompt_version='invoice-clarification-v1',
+                        validation_errors=['Invoice-only clarification uses saved arithmetic, not a new model answer. '
+                            'Policy checks are inherited from the parent, not reassessed. Additional context does not amend the invoice.'])
+                    if is_material(packet.arithmetic) and not any(f.finding_id == 'rule-m1' for f in result.findings):
+                        result.findings.append(_m1_finding(packet))
+                    result.findings.append(Finding(finding_id='invoice-clarification', category='ARITHMETIC',
+                        evidence_ids=['ev_arith'], summary=(differences + '. The saved bill does not explain why these amounts differ. '
+                            'Obtain an itemized explanation or corrected invoice; supplied context is unverified and does not change the authoritative amounts.')))
                 else:
                     client = client_factory()
                     result = run_recommendation(packet, client, **scope, workflow_mode=case.workflow_mode,

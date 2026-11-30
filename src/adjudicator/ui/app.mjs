@@ -8,6 +8,7 @@ const form = $('claim-form');
 let config = null, detail = null, dirty = false, busy = false, uploaded = null;
 let attemptedConfirmation = null, uncertain = null, deferred = null;
 let page = 0, hasNext = false, view = 'intake', progressBusy = false, listGeneration = 0, devCases = [];
+let intakeStage = 'welcome', libraryOpen = false;
 const investigation = mountInvestigation({api, caseChanged:syncCase, selected:writeLocation, guardChanges,
   busyChanged:value => { progressBusy = value; updateView(); }});
 const pageSize = 6;
@@ -75,6 +76,17 @@ function showError(error) {
     issues = issuesFromApi(error.value);
   } else $('error-description').textContent = 'The connection was interrupted or timed out. Your input has been kept; check saved state before retrying.';
   const inputs = [...document.querySelectorAll('[data-path]')];
+  // Guided screens reveal invalid fields, including closed event details,
+  // without changing entered values or performing a submission.
+  const firstInput = issues.map(item => inputs.find(element => element.dataset.path === item.path)).find(Boolean);
+  if (firstInput?.closest('#claim-section')) intakeStage = 'details';
+  else if (firstInput?.closest('#invoice-section')) intakeStage = 'invoice';
+  if (firstInput?.closest('#load-case-form')) libraryOpen = true;
+  updateView();
+  for (const item of issues) {
+    let parent = inputs.find(element => element.dataset.path === item.path)?.parentElement;
+    while (parent) { if (parent.tagName === 'DETAILS') parent.open = true; parent = parent.parentElement; }
+  }
   for (const item of issues.slice(0, 20)) {
     const input = inputs.find(element => element.dataset.path === item.path);
     const li = node('li');
@@ -101,6 +113,21 @@ function updateView() {
   const locked = busy || progressBusy;
   const saved = !!detail;
   const pending = awaiting();
+  const welcome = !saved && intakeStage === 'welcome';
+  document.body.dataset.saved = String(saved);
+  document.body.dataset.screen = welcome ? 'welcome' : view === 'investigation' ? 'results' : intakeStage;
+  $('welcome').hidden = !welcome;
+  $('case-sidebar').hidden = !libraryOpen;
+  $('toggle-saved').setAttribute('aria-expanded', String(libraryOpen));
+  $('new-claim').hidden = welcome;
+  $('claim-section').hidden = intakeStage === 'invoice';
+  $('invoice-section').hidden = intakeStage !== 'invoice';
+  $('next-invoice').hidden = welcome || intakeStage !== 'details';
+  $('next-invoice').disabled = locked || !config || !!uncertain;
+  $('back-to-details').hidden = welcome || intakeStage !== 'invoice';
+  $('back-to-details').disabled = locked;
+  for (const id of ['start-sample','start-blank']) $(id).disabled = locked || !config;
+  $('toggle-saved').disabled = locked || !config;
   $('intake-view').disabled = locked;
   $('investigation-view').disabled = locked || !saved;
   $('claim-fields').disabled = locked || !config || !!uncertain;
@@ -119,9 +146,9 @@ function updateView() {
   $('invoice-editor').hidden = mode() === 'PDF_UPLOAD' && !saved;
   $('extraction').hidden = !detail?.draft;
   $('confirmation-panel').hidden = !pending;
-  $('save-claim').hidden = saved;
+  $('save-claim').hidden = saved || intakeStage !== 'invoice';
   $('save-claim').disabled = locked || !config || !!uncertain;
-  $('save-claim').textContent = locked && !saved ? 'Saving…' : mode() === 'PDF_UPLOAD' ? 'Upload and extract →' : 'Save claim →';
+  $('save-claim').textContent = locked && !saved ? 'Saving…' : mode() === 'PDF_UPLOAD' ? 'Upload and read the bill →' : 'Save and continue →';
   $('confirm-invoice').hidden = !pending;
   $('confirm-invoice').disabled = locked || !config || !!uncertain;
   $('confirm-invoice').textContent = locked && pending ? 'Confirming…' : 'Confirm invoice →';
@@ -130,10 +157,32 @@ function updateView() {
   $('example-note').hidden = saved;
   $('dev-case-picker').hidden = saved || !devCases.length;
   document.querySelectorAll('.steps li').forEach((step, index) => {
-    const active = index === (pending ? 1 : saved ? 2 : 0);
+    const stage = ['AWAITING_REVIEW','COMPLETED'].includes(detail?.state.execution_state) ? 2
+      : saved && !pending ? 1 : 0;
+    const active = index === stage;
     step.classList.toggle('active', active);
+    step.classList.toggle('complete', index < stage);
     if (active) step.setAttribute('aria-current', 'step'); else step.removeAttribute('aria-current');
   });
+  // Presentation follows the saved lifecycle only. These hints never dispatch
+  // investigation or replace the existing intake/review confirmation gates.
+  $('workspace-title').textContent = welcome ? 'Make sense of a repair claim.' : view === 'investigation' ? 'Your claim check' : intakeStage === 'invoice' ? 'What does the repair bill say?' : 'What happened to the roof?';
+  $('workspace-intro').textContent = welcome ? 'A guided check for roof damage after a windstorm. No insurance experience needed.' : view === 'investigation'
+    ? 'See what we found, understand why, and decide what should happen next.'
+    : intakeStage === 'invoice' ? 'Keep the amounts exactly as printed, even if you think the math is wrong. We will check it for you.' : 'Start with the story. Open the event details or insurance information only if you need to review or change them.';
+  $('workspace-next').textContent = !saved ? (intakeStage === 'invoice' ? 'Review the printed amounts, then save to continue. The checks will not run yet.' : 'Read the story, then continue to the repair bill.')
+    : pending ? 'Check the extracted values against the PDF, then confirm the invoice.'
+    : detail.state.execution_state === 'VALIDATED' ? 'Your claim is saved. Choose Check this claim when you are ready.'
+    : detail.state.execution_state === 'AWAITING_REVIEW' ? 'Read the result and its evidence, then choose what should happen next.'
+    : detail.state.execution_state === 'COMPLETED' ? 'Human review is complete. The saved result and decision remain available for inspection.'
+    : detail.state.execution_state === 'INVESTIGATING' && investigation.s.continuation?.status === 'QUEUED'
+      ? investigation.s.continuation.selected_checks.join(',')==='ARITHMETIC'
+        ? 'Invoice explanation approved. Explicitly resume below to record the saved calculation explanation; no model or policy/weather calls will run.'
+        : 'An evidence request is approved and saved. Inspect its scope and explicitly resume below; context-only plans require new supporting information.'
+    : detail.state.execution_state === 'INVESTIGATING' ? 'Investigation is in progress. You can inspect saved progress or cancel; do not start a duplicate run.'
+    : 'Inspect the saved state and any available review or recovery actions.';
+  $('continue-investigation').hidden = !saved || pending || view !== 'intake';
+  $('continue-investigation').disabled = locked;
   $('previous-cases').disabled = locked || !config || page === 0;
   $('next-cases').disabled = locked || !config || !hasNext;
   for (const button of $('saved-cases').querySelectorAll('button')) button.disabled = locked || !config;
@@ -146,7 +195,11 @@ function updateView() {
   $('invoice-heading').textContent = saved ? (pending ? 'Verify the extracted values' : 'Saved invoice values') : 'How will you provide it?';
   $('save-caption').textContent = !saved ? 'Save the claim first.' : pending ? 'Human confirmation required.' : 'Claim saved · ' + (states[detail.state.execution_state] || 'Saved');
   $('save-hint').textContent = pending ? 'Check the original PDF and explain any corrections before confirming.'
-    : saved ? 'Loading or refreshing this page never starts an investigation.' : 'Investigation starts only through a separate explicit action.';
+    : saved ? 'Loading or refreshing this page never starts an investigation.' : 'Next, you can choose to run the checks. Saving alone does not start them.';
+  if (!saved && intakeStage === 'details') {
+    $('save-caption').textContent = 'First, review what happened.';
+    $('save-hint').textContent = 'Next, you will review the repair bill. Nothing is submitted on this step.';
+  }
 }
 
 function readInvoice() {
@@ -259,8 +312,9 @@ function adopt(saved, message) {
   // Apply only a complete response; failed loads must never erase in-page edits.
   if (!saved?.state || !saved?.claim || saved.state.case_id !== saved.claim.case_id) throw new Error('Invalid saved detail');
   const restored = selectionFromHash(location.hash, saved.state.case_id);
-  const requestedView = new URLSearchParams(location.hash.slice(1)).get('view') === 'investigation' ? 'investigation' : view;
+  const requestedView = saved.state.execution_state === 'AWAITING_INPUT_CONFIRMATION' ? 'intake' : 'investigation';
   detail = saved; uploaded = null; attemptedConfirmation = null; uncertain = null;
+  intakeStage = 'invoice'; libraryOpen = false;
   setClaim(saved.claim, saved.declarations);
   setInvoice(saved.confirmed_invoice || saved.draft?.invoice || saved.claim.invoice || {});
   $('discrepancy-note').value = ''; $('confirm-reviewed').checked = false;
@@ -277,12 +331,13 @@ async function loadCase(caseId) {
 }
 
 function newClaim() {
+  intakeStage = 'welcome'; libraryOpen = false;
   detail = null; uploaded = null; attemptedConfirmation = null; uncertain = null;
   investigation.bind(null, config); setView('intake');
   form.reset(); setInvoice(); $('upload-receipt').replaceChildren(); $('upload-receipt').hidden = true;
   $('file-description').textContent = 'The PDF stays private on the local server. Its filename is never used as a storage path.';
   history.replaceState(null, '', location.pathname); dirty = false;
-  clearErrors(); notice(''); context(); updateView(); $('case-id').focus();
+  clearErrors(); notice(''); context(); updateView(); $('start-sample').focus();
 }
 
 function example() {
@@ -294,7 +349,7 @@ function example() {
   setInvoice({line_items:[{line_id:'L1', description:'Synthetic roof shingle repair', quantity:'4', unit:'square',
     unit_price:'250.00', stated_amount:'1000.00'}], stated_subtotal:'1000.00', tax_rate:'0',
     stated_tax_amount:'0.00', stated_total:'1000.00'});
-  dirty = true; notice('Synthetic example loaded. Review or edit it before saving.'); updateView();
+  intakeStage = 'details'; dirty = true; notice('Example loaded. Start by reading what happened.'); updateView();
 }
 
 async function loadDevCaseList() {
@@ -330,7 +385,8 @@ async function devCase() {
     $('pdf-file').files = transfer.files; $('pdf-file').dispatchEvent(new Event('change'));
   }
   dirty = true;
-  notice(`Development case ${sourceId} loaded. Review or edit it before ${file ? 'uploading' : 'saving'}.`); updateView();
+  intakeStage = 'details';
+  notice('Example loaded. Review what happened, then continue to the repair bill.'); updateView();
 }
 
 async function refreshCases() {
@@ -418,7 +474,15 @@ async function sendConfirmation(body) {
   }
 }
 
-form.addEventListener('submit', event => { event.preventDefault(); if (!detail && !uncertain) task(submitClaim); });
+function nextInvoice() {
+  try { claimFields(readForm(), config); clearErrors(); intakeStage = 'invoice'; updateView(); $('invoice-heading').scrollIntoView({block:'start'}); }
+  catch (error) { showError(error); }
+}
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if (intakeStage === 'details') { nextInvoice(); return; }
+  if (!detail && !uncertain && intakeStage === 'invoice') task(submitClaim);
+});
 $('confirm-invoice').addEventListener('click', () => { if (!uncertain) task(confirmInvoice); });
 form.addEventListener('input', event => {
   if (!detail || awaiting()) dirty = true;
@@ -446,6 +510,18 @@ $('add-line').addEventListener('click', () => {
 });
 $('intake-view').addEventListener('click', () => setView('intake'));
 $('investigation-view').addEventListener('click', () => setView('investigation'));
+$('continue-investigation').addEventListener('click', () => setView('investigation'));
+$('next-invoice').addEventListener('click', nextInvoice);
+$('back-to-details').addEventListener('click', () => { intakeStage = 'details'; clearErrors(); updateView(); });
+$('toggle-saved').addEventListener('click', () => { libraryOpen = !libraryOpen; updateView(); });
+$('start-sample').addEventListener('click', () => guardChanges(() => task(async () => {
+  if (devCases.some(item => item.source_case_id === 'DEV-009')) { $('dev-case').value = 'DEV-009'; await devCase(); }
+  else example();
+})));
+$('start-blank').addEventListener('click', () => guardChanges(() => {
+  newClaim(); intakeStage = 'details'; $('case-id').value = 'practice-' + crypto.randomUUID().slice(0,8);
+  dirty = true; $('event-details').open = true; updateView(); $('narrative').focus();
+}));
 $('new-claim').addEventListener('click', () => guardChanges(newClaim));
 $('load-example').addEventListener('click', () => guardChanges(example));
 $('load-dev-case').addEventListener('click', () => guardChanges(() => task(devCase)));
@@ -518,6 +594,7 @@ function setView(next) {
   $('investigation-view').setAttribute('aria-pressed', String(view === 'investigation'));
   $('notice').hidden = view !== 'intake' || !$('notice').textContent;
   clearErrors(); investigation.setVisible(view === 'investigation'); writeLocation();
+  updateView();
 }
 
 function syncCase(saved) {

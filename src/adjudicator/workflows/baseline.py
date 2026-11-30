@@ -242,9 +242,12 @@ def run_baseline(packet: EvidencePacket, client: ModelClient, *, case_id: str, r
 def partial_result(packet: EvidencePacket, *, case_id: str, run_id: str, workflow_mode: WorkflowMode,
                    budget: RunBudget, weather: dict | None = None) -> InvestigationResult:
     """A budget stop preserves source facts and explicitly requests review, never inventing findings."""
+    # Budget exhaustion removes unverified model prose, not code-proven arithmetic.
+    # Deferred import avoids the verifier's dependency on this module at startup.
+    from adjudicator.verification.service import _m1_finding
     unresolved = [*packet.arithmetic.unresolved, f"Investigation stopped: {budget.reason}; remaining checks need human review"]
     return InvestigationResult(case_id=case_id, run_id=run_id, case_version=1, workflow_mode=workflow_mode,
-        packet_hash=packet.packet_hash, findings=[],
+        packet_hash=packet.packet_hash, findings=[_m1_finding(packet)] if is_material(packet.arithmetic) else [],
         triage_outcome=decide_outcome(packet.arithmetic, unresolved, [m for m in [rule_m2(packet)] if m]),
         unresolved_issues=unresolved, arithmetic=packet.arithmetic, weather=weather,
         validation_errors=[f"Budget accounting limitation: {note}" for note in budget.limitations],

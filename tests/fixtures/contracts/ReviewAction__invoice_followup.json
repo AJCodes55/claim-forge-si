@@ -1,0 +1,16 @@
+{
+  "schema_version": "2.3.0",
+  "action_id": "review-invoice-clarification-001",
+  "case_id": "CASE-DEV-001",
+  "run_id": "run-dev001-b",
+  "expected_case_version": 1,
+  "reviewer_id": "reviewer-a",
+  "decision": "REQUEST_MORE_EVIDENCE",
+  "final_outcome": null,
+  "reason": null,
+  "followup_question": "Explain why six items at 92.50 are billed as 600.",
+  "submitted_at": "2026-11-10T22:15:00Z",
+  "followup_checks": [
+    "ARITHMETIC"
+  ]
+}

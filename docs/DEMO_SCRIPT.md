@@ -8,18 +8,46 @@ the expected results are what that check produced. Live results may vary.
 
 1. Pull the final `main`, then `uv sync --locked`.
 2. Run `uv run python scripts/check_local_release.py` and confirm PASS.
-3. Start on a fresh private database so old claims don't clutter the list:
+3. Rehearse offline first on a separate private database. This Windows PowerShell
+   command uses the signed environment documented in RELEASE_READINESS.md:
+   ```powershell
+   $env:PYTHONPATH='src'
+   $env:SQLITE_PATH='var/demo-rehearsal/claims.sqlite3'
+   $env:UPLOAD_ROOT='var/demo-rehearsal/uploads'
+   $env:WEATHER_MODE='REPLAYED'
+   & 'var/recovery-test-py313/Scripts/python.exe' -m adjudicator.cli serve --offline
+   ```
+   On a normal locked environment, `uv run adjudicator serve --offline` is the
+   equivalent. Offline recommendations use a fake model; it proves controls and
+   deterministic calculations, not GPT-5 nano quality. See TEST_CASE_WALKTHROUGH.md
+   for a first DEV-009 walkthrough and the full development-case matrix.
+4. For an explicitly authorized live demonstration, use a separate fresh private
+   database, omit `--offline`, and explicitly pin replayed weather:
    ```bash
-   SQLITE_PATH=var/demo/claims.sqlite3 UPLOAD_ROOT=var/demo/uploads uv run adjudicator serve
+   SQLITE_PATH=var/demo/claims.sqlite3 UPLOAD_ROOT=var/demo/uploads WEATHER_MODE=REPLAYED uv run adjudicator serve
    ```
    This uses the live course model. **Fallback** if the course gateway is down
    (it returned HTTP 500 several times during F-034): add `--offline`. That uses a
    fake model and replayed weather; say out loud that the recommendation text is a
    placeholder and only the controls, checks and rules are real.
-4. Open http://127.0.0.1:8000/. Check that no real names, keys or `.env` content
+5. Open http://127.0.0.1:8000/. Check that no real names, keys or `.env` content
    are on screen.
 
 ## Scenes
+
+Current UI navigation: **Walk me through an example** loads DEV-009. Other
+cases are under **Choose a different example or start your own**. Read the
+story -> **Next: review the repair bill** -> **Save and continue** -> **Check
+this claim**. To compare modes, expand **Compare workflow modes** before starting.
+Results appear above the expandable six checks. **Decide what happens next**
+opens human review; **Back to recommendation** preserves the review draft.
+For an invoice question, explicitly select **Invoice amounts**: this records a
+saved-calculation explanation with no new model/source calls and inherits prior
+policy proofs. For new facts or policy/weather work, explicitly select that scope;
+semantic re-verification can remain unresolved or stop at the original budget.
+All inspection/confirmation gates remain. A completed check can reveal a
+problem; it is not a coverage approval. The scene descriptions below describe
+what to demonstrate, not promises that live model checks will all pass.
 
 | # | Show | Steps | What the audience should see |
 | --- | --- | --- | --- |
@@ -45,3 +73,16 @@ the expected results are what that check produced. Live results may vary.
 - A scene shows a different outcome live: explain that the model varies, point to
   the saved checks, and move on. Do not rerun until it looks better.
 - Stale version message: refresh and inspect; that is the safety feature working.
+
+
+### Guided local UI navigation (2026-11-28 worktree)
+
+Start with **Walk me through an example →** (DEV-009). Read the story, choose
+**Next: review the repair bill →**, then **Save and continue →**. Saving opens
+the check screen but starts no model calls. Choose **Check this claim →**.
+Modes are optional under **Compare workflow modes**. Read the plain-language
+result and printed discrepancy amounts. **See how the bill adds up** expands
+all calculations; **Read the source evidence** opens saved sources.
+**Decide what happens next ↓** moves to the review form. Reviewers must inspect
+the evidence before attesting and confirming. Saved approval still requires an
+explicit resume action. This navigation is local UI work, not a new evaluation.

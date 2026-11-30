@@ -73,4 +73,8 @@ Exactly where to resume; open questions.
 
 - [F-032](F-032-dev-case-picker.md): development-case picker in the intake UI; verified locally.
 
+- [F-036](F-036-ui-demo-clarity.md): clearer UI, preserved approval controls and development-case walkthrough; verified local checkpoint, no commit/push authorized.
+
 - [F-031](F-031-controlled-executor.md): controlled course executor, session allowances/recovery and v1 exports; verified local checkpoint, publication pending.
+
+- [F-037](F-037-followup-scope.md): explicit invoice-only clarification, inherited proof preservation and budget-stop explanations; local, not committed.

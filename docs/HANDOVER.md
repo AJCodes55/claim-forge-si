@@ -1,8 +1,14 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-21. Evaluation, grading and safeguards analysis merged (PR #26, da5367a).
+Last updated: 2026-11-30. User authorized publishing the verified UI/demo and invoice follow-up checkpoint; PR review and merge remain separate.
 
-**Active branch:** docs/report-demo-materials (pushed, not merged). Base bc31f70 (PR #29 merged).
+**Active branch:** feature/ui-demo-clarity (publication authorized, not merged). Base 70ebec3 (PR #30 merged). This checkpoint includes F-036 and F-037; a review PR is created after pushing. Earlier no-push notes below are historical. Existing local data/PDF/weather differences are preserved and excluded from this commit.
+UI work and verification: docs/work/F-036-ui-demo-clarity.md. Follow-up scope fix: docs/work/F-037-followup-scope.md. Start with the
+DEV-009 walkthrough and case/limitations guide in docs/TEST_CASE_WALKTHROUGH.md.
+Latest full stable offline suite: 1317 passed, two existing Windows skips, one
+existing dependency warning. Final focused invoice/UI suite: 20 passed.
+Real-server release gate PASS (nine groups). Browser tested arithmetic flag, human review/reload,
+request/approval/resume and PDF pre-confirmation blocking. No paid model calls.
 Report/slides/demo sources: docs/REPORT_NUMBERS.md, docs/DEMO_SCRIPT.md, docs/AI_DISCLOSURE.md (draft).
 F-033 merged in PR #28. F-034 combines a continuous exclusion quote with a
 clause-specific checker instruction. See docs/work/F-034-checker-no-exclusion.md.
@@ -762,3 +768,88 @@ separate authorization. Private bundles/.env/runtime/frozen data stay excluded.
 Commit changes build_revision, so old draft bundles intentionally become stale;
 prepare a fresh private draft against the new commit before further planning.
 No frozen evaluation execution or live quota is authorized by this commit.
+
+
+### Guided UI revision — 2026-11-28 (local, no commit/push)
+
+The first cleanup still required insurance knowledge. The revision starts with
+one filled-in DEV-009 example, separates story and bill into two screens, opens
+the check screen after saving without dispatch, and explains saved outcomes in
+plain language. Modes, source records, check revisions and budgets remain
+expandable. All original controls, IDs and submission values remain available.
+The result displays server-calculated discrepancy amounts without JavaScript
+money calculations. PDF attestation, review confirmation, approval/resume and
+all backend rules remain unchanged. Opening saved claims never starts work.
+Affected UI suite: 12 passed (existing Starlette warning). Full regression and
+release verification are recorded below after completion. No paid model calls.
+
+Guided revision final verification: full stable offline regression **1308 passed,
+2 existing Windows skips, 1 existing Starlette warning**, 360.29 seconds
+(var/ui-guided-full.log). Local release gate **PASS / 9 groups**:
+var/release-checks/check-pd1n_kiv/report.json. HTML parser confirmed all 151
+original IDs retained (170 current), no duplicate IDs or unbalanced tags.
+Browser verified DEV-009 story -> bill -> save -> explicit offline check,
+persisted result after reload, source amounts 600/555/45 visible without opening
+technical details; saved claim details remain accessible. Invalid claim fields
+reveal closed sections; invalid bill total keeps the invoice screen and input.
+DEV-012 PDF draft stays unconfirmed with investigation disabled. Restart warns
+on dirty edits. Desktop 1280 and narrow 430 had no horizontal overflow; viewport
+reset. Preview left on welcome screen. No paid calls, commits or pushes.
+
+
+### Review choices and recommendation navigation — 2026-11-30
+
+Added a read-only Back to recommendation button next to human review. It scrolls
+and focuses the selected run's result without changing the URL hash, sending a
+request or losing the review draft. Clarified that overriding to NEEDS_INFORMATION
+records a final human category and completes review, whereas REQUEST_MORE_EVIDENCE
+saves follow-up approval and requires a separate resume. No enum, contract,
+workflow, budget, model prompt or server behavior changed. Browser verified
+navigation preserves override category/reason and case/run hash; both branches
+show distinct explanatory text. Test-only in-memory drafts were discarded;
+no human decision was submitted and no model calls were made for verification.
+User still prohibits commits and pushes. Branch includes current origin/main
+(fetch comparison 0 ahead / 0 behind); existing local changes preserved.
+
+
+### F-037 explicit invoice follow-up — 2026-11-30 (local only)
+
+An observed DEV-009 automatic follow-up selected POLICY_EXCLUSIONS for a bill
+question. Its child hit BUDGET_TOKENS_EXHAUSTED after policy proof reset, leaving
+coverage and exclusions unresolved. This saved historical run is not changed.
+
+The UI now requires an explicit subject. Invoice amounts sends the existing
+singleton followup_checks=[ARITHMETIC], accepted only for a sealed MISMATCH.
+This is a deterministic explanation of saved Decimal amounts: no model or source
+calls, no new context/facts, no invoice amendment and no outcome upgrade. Existing
+parent policy findings, statuses and audits carry into the child with original
+assessment timestamps and usage, explicitly labelled inherited. The check registry
+still validates the carried proofs; no proof gate is bypassed. Mixed arithmetic
+and source plans are rejected. New facts require a separately approved context
+reassessment, which retains the existing conservative policy-reset behavior.
+
+Legacy AUTO receipts retain their old behavior. No schema fields or enum values
+changed. Approval/resume, immutable parents, security screening, idempotency and
+original cumulative limits remain. Partial budget results now retain code-proven
+M1 findings; old partial records get accurate mismatch/budget-stop UI explanations.
+Policy semantic reliability and gateway/model budget limits remain limitations.
+No budget increase, new dependency, prompt tuning or benchmark rerun.
+
+Verification so far: 78 focused tests passed. Isolated offline browser test on a
+SQLite backup of DEV-009-feeb138a completed approval/resume/reload: all six statuses
+retained as inherited, calculation 600/555/45, reported calls 4 and tokens 22466
+unchanged; no paid calls. Original live database not modified by this test.
+Full regression and release gate are recorded in F-037 after completion.
+
+
+Final verification: full stable offline suite **1317 passed, 2 existing Windows
+skips, 1 existing Starlette warning**, 310.37 seconds (var/f037-full.log).
+Release gate **PASS, 9 groups**, var/release-checks/check-2yta92wj/report.json.
+Browser verified an isolated backup of the real synthetic six-check parent:
+approval states invoice-only, resume makes no model/source calls, all six statuses
+and original semantic audit timestamps survive inheritance, output gives
+600/555/45 and asks for external explanation, reload retains the result. Original
+live run was read only; its token-exhausted partial result now has accurate UI
+copy. Idle live server restarted on port 8001 with saved database preserved;
+no paid calls. Work remains local, uncommitted and unpushed. Baseline file's
+legacy CRLF line endings retained after the full run; no semantic edit followed.

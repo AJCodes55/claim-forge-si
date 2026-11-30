@@ -109,8 +109,15 @@ def queue_continuation(conn, case, action, *, legacy=False):
     if load_result(conn, case_id=case.case_id, run_id=case.run_id).workflow_mode != case.workflow_mode:
         raise Conflict('saved case and original workflow mode disagree')
     checks = selected_checks(conn, action)
+    # A human may explicitly request an explanation of an existing mismatch.
+    # This singleton plan reads saved Decimal results; it never repeats a tool
+    # or allows question text to select operations. Mixed scopes are rejected.
+    invoice_only = checks == ['ARITHMETIC']
+    if 'ARITHMETIC' in checks and (not invoice_only or load_result(
+            conn, case_id=case.case_id, run_id=case.run_id).arithmetic.status != 'MISMATCH'):
+        raise Conflict('invoice clarification requires a saved mismatch and an invoice-only plan')
     current = {c.check.name: c for c in list_checks(conn, case_id=case.case_id, run_id=case.run_id)}
-    if any(current[name].check.status == 'SATISFIED' for name in checks):
+    if not invoice_only and any(current[name].check.status == 'SATISFIED' for name in checks):
         raise Conflict('completed checks cannot be silently dispatched again')
     minimum_tools = sum(name == 'WEATHER' or (name.startswith('POLICY_') and
         (not current[name].questions or any(q.gap or not q.excerpts for q in current[name].questions))) for name in checks)

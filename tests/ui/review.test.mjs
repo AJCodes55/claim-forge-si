@@ -39,6 +39,21 @@ test('follow-up plans distinguish omitted defaults, context-only [] and unsatisf
   assert.deepEqual(buildReview(s,{...form,plan:'SELECT',checks:['WEATHER']},id).body.followup_checks,['WEATHER']);
   for(const checks of [[],['ARITHMETIC'],['WEATHER','WEATHER'],['UNTRUSTED_TOOL']]) assert.throws(()=>buildReview(s,{...form,plan:'SELECT',checks},id));
 });
+test('invoice subject creates only the explicit invoice plan, never unresolved policy defaults',()=>{
+  const s=ready();s.result.arithmetic={status:'MISMATCH'};
+  s.checks.push({check:{name:'POLICY_EXCLUSIONS',status:'UNRESOLVED'}});
+  assert.deepEqual(buildReview(s,{...form,plan:'INVOICE',question:'Explain why six items at 92.50 are billed as 600.'},id).body.followup_checks,['ARITHMETIC']);
+  assert.throws(()=>buildReview(s,{...form,plan:''},id));
+  s.result.arithmetic.status='CONSISTENT';
+  assert.throws(()=>buildReview(s,{...form,plan:'INVOICE'},id));
+});
+test('invoice-only resume accepts no new facts and retains the explicit approval',()=>{
+  const s=queued();s.continuation.selected_checks=['ARITHMETIC'];
+  assert.throws(()=>buildResume(s,'The contractor says a different amount.',true,id));
+  const attempt=buildResume(s,'',true,id);
+  assert.equal(attempt.body.review_action_id,s.continuation.review_action_id);
+  assert.ok(!('additional_context' in attempt.body));
+});
 test('unknown usage, pending reservations, safety signals and exhausted original budgets block new work',()=>{
   for(const change of [s=>s.status.execution.unknown_usage=true,s=>s.status.execution.pending_output_reservations=[100],s=>s.result.security_signals=['synthetic signal'],s=>s.status.execution.counters.replans=2,s=>s.status.execution.counters.tokens_used=36000,s=>s.status.execution.counters.active_ms=120000,s=>s.status.execution.stop_reason='BUDGET_TOOLS_EXHAUSTED']) {
     const s=ready(); change(s); assert.ok(allowanceReason(s));assert.throws(()=>buildReview(s,form,id));

@@ -342,3 +342,33 @@ self-hash, grading hash, exact source coverage), then per-cohort/mode blocks.
 UI init -> GET /api/dev-cases (hide picker if empty) -> user picks -> GET
 /api/dev-cases/{id} [+ invoice.pdf] -> newClaim/setClaim/setInvoice with fresh
 DEV-NNN-xxxxxxxx ID -> user Save/Upload -> existing uploads -> /api/cases -> confirm.
+
+
+### F-037 explicit invoice follow-up — 2026-11-30 (local only)
+
+An observed DEV-009 automatic follow-up selected POLICY_EXCLUSIONS for a bill
+question. Its child hit BUDGET_TOKENS_EXHAUSTED after policy proof reset, leaving
+coverage and exclusions unresolved. This saved historical run is not changed.
+
+The UI now requires an explicit subject. Invoice amounts sends the existing
+singleton followup_checks=[ARITHMETIC], accepted only for a sealed MISMATCH.
+This is a deterministic explanation of saved Decimal amounts: no model or source
+calls, no new context/facts, no invoice amendment and no outcome upgrade. Existing
+parent policy findings, statuses and audits carry into the child with original
+assessment timestamps and usage, explicitly labelled inherited. The check registry
+still validates the carried proofs; no proof gate is bypassed. Mixed arithmetic
+and source plans are rejected. New facts require a separately approved context
+reassessment, which retains the existing conservative policy-reset behavior.
+
+Legacy AUTO receipts retain their old behavior. No schema fields or enum values
+changed. Approval/resume, immutable parents, security screening, idempotency and
+original cumulative limits remain. Partial budget results now retain code-proven
+M1 findings; old partial records get accurate mismatch/budget-stop UI explanations.
+Policy semantic reliability and gateway/model budget limits remain limitations.
+No budget increase, new dependency, prompt tuning or benchmark rerun.
+
+Verification so far: 78 focused tests passed. Isolated offline browser test on a
+SQLite backup of DEV-009-feeb138a completed approval/resume/reload: all six statuses
+retained as inherited, calculation 600/555/45, reported calls 4 and tokens 22466
+unchanged; no paid calls. Original live database not modified by this test.
+Full regression and release gate are recorded in F-037 after completion.
