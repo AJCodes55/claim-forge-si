@@ -148,13 +148,12 @@ function updateView() {
   $('confirmation-panel').hidden = !pending;
   $('save-claim').hidden = saved || intakeStage !== 'invoice';
   $('save-claim').disabled = locked || !config || !!uncertain;
-  $('save-claim').textContent = locked && !saved ? 'Saving…' : mode() === 'PDF_UPLOAD' ? 'Upload and read the bill →' : 'Save and continue →';
+  $('save-claim').textContent = locked && !saved ? 'Saving…' : mode() === 'PDF_UPLOAD' ? 'Upload invoice →' : 'Save claim →';
   $('confirm-invoice').hidden = !pending;
   $('confirm-invoice').disabled = locked || !config || !!uncertain;
   $('confirm-invoice').textContent = locked && pending ? 'Confirming…' : 'Confirm invoice →';
   for (const id of ['new-claim', 'refresh-cases', 'load-case', 'load-example', 'check-saved', 'dev-case', 'load-dev-case']) $(id).disabled = locked || !config;
   $('load-example').hidden = saved;
-  $('example-note').hidden = saved;
   $('dev-case-picker').hidden = saved || !devCases.length;
   document.querySelectorAll('.steps li').forEach((step, index) => {
     const stage = ['AWAITING_REVIEW','COMPLETED'].includes(detail?.state.execution_state) ? 2
@@ -164,24 +163,12 @@ function updateView() {
     step.classList.toggle('complete', index < stage);
     if (active) step.setAttribute('aria-current', 'step'); else step.removeAttribute('aria-current');
   });
-  // Presentation follows the saved lifecycle only. These hints never dispatch
-  // investigation or replace the existing intake/review confirmation gates.
-  $('workspace-title').textContent = welcome ? 'Make sense of a repair claim.' : view === 'investigation' ? 'Your claim check' : intakeStage === 'invoice' ? 'What does the repair bill say?' : 'What happened to the roof?';
-  $('workspace-intro').textContent = welcome ? 'A guided check for roof damage after a windstorm. No insurance experience needed.' : view === 'investigation'
-    ? 'See what we found, understand why, and decide what should happen next.'
-    : intakeStage === 'invoice' ? 'Keep the amounts exactly as printed, even if you think the math is wrong. We will check it for you.' : 'Start with the story. Open the event details or insurance information only if you need to review or change them.';
-  $('workspace-next').textContent = !saved ? (intakeStage === 'invoice' ? 'Review the printed amounts, then save to continue. The checks will not run yet.' : 'Read the story, then continue to the repair bill.')
-    : pending ? 'Check the extracted values against the PDF, then confirm the invoice.'
-    : detail.state.execution_state === 'VALIDATED' ? 'Your claim is saved. Choose Check this claim when you are ready.'
-    : detail.state.execution_state === 'AWAITING_REVIEW' ? 'Read the result and its evidence, then choose what should happen next.'
-    : detail.state.execution_state === 'COMPLETED' ? 'Human review is complete. The saved result and decision remain available for inspection.'
-    : detail.state.execution_state === 'INVESTIGATING' && investigation.s.continuation?.status === 'QUEUED'
-      ? investigation.s.continuation.selected_checks.join(',')==='ARITHMETIC'
-        ? 'Invoice explanation approved. Explicitly resume below to record the saved calculation explanation; no model or policy/weather calls will run.'
-        : 'An evidence request is approved and saved. Inspect its scope and explicitly resume below; context-only plans require new supporting information.'
-    : detail.state.execution_state === 'INVESTIGATING' ? 'Investigation is in progress. You can inspect saved progress or cancel; do not start a duplicate run.'
-    : 'Inspect the saved state and any available review or recovery actions.';
-  $('continue-investigation').hidden = !saved || pending || view !== 'intake';
+  $('workspace-title').textContent = welcome ? 'Roof claim review' : view === 'investigation'
+    ? 'Claim check' : intakeStage === 'invoice' ? 'Repair bill' : 'Claim details';
+  $('workspace-intro').textContent = welcome ? 'Review wind-related roof damage claims.' : '';
+  const canContinue = saved && !pending && view === 'intake';
+  $('continue-investigation').closest('.next-step').hidden = !canContinue;
+  $('continue-investigation').hidden = !canContinue;
   $('continue-investigation').disabled = locked;
   $('previous-cases').disabled = locked || !config || page === 0;
   $('next-cases').disabled = locked || !config || !hasNext;
@@ -192,14 +179,8 @@ function updateView() {
     ? 'The confirmation response was interrupted. Retry the same approved values safely with the same saved action ID; your current edits will be kept if it fails.'
     : 'Your save could not be verified. Check whether these exact values were saved before changing the case ID or retrying.';
   $('narrative-count').textContent = `${$('narrative').value.length.toLocaleString()} / 4,000`;
-  $('invoice-heading').textContent = saved ? (pending ? 'Verify the extracted values' : 'Saved invoice values') : 'How will you provide it?';
-  $('save-caption').textContent = !saved ? 'Save the claim first.' : pending ? 'Human confirmation required.' : 'Claim saved · ' + (states[detail.state.execution_state] || 'Saved');
-  $('save-hint').textContent = pending ? 'Check the original PDF and explain any corrections before confirming.'
-    : saved ? 'Loading or refreshing this page never starts an investigation.' : 'Next, you can choose to run the checks. Saving alone does not start them.';
-  if (!saved && intakeStage === 'details') {
-    $('save-caption').textContent = 'First, review what happened.';
-    $('save-hint').textContent = 'Next, you will review the repair bill. Nothing is submitted on this step.';
-  }
+  $('invoice-heading').textContent = saved ? (pending ? 'Verify the extracted values' : 'Saved invoice values') : 'Invoice details';
+
 }
 
 function readInvoice() {
@@ -278,18 +259,20 @@ function renderExtraction() {
   const draft = detail.draft;
   $('extraction-heading').textContent = awaiting() ? 'Review the extracted invoice' : 'Original extraction record';
   $('extraction-description').textContent = awaiting()
-    ? 'The extraction is a draft. Check every value against your original PDF; values only become authoritative after confirmation.'
-    : 'This is the original extraction, preserved for reference. The invoice fields below show the confirmed values.';
+    ? 'Compare the extracted values with the original PDF before confirming.'
+    : 'Confirmed values are shown below.';
   if (detail.artifact) {
-    diagnostics.append(node('div', `Private PDF · ${detail.artifact.page_count} page(s) · ${detail.artifact.size_bytes.toLocaleString()} bytes\nArtifact: ${detail.artifact.artifact_id}\nSHA-256: ${detail.artifact.sha256}`, 'receipt'));
+    lines.append(node('div', `Private PDF · ${detail.artifact.page_count} page(s) · ${detail.artifact.size_bytes.toLocaleString()} bytes\nArtifact: ${detail.artifact.artifact_id}\nSHA-256: ${detail.artifact.sha256}`, 'receipt'));
   }
   const list = node('ul');
   for (const gap of draft.gaps) list.append(node('li', (awaiting() ? 'Needs completion: ' : 'Original extraction gap: ') + gap));
   for (const warning of draft.warnings) list.append(node('li', warning));
-  for (const p of draft.pages) list.append(node('li', `Page ${p.page_number}: ${p.text_chars} extracted text characters${p.has_images ? '; contains images whose text may be missing' : ''}.`));
-  if (draft.security_signals.length) list.append(node('li', 'Document text requires security review. Invoice confirmation does not clear the security checks.'));
-  if (!draft.gaps.length && !draft.warnings.length) diagnostics.append(node('p', 'The extractor found invoice values. Verify them against your original PDF.'));
-  diagnostics.append(list);
+  for (const p of draft.pages) {
+    lines.append(node('p', `Page ${p.page_number}: ${p.text_chars} extracted characters`, 'muted'));
+    if (p.has_images) list.append(node('li', `Page ${p.page_number} contains images. Check for missing text.`));
+  }
+  if (draft.security_signals.length) list.append(node('li', 'Document text requires security review.'));
+  if (list.childElementCount) diagnostics.append(list);
   for (const source of draft.fields) lines.append(node('div', `Page ${source.page_number} · ${source.field}\n${source.line_text}`, 'source-line'));
   if (!draft.fields.length) lines.append(node('p', 'No source lines were extracted. Enter the invoice values manually and explain the gaps.'));
 }
@@ -297,14 +280,11 @@ function renderExtraction() {
 function context() {
   const target = $('case-context'); target.replaceChildren();
   $('context-title').textContent = detail ? detail.state.case_id : 'New claim';
-  if (!detail) target.append(node('p', 'Your claim will be saved locally. A human remains responsible for every decision.', 'muted'));
-  else {
+  if (detail) {
     const queued = investigation.s.active?.case_id === detail.state.case_id && detail.state.execution_state === 'VALIDATED';
     target.append(node('span', queued ? 'Investigation queued / starting' : states[detail.state.execution_state] || detail.state.execution_state, 'state-pill'));
     target.append(node('p', `Saved version ${detail.state.version} · ${detail.state.input_mode === 'PDF_UPLOAD' ? 'PDF invoice' : 'Structured invoice'}\nPolicy ${detail.claim.policy_id} / ${detail.claim.policy_version}`, 'case-metadata'));
-    target.append(node('p', queued ? 'An investigation request is already saved. Open Investigation & evidence to inspect it; do not submit another start.' : awaiting() ? 'The invoice is still a draft. Your explicit confirmation is required.'
-      : detail.state.execution_state === 'VALIDATED' ? 'Intake is complete and saved for investigation. No investigation has been started by this page.'
-      : 'This claim has moved beyond intake. The saved state is shown without starting or repeating any work.', 'muted'));
+    if (awaiting()) target.append(node('p', 'Confirm the draft invoice to continue.', 'muted'));
   }
 }
 
@@ -327,7 +307,7 @@ function adopt(saved, message) {
 async function loadCase(caseId) {
   if (!idPattern.test(caseId)) throw new InputError([{path:'load_case_id', message:'Enter a valid saved case ID (3–64 letters, digits, underscores or hyphens).'}]);
   const saved = await api('/api/cases/' + encodeURIComponent(caseId));
-  adopt(saved, 'Saved claim loaded. No investigation was started or repeated.');
+  adopt(saved, 'Saved claim loaded.');
 }
 
 function newClaim() {
@@ -335,7 +315,7 @@ function newClaim() {
   detail = null; uploaded = null; attemptedConfirmation = null; uncertain = null;
   investigation.bind(null, config); setView('intake');
   form.reset(); setInvoice(); $('upload-receipt').replaceChildren(); $('upload-receipt').hidden = true;
-  $('file-description').textContent = 'The PDF stays private on the local server. Its filename is never used as a storage path.';
+  $('file-description').textContent = '';
   history.replaceState(null, '', location.pathname); dirty = false;
   clearErrors(); notice(''); context(); updateView(); $('start-sample').focus();
 }
@@ -349,7 +329,7 @@ function example() {
   setInvoice({line_items:[{line_id:'L1', description:'Synthetic roof shingle repair', quantity:'4', unit:'square',
     unit_price:'250.00', stated_amount:'1000.00'}], stated_subtotal:'1000.00', tax_rate:'0',
     stated_tax_amount:'0.00', stated_total:'1000.00'});
-  intakeStage = 'details'; dirty = true; notice('Example loaded. Start by reading what happened.'); updateView();
+  intakeStage = 'details'; dirty = true; notice(''); updateView();
 }
 
 async function loadDevCaseList() {
@@ -386,7 +366,7 @@ async function devCase() {
   }
   dirty = true;
   intakeStage = 'details';
-  notice('Example loaded. Review what happened, then continue to the repair bill.'); updateView();
+  notice(''); updateView();
 }
 
 async function refreshCases() {
@@ -445,7 +425,7 @@ async function submitClaim() {
     const saved = await api('/api/cases/' + encodeURIComponent(raw.case_id));
     if (!submissionMatches(body, saved)) throw new Error('Saved input differs');
     adopt(saved, saved.state.execution_state === 'AWAITING_INPUT_CONFIRMATION'
-      ? 'Claim saved. Check the extracted invoice below and explicitly confirm it.' : 'Claim saved and intake validated. No investigation has started.');
+      ? 'Claim saved. Review and confirm the extracted invoice.' : 'Claim saved.');
     await refreshCases();
   } catch (error) {
     // Intake has no blind repeat-create. A lost response or ID conflict must be
@@ -466,7 +446,7 @@ async function sendConfirmation(body) {
   try {
     await api(`/api/cases/${encodeURIComponent(body.case_id)}/confirm`, {method:'POST', body});
     const saved = await api('/api/cases/' + encodeURIComponent(body.case_id));
-    adopt(saved, 'Invoice confirmation saved. The current saved state is shown; no investigation has started from this page.');
+    adopt(saved, 'Invoice confirmed.');
     await refreshCases();
   } catch (error) {
     if (!(error instanceof ApiFailure) || error.status >= 500) uncertain = {kind:'confirm', body};
@@ -497,7 +477,7 @@ $('case-id').addEventListener('input', () => { uploaded = null; $('upload-receip
 $('pdf-file').addEventListener('change', () => {
   uploaded = null; $('upload-receipt').hidden = true;
   const file = $('pdf-file').files[0];
-  $('file-description').textContent = file ? `Selected: ${file.name} · ${file.size.toLocaleString()} bytes. The server will validate the PDF.`
+  $('file-description').textContent = file ? `${file.name} · ${file.size.toLocaleString()} bytes`
     : 'Choose one PDF. No file has been uploaded yet.';
 });
 $('add-line').addEventListener('click', () => {
@@ -617,7 +597,7 @@ async function initialize() {
   try {
     config = await api('/api/config');
     if (!config || !idPattern.test(config.policy_id) || !config.policy_version || !Number.isSafeInteger(config.upload_max_bytes)) throw new Error('Invalid server configuration');
-    $('environment').textContent = config.offline ? 'Offline demo · Synthetic data only' : 'Course model · Synthetic data only';
+    $('environment').textContent = config.offline ? 'Offline demo · Synthetic claims' : 'Course model · Synthetic claims';
     $('policy').textContent = `${config.policy_id} / ${config.policy_version}`;
     $('upload-limit').textContent = `${config.upload_max_bytes / 1048576} MiB`;
     await loadDevCaseList();

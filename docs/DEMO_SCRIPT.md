@@ -35,11 +35,10 @@ the expected results are what that check produced. Live results may vary.
 
 ## Scenes
 
-Current UI navigation: **Walk me through an example** loads DEV-009. Other
-cases are under **Choose a different example or start your own**. Read the
-story -> **Next: review the repair bill** -> **Save and continue** -> **Check
-this claim**. To compare modes, expand **Compare workflow modes** before starting.
-Results appear above the expandable six checks. **Decide what happens next**
+Current UI navigation: **Open example** loads DEV-009. Other
+cases are under **More examples or a new claim**. Read the
+story -> **Review repair bill** -> **Save claim** -> **Check claim**. To compare modes, expand **Workflow mode** before starting.
+Results appear above the expandable six checks. **Review recommendation**
 opens human review; **Back to recommendation** preserves the review draft.
 For an invoice question, explicitly select **Invoice amounts**: this records a
 saved-calculation explanation with no new model/source calls and inherits prior
@@ -75,14 +74,14 @@ what to demonstrate, not promises that live model checks will all pass.
 - Stale version message: refresh and inspect; that is the safety feature working.
 
 
-### Guided local UI navigation (2026-11-28 worktree)
+### Guided local UI navigation
 
-Start with **Walk me through an example →** (DEV-009). Read the story, choose
-**Next: review the repair bill →**, then **Save and continue →**. Saving opens
-the check screen but starts no model calls. Choose **Check this claim →**.
-Modes are optional under **Compare workflow modes**. Read the plain-language
-result and printed discrepancy amounts. **See how the bill adds up** expands
-all calculations; **Read the source evidence** opens saved sources.
-**Decide what happens next ↓** moves to the review form. Reviewers must inspect
+Start with **Open example →** (DEV-009). Read the story, choose
+**Review repair bill →**, then **Save claim →**. Saving opens
+the check screen but starts no model calls. Choose **Check claim →**.
+Modes are optional under **Workflow mode**. Read the plain-language
+result and printed discrepancy amounts. **Invoice calculations** expands
+all calculations; **View source evidence** opens saved sources.
+**Review recommendation ↓** moves to the review form. Reviewers must inspect
 the evidence before attesting and confirming. Saved approval still requires an
 explicit resume action. This navigation is local UI work, not a new evaluation.

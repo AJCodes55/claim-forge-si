@@ -6,26 +6,24 @@ Open the local app in **offline demo** mode. This uses a fake model and replayed
 weather. Arithmetic, validation, persistence, review and approval controls are
 real application code. It is a walkthrough, not a new quality evaluation.
 
-1. On the welcome screen, click **Walk me through an example →**. This loads
-   DEV-009 with a fresh ID. To try another case, use **Choose a different example
-   or start your own** on the welcome screen.
-2. Read the story. Expand **When and where it happened** or **Insurance dates
-   and amounts** to inspect the supplied details. Click **Next: review the repair bill →**.
+1. On the welcome screen, click **Open example →**. This loads
+   DEV-009 with a fresh ID. To try another case, use **More examples or a new claim** on the welcome screen.
+2. Read the story. Expand **Incident details** or **Policy dates and amounts** to inspect the supplied details. Click **Review repair bill →**.
    Line L2 says quantity **6**, price **92.50**, amount **600.00**. Leave these unchanged.
-3. Click **Save and continue →**. This saves intake and opens the check screen;
+3. Click **Save claim →**. This saves intake and opens the check screen;
    it does not run anything yet.
-4. Click **Check this claim →**. The default is bounded dynamic mode. To compare
-   modes, expand **Compare workflow modes (optional)** first and choose fixed sequence.
-5. The expected deterministic result is **This claim needs a closer look**. Expand
-   **See how the bill adds up**: 6 × 92.50 = **555.00**, versus
+4. Click **Check claim →**. The default is bounded dynamic mode. To compare
+   modes, expand **Workflow mode** first and choose fixed sequence.
+5. The expected deterministic result is **Flagged for investigation**. Expand
+   **Invoice calculations**: 6 × 92.50 = **555.00**, versus
    stated **600.00**, a **45.00** discrepancy. Rule M1 flags differences above
    **1.00 USD**. Calculation tolerance (0.01 USD) is a different threshold.
-6. Expand **See the six checks and their evidence**. Arithmetic may say SATISFIED because the check
+6. Expand **Evidence checks**. Arithmetic may say SATISFIED because the check
    executed successfully, while the invoice itself is MISMATCH. The UI calls out
    that distinction. A material flag takes precedence over unresolved checks.
 7. Inspect weather and saved sources. Weather is regional modeled context, not
    proof that the property was damaged. The source amounts remain unchanged.
-8. Click **Decide what happens next ↓**. Enter a demo reviewer ID, choose a decision,
+8. Click **Review recommendation ↓**. Enter a demo reviewer ID, choose a decision,
    attest only after inspecting the evidence, and inspect the confirmation dialog.
    **Go back** makes no decision. **Confirm action** saves the explicit decision.
 9. Reload. The saved decision and original recommendation should remain. Reload

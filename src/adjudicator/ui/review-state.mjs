@@ -54,7 +54,8 @@ export function validContinuation(value, caseId, action, runId) {
 export function buildReview(s, form, makeId, timestamp=new Date().toISOString()) {
   if (!canReview(s)) throw new Error('Refresh the current saved review gate before acting.');
   const reviewer=String(form.reviewer || '').trim();
-  if (reviewer.length<2 || reviewer.length>64 || !form.confirmed) throw new Error('Enter a reviewer ID and confirm that you inspected the saved recommendation and evidence.');
+  if (reviewer.length<2 || reviewer.length>64) throw new Error('Enter your name or reviewer ID (2–64 characters).');
+  if (!form.confirmed) throw new Error('Check the box to confirm you reviewed the evidence.');
   if (!Object.hasOwn(decisions,form.decision)) throw new Error('Choose a supported review decision.');
   const body={action_id:makeId(),case_id:s.case.case_id,run_id:s.case.run_id,
     expected_case_version:s.case.version,reviewer_id:reviewer,decision:form.decision,submitted_at:timestamp};
