@@ -36,7 +36,7 @@ the expected results are what that check produced. Live results may vary.
 ## Scenes
 
 Current UI navigation: **Open example** loads DEV-009. Other
-sample cases are under **More examples**. Read the
+sample cases are in the **Sample case** dropdown. Read the
 story -> **Review repair bill** -> **Save claim** -> **Check claim**. To compare modes, expand **Workflow mode** before starting.
 Results appear above the expandable six checks. **Review recommendation**
 opens human review; **Back to recommendation** preserves the review draft.

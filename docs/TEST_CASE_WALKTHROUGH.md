@@ -7,7 +7,7 @@ weather. Arithmetic, validation, persistence, review and approval controls are
 real application code. It is a walkthrough, not a new quality evaluation.
 
 1. On the welcome screen, click **Open example →**. This loads
-   DEV-009 with a fresh ID. To try another sample, use **More examples**.
+   DEV-009 with a fresh ID. To try another sample, use the **Sample case** dropdown.
    To enter a blank claim, use **Start a new claim** at the top of the page.
 2. Read the story. Expand **Incident details** or **Policy dates and amounts** to inspect the supplied details. Click **Review repair bill →**.
    Line L2 says quantity **6**, price **92.50**, amount **600.00**. Leave these unchanged.

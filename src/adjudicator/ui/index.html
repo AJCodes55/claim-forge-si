@@ -26,7 +26,10 @@
       <section class="welcome" aria-labelledby="welcome-title">
         <div class="welcome-copy"><h2 id="welcome-title">Review a sample claim</h2><p>Start with a wind damage claim and its repair bill.</p><button id="start-sample" class="button primary" type="button" disabled>Open example →</button></div>
         <div class="welcome-how"><h3>Evidence you’ll review</h3><ul><li>Repair bill calculations</li><li>Policy coverage and exclusions</li><li>Regional wind history</li></ul></div>
-        <details class="welcome-other"><summary>More examples</summary><div class="welcome-other-content"><div id="dev-case-picker" hidden><label class="field">Sample case<select id="dev-case" data-path="dev_case"><option value="">Choose a sample case</option></select></label><button id="load-dev-case" class="button secondary full" type="button" disabled>Open sample case</button></div></div></details>
+        <div id="dev-case-picker" class="welcome-examples" hidden>
+          <label class="field">Sample case<select id="dev-case" data-path="dev_case"><option value="">Choose a sample case</option></select></label>
+          <button id="load-dev-case" class="button secondary full" type="button" disabled>Open sample case</button>
+        </div>
       </section>
     </div>
     <ol class="steps" aria-label="Claim review stages"><li class="active"><span>01</span> Add the claim</li><li><span>02</span> Check the evidence</li><li><span>03</span> Review the result</li></ol>
@@ -61,8 +64,21 @@
                   <select id="incident-occurrence" data-path="incident_occurrence" aria-required="true"></select>
                   <small>The clocks moved back, so this time happened twice.</small>
                 </label>
-                <label class="field">Latitude <span class="required">*</span><input id="latitude" data-path="latitude" inputmode="decimal" placeholder="32.78"><small>Decimal degrees, −90 to 90.</small></label>
-                <label class="field">Longitude <span class="required">*</span><input id="longitude" data-path="longitude" inputmode="decimal" placeholder="-96.80"><small>Decimal degrees, −180 to 180.</small></label>
+                <div class="field property-address-field">
+                  <label for="property-address">Property address <span class="required">*</span></label>
+                  <input id="property-address" data-path="property_address" list="property-address-options"
+                    placeholder="Type a street or city" autocomplete="off" maxlength="160" aria-describedby="property-address-help">
+                  <small id="property-address-help">Suggestions contain synthetic US demo addresses.</small>
+                  <div id="live-address-lookup" class="live-address-lookup" hidden>
+                    <button id="find-address" class="button secondary" type="button">Find address</button>
+                    <small>Search sends the address to the US Census Geocoder.</small>
+                    <p id="address-status" class="hint" role="status"></p>
+                    <label id="address-match-field" class="field" hidden>Address match
+                      <select id="address-match" data-path="address_match"></select>
+                    </label>
+                  </div>
+                </div>
+                <datalist id="property-address-options"></datalist>
               </div>
               </details>
               <details class="result-detail"><summary>Policy dates and amounts</summary>

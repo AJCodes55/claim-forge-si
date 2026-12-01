@@ -10,7 +10,11 @@ commit aeb1f6c from feature/phase4-incident-date-time.
 Use this branch for future code changes. Commit, push, and update main only
 when AJ explicitly requests the respective action.
 F-040 adds a separate New claim section above Review a sample claim on the
-start page. See docs/work/F-040-start-page-new-claim.md.
+start page. The sample dropdown is visible directly in the sample section.
+See docs/work/F-040-start-page-new-claim.md.
+F-041 adds an offline synthetic property-address picker and live US Census
+address search. Both supply the coordinates used by weather checks.
+See docs/work/F-041-property-address.md.
 F-039 verification covers 79 JavaScript tests, 1,317 offline Python tests,
 two existing skips, and isolated Chromium save, reload and investigation.
 See docs/work/F-039-incident-date-time.md.

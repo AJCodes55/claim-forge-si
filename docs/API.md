@@ -67,7 +67,8 @@ where applicable, action ID. Existing intake/review request schemas still apply.
 
 | Method/path | Purpose and response |
 | --- | --- |
-| GET `/config` | Nonsecret policy/version, offline/model/weather labels and upload ceiling |
+| GET `/config` | Nonsecret policy/version, offline/model/weather labels, address lookup mode and upload ceiling |
+| POST `/address-lookup` | Live-only `{address}` search against the US Census Geocoder. Returns up to five address labels with latitude and longitude, or an empty list. |
 | POST `/cases/{case_id}/uploads` | Exactly one multipart `file`; opaque artifact ID, SHA-256 and page count; 201 |
 | POST `/cases` | `{claim: ClaimInput, declarations?: PolicyDeclarations}`; 201 CaseState |
 | GET `/cases?limit=20&offset=0` | Saved case states; limit 1–100 |

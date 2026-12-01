@@ -18,10 +18,11 @@ from starlette.exceptions import HTTPException
 from fastapi.responses import Response
 from adjudicator.api.boundary import LocalBoundary, error
 from adjudicator.api.dev_cases import load_dev_cases, pdf_bytes as dev_pdf, public as dev_public
+from adjudicator.api.geocoding import AddressLookupUnavailable, lookup_address
 from adjudicator.api.runtime import JobRunner
 from adjudicator.contracts import api as contracts, schemas
 from adjudicator.contracts.api import (
-    ApiConfirmationRequest, ApiJobResponse, ApiReviewRequest, CancelCaseRequest,
+    AddressLookupRequest, AddressMatch, ApiConfirmationRequest, ApiJobResponse, ApiReviewRequest, CancelCaseRequest,
     CaseDetail, CaseJobPage, RecoverRunRequest, StartInvestigationRequest, SubmitClaimRequest,
 )
 from adjudicator.contracts.schemas import ArtifactReference, CaseState, Id, InvestigationResult, ResumeRequest
@@ -167,7 +168,17 @@ def create_app(settings=None, *, index=None, client_factory=None):
         return {'version': 'api-v1', 'policy_id': index.policy_id, 'policy_version': index.policy_version,
                 'upload_max_bytes': settings.upload_max_bytes, 'weather_mode': settings.weather_mode,
                 'model_id': 'fake-model' if settings.app_profile == 'test' else settings.course_llm_model,
-                'offline': settings.app_profile == 'test', 'synthetic_only': True}
+                'offline': settings.app_profile == 'test', 'synthetic_only': True,
+                'address_lookup': 'US_CENSUS' if settings.app_profile == 'live' else 'DEMO'}
+
+    @app.post('/api/address-lookup', response_model=list[AddressMatch])
+    def address_lookup(body: AddressLookupRequest):
+        if settings.app_profile != 'live':
+            raise NotFound('live address lookup is disabled')
+        try:
+            return lookup_address(body.address)
+        except AddressLookupUnavailable:
+            return error('ADDRESS_LOOKUP_UNAVAILABLE', 'The US address lookup is unavailable. Try again shortly.', 503)
 
     # Development cases prefill the browser form only; nothing is saved or run here.
     dev = load_dev_cases(index.policy_id, index.policy_version)

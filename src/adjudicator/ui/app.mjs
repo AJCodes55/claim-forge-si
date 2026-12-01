@@ -1,7 +1,8 @@
 import {mountInvestigation} from './progress-view.mjs';
 import {selectionFromHash} from './progress-state.mjs';
 import {InputError, idPattern, buildSubmission, claimFields, buildConfirmation, confirmationAttempt,
-  submissionMatches, issuesFromApi, validatePdf, invoiceValues, incidentWallTime, incidentOffsets} from './intake.mjs';
+  submissionMatches, issuesFromApi, validatePdf, invoiceValues, incidentWallTime, incidentOffsets,
+  propertyAddresses, propertyAddressFor} from './intake.mjs';
 
 const $ = id => document.getElementById(id);
 const form = $('claim-form');
@@ -10,10 +11,11 @@ let attemptedConfirmation = null, uncertain = null, deferred = null;
 let page = 0, hasNext = false, view = 'intake', progressBusy = false, listGeneration = 0, devCases = [];
 let intakeStage = 'welcome', libraryOpen = false;
 let originalIncident = null;
+let addressMatches = [], demoPropertyAddress = '';
 const investigation = mountInvestigation({api, caseChanged:syncCase, selected:writeLocation, guardChanges,
   busyChanged:value => { progressBusy = value; updateView(); }});
 const pageSize = 6;
-const commonIds = ['incident-date', 'latitude', 'longitude', 'narrative',
+const commonIds = ['incident-date', 'property-address', 'narrative',
   'period-start', 'period-end', 'coverage-limit', 'deductible'];
 const incidentSelects = ['incident-hour', 'incident-minute', 'incident-period', 'incident-timezone'];
 const totals = {stated_subtotal:'stated-subtotal', tax_rate:'tax-rate', stated_tax_amount:'stated-tax',
@@ -72,7 +74,8 @@ function showError(error) {
       UPLOAD_TOO_LARGE:'The file or request exceeds the server size limit.',
       NOT_FOUND:'No saved claim or document was found for that reference.',
       DATABASE_UNAVAILABLE:'Local storage is unavailable. Check the saved claim before retrying a save.',
-      INVALID_INPUT:'The server rejected one or more fields. Check the incident date, time and time zone.',
+      INVALID_INPUT:'The server rejected one or more fields. Check the highlighted fields.',
+      ADDRESS_LOOKUP_UNAVAILABLE:'Address lookup is temporarily unavailable. Try again shortly.',
       CONFIGURATION:'The local server configuration needs attention.'})[error.value?.code]
       || 'The request could not be completed. Your input has been kept.';
     issues = issuesFromApi(error.value);
@@ -110,6 +113,7 @@ function notice(message) { $('notice').textContent = message; $('notice').hidden
 function mode() { return form.querySelector('[name="input-mode"]:checked').value; }
 function awaiting() { return detail?.state.execution_state === 'AWAITING_INPUT_CONFIRMATION'; }
 function editableInvoice() { return !detail || awaiting(); }
+function liveAddressLookup() { return config?.address_lookup === 'US_CENSUS'; }
 
 function updateView() {
   const locked = busy || progressBusy;
@@ -133,6 +137,7 @@ function updateView() {
   $('intake-view').disabled = locked;
   $('investigation-view').disabled = locked || !saved;
   $('claim-fields').disabled = locked || !config || !!uncertain;
+  $('live-address-lookup').hidden = saved || !liveAddressLookup();
   for (const id of commonIds) $(id).readOnly = saved;
   for (const id of [...incidentSelects, 'incident-occurrence']) $(id).disabled = saved;
   $('declarations-enabled').disabled = locked || saved || !config;
@@ -222,11 +227,36 @@ function refreshIncidentOccurrences() {
 
 function readForm() {
   return {case_id:$('case-id').value, ...readIncident(), originalIncident,
-    latitude:$('latitude').value, longitude:$('longitude').value,
+    property_address:$('property-address').value,
+    live_address_lookup:liveAddressLookup(), demo_property_address:demoPropertyAddress,
+    address_match:addressMatches[$('address-match').value],
     narrative:$('narrative').value, input_mode:mode(), invoice:readInvoice(),
     declarations_enabled:$('declarations-enabled').checked,
     declarations:{policy_period_start:$('period-start').value, policy_period_end:$('period-end').value,
       coverage_a_limit:$('coverage-limit').value, deductible_all_perils:$('deductible').value}};
+}
+
+function clearAddressMatches() {
+  addressMatches = [];
+  $('address-match').replaceChildren();
+  $('address-match-field').hidden = true;
+  $('address-status').textContent = '';
+}
+
+async function findAddress() {
+  clearAddressMatches();
+  const address = $('property-address').value.trim();
+  if (address.length < 5) {
+    throw new InputError([{path:'property_address', message:'Enter the street address, city and state or ZIP code.'}]);
+  }
+  addressMatches = await api('/api/address-lookup', {method:'POST', body:{address}});
+  const select = $('address-match');
+  select.add(new Option('Choose an address match', ''));
+  addressMatches.forEach((match, index) => select.add(new Option(match.address, String(index))));
+  $('address-match-field').hidden = !addressMatches.length;
+  $('address-status').textContent = addressMatches.length
+    ? 'Choose the match for the property.'
+    : 'No address matched. Check the street, city, state or ZIP code and search again.';
 }
 
 function setInvoice(invoice = {}) {
@@ -282,8 +312,10 @@ function setClaim(claim, declarations = null) {
   }
   zoneSelect.value = incident_timezone || '';
   refreshIncidentOccurrences();
-  $('latitude').value = claim.location?.latitude == null ? '' : String(claim.location.latitude);
-  $('longitude').value = claim.location?.longitude == null ? '' : String(claim.location.longitude);
+  const address = propertyAddressFor(claim.location);
+  clearAddressMatches();
+  demoPropertyAddress = detail ? '' : address;
+  $('property-address').value = address || (detail && claim.location ? 'Address unavailable for this saved location' : '');
   for (const radio of form.querySelectorAll('[name="input-mode"]')) radio.checked = radio.value === claim.input_mode;
   $('declarations-enabled').checked = !!declarations;
   for (const [id, key] of [['period-start','policy_period_start'], ['period-end','policy_period_end'],
@@ -356,6 +388,8 @@ function newClaim() {
   detail = null; uploaded = null; attemptedConfirmation = null; uncertain = null;
   investigation.bind(null, config); setView('intake');
   originalIncident = null;
+  demoPropertyAddress = '';
+  clearAddressMatches();
   form.reset(); refreshIncidentOccurrences(); setInvoice();
   $('upload-receipt').replaceChildren(); $('upload-receipt').hidden = true;
   $('file-description').textContent = '';
@@ -498,7 +532,11 @@ async function sendConfirmation(body) {
 }
 
 function nextInvoice() {
-  try { claimFields(readForm(), config); clearErrors(); intakeStage = 'invoice'; updateView(); $('invoice-heading').scrollIntoView({block:'start'}); }
+  try {
+    // Saved claim details are read-only and may use a location outside the demo catalog.
+    if (!detail) claimFields(readForm(), config);
+    clearErrors(); intakeStage = 'invoice'; updateView(); $('invoice-heading').scrollIntoView({block:'start'});
+  }
   catch (error) { showError(error); }
 }
 form.addEventListener('submit', event => {
@@ -519,6 +557,12 @@ form.addEventListener('change', event => {
 for (const id of ['incident-date', ...incidentSelects]) {
   $(id).addEventListener('input', refreshIncidentOccurrences);
 }
+$('property-address').addEventListener('input', clearAddressMatches);
+$('find-address').addEventListener('click', () => task(findAddress));
+$('address-match').addEventListener('change', event => {
+  const match = addressMatches[event.target.value];
+  if (match) $('property-address').value = match.address;
+});
 $('pdf-file').addEventListener('change', () => {
   uploaded = null; $('upload-receipt').hidden = true;
   const file = $('pdf-file').files[0];
@@ -642,6 +686,7 @@ function syncCase(saved) {
 }
 
 async function initialize() {
+  $('property-address-options').replaceChildren(...propertyAddresses.map(address => new Option(address, address)));
   for (let hour = 1; hour <= 12; hour++) $('incident-hour').add(new Option(String(hour), String(hour)));
   for (let minute = 0; minute < 60; minute++) {
     const value = String(minute).padStart(2, '0');
@@ -653,10 +698,15 @@ async function initialize() {
     $('incident-timezone').add(new Option(zone.replaceAll('_', ' '), zone));
   }
   setInvoice(); context(); updateView();
-  for (const id of ['incident-date', ...incidentSelects,'latitude','longitude','narrative','stated-total']) $(id).setAttribute('aria-required', 'true');
+  for (const id of ['incident-date', ...incidentSelects,'property-address','narrative','stated-total']) $(id).setAttribute('aria-required', 'true');
   try {
     config = await api('/api/config');
     if (!config || !idPattern.test(config.policy_id) || !config.policy_version || !Number.isSafeInteger(config.upload_max_bytes)) throw new Error('Invalid server configuration');
+    if (liveAddressLookup()) {
+      $('property-address').removeAttribute('list');
+      $('property-address').placeholder = 'Street address, city, state and ZIP';
+      $('property-address-help').textContent = 'Enter a US street address and find its match.';
+    }
     $('environment').textContent = config.offline ? 'Offline demo · Synthetic claims' : 'Course model · Synthetic claims';
     $('upload-limit').textContent = `${config.upload_max_bytes / 1048576} MiB`;
     await loadDevCaseList();

@@ -21,7 +21,8 @@ def test_start_page_places_new_claim_before_sample_examples(tmp_path, index):
     with TestClient(create_app(settings(tmp_path), index=index), base_url=BASE) as client:
         html = client.get('/').text
     assert html.index('id="start-blank"') < html.index('id="start-sample"')
-    assert '<summary>More examples</summary>' in html
+    assert html.index('id="start-sample"') < html.index('id="dev-case-picker"')
+    assert 'More examples' not in html
 
 
 def test_claim_details_show_generated_identity_and_two_time_periods(tmp_path, index):
@@ -77,7 +78,7 @@ def test_browser_builder_payloads_validate_and_drive_actual_intake_confirmation(
     script = r'''
 import {buildSubmission,buildConfirmation} from './src/adjudicator/ui/intake.mjs';
 const invoice={line_items:[{line_id:'L1',description:'SYNTHETIC roof repair',quantity:'2.1250',unit:'square',unit_price:'200.0000',stated_amount:'425.00'}],stated_total:'425.00'};
-const raw={case_id:'ui-contract-001',incident_date:'2024-05-28',incident_hour:'5',incident_minute:'07',incident_period:'PM',incident_timezone:'America/Chicago',latitude:'32.78',longitude:'-96.8',narrative:'SYNTHETIC: Wind damaged roof shingles.',input_mode:'STRUCTURED_ENTRY',invoice};
+const raw={case_id:'ui-contract-001',incident_date:'2024-05-28',incident_hour:'5',incident_minute:'07',incident_period:'PM',incident_timezone:'America/Chicago',property_address:'300 Demo Wind Lane, Dallas, TX 75201',narrative:'SYNTHETIC: Wind damaged roof shingles.',input_mode:'STRUCTURED_ENTRY',invoice};
 const config={policy_id:'HO3_TX_WIND_V1',policy_version:'2026.1'};
 const body=buildSubmission(raw,config);
 const detail={state:{case_id:'ui-pdf-001',version:1,execution_state:'AWAITING_INPUT_CONFIRMATION',artifact_id:'art_'+'a'.repeat(32),draft_version:1},draft:{artifact_id:'art_'+'a'.repeat(32),draft_version:1,gaps:[],invoice}};
@@ -85,6 +86,7 @@ console.log(JSON.stringify({body,confirmation:{...buildConfirmation(detail,invoi
 '''
     value = json.loads(node(script, '--input-type=module', '-e'))
     ClaimInput.model_validate(value['body']['claim'])
+    assert 'Demo Wind Lane' not in json.dumps(value['body'])
     PDFConfirmationRequest.model_validate(value['confirmation'])
     cfg = settings(tmp_path)
     with TestClient(create_app(cfg, index=index), base_url=BASE) as client:
@@ -94,6 +96,7 @@ console.log(JSON.stringify({body,confirmation:{...buildConfirmation(detail,invoi
         assert (saved['claim']['policy_id'], saved['claim']['policy_version']) == (index.policy_id, index.policy_version)
         assert saved['claim']['incident_time'] == '2024-05-28T17:07:00-05:00'
         assert saved['claim']['incident_timezone'] == 'America/Chicago'
+        assert saved['claim']['location'] == {'latitude': 32.78, 'longitude': -96.8}
         assert saved['confirmed_invoice']['line_items'][0]['quantity'] == '2.1250'
         assert saved['confirmed_invoice']['line_items'][0]['unit_price'] == '200.0000'
         assert saved['artifact'] is None

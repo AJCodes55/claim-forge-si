@@ -1,14 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {InputError, buildInvoice, buildSubmission, claimFields, buildConfirmation,
-  confirmationAttempt, submissionMatches, validDate, issuesFromApi, validatePdf} from '../../src/adjudicator/ui/intake.mjs';
+  confirmationAttempt, submissionMatches, validDate, issuesFromApi, validatePdf,
+  propertyAddressFor} from '../../src/adjudicator/ui/intake.mjs';
 
 const config = {policy_id:'HO3_TX_WIND_V1', policy_version:'2026.1', upload_max_bytes:10485760};
 const invoice = () => ({line_items:[{line_id:'L1', description:'Synthetic roof repair', quantity:'4',
   unit:'square', unit_price:'250.0000', stated_amount:'1000.00'}], stated_subtotal:'1000.00', tax_rate:'0',
   stated_tax_amount:'0.00', discount_amount:'', discount_timing:'', stated_total:'1000.00'});
 const raw = () => ({case_id:'ui-case-001', incident_date:'2024-05-28', incident_hour:'5', incident_minute:'00', incident_period:'PM',
-  incident_timezone:'America/Chicago', latitude:'32.78', longitude:'-96.8', narrative:'SYNTHETIC: Wind lifted shingles.',
+  incident_timezone:'America/Chicago', property_address:'300 Demo Wind Lane, Dallas, TX 75201', narrative:'SYNTHETIC: Wind lifted shingles.',
   input_mode:'STRUCTURED_ENTRY', invoice:invoice(), declarations_enabled:false});
 const draft = () => ({state:{case_id:'ui-case-001', version:2, execution_state:'AWAITING_INPUT_CONFIRMATION',
   artifact_id:'art_'+'a'.repeat(32), draft_version:1}, draft:{artifact_id:'art_'+'a'.repeat(32), draft_version:1,
@@ -122,10 +124,42 @@ test('incident controls reject skipped times and preserve the exact saved fall-b
   assert.equal(claimFields({...repeated, originalIncident, incident_timezone: 'UTC'}, config).claim.incident_time,
     '2024-11-03T01:30:00+00:00');
 });
-test('coordinate bounds, unknown timezone and declaration dates are explicit errors', () => {
-  const input = raw(); input.latitude = '91'; input.longitude = ''; input.incident_timezone = 'Synthetic/Invalid';
-  hasIssue(() => claimFields(input, config), 'latitude');
-  hasIssue(() => claimFields(input, config), 'longitude');
+test('offline property address resolves to coordinates without adding the address to the claim', () => {
+  const input = raw();
+  input.property_address = '  300 demo wind lane,  dallas, tx 75201  ';
+  const {claim} = buildSubmission(input, config);
+  assert.deepEqual(claim.location, {latitude:32.78, longitude:-96.8});
+  assert.ok(!('property_address' in claim));
+  for (const address of ['', '300 Demo Wind Lane', '999 Demo Wind Lane, Dallas, TX 75201']) {
+    hasIssue(() => claimFields({...input, property_address:address}, config), 'property_address');
+  }
+});
+test('each development case round trips its original coordinates through the offline address catalog', () => {
+  const dataset = JSON.parse(readFileSync(new URL('../../data/cases/dev_cases.json', import.meta.url), 'utf8'));
+  for (const {claim} of dataset.cases) {
+    const property_address = propertyAddressFor(claim.location);
+    const rebuilt = claimFields({...raw(), property_address}, config).claim;
+    assert.deepEqual(rebuilt.location, claim.location);
+  }
+  assert.equal(propertyAddressFor({latitude:0, longitude:0}), '');
+});
+test('live claims require a selected match for the current address and only submit its coordinates', () => {
+  const address = '4600 SILVER HILL RD, WASHINGTON, DC, 20233';
+  const location = {latitude:38.84, longitude:-76.92};
+  const input = {...raw(), live_address_lookup:true, property_address:address};
+  hasIssue(() => claimFields(input, config), 'property_address');
+  const matched = {...input, address_match:{address, location}};
+  const {claim} = buildSubmission(matched, config);
+  assert.deepEqual(claim.location, location);
+  assert.ok(!JSON.stringify(claim).includes(address));
+  hasIssue(() => claimFields({...matched, property_address:'4601 SILVER HILL RD'}, config), 'property_address');
+  const demo = raw();
+  hasIssue(() => claimFields({...demo, live_address_lookup:true}, config), 'property_address');
+  assert.deepEqual(claimFields({...demo, live_address_lookup:true, demo_property_address:demo.property_address}, config).claim.location,
+    {latitude:32.78, longitude:-96.8});
+});
+test('unknown timezone and invalid declaration dates are explicit errors', () => {
+  const input = {...raw(), incident_timezone:'Synthetic/Invalid'};
   hasIssue(() => claimFields(input, config), 'incident_timezone');
   const declared = raw(); declared.declarations_enabled = true;
   declared.declarations = {policy_period_start:'2024-01-01', policy_period_end:'2024-01-01'};
@@ -177,7 +211,7 @@ test('PDF reconciliation cannot accept a different artifact or claim scope', () 
 test('error locations map to financial fields without reflecting rejected values', () => {
   const output = issuesFromApi({issues:[{location:['body','claim','location','latitude'], code:'INVALID_VALUE', input:'PRIVATE'},
     {location:['body','confirmed_invoice','line_items',0,'quantity'], code:'REQUIRED'}]});
-  assert.equal(output[0].path, 'latitude'); assert.equal(output[1].path, 'invoice.line_items.0.quantity');
+  assert.equal(output[0].path, 'property_address'); assert.equal(output[1].path, 'invoice.line_items.0.quantity');
   assert.ok(!JSON.stringify(output).includes('PRIVATE'));
 });
 test('client PDF size/name guards cover empty, oversized, wrong-extension and exact-limit files', () => {

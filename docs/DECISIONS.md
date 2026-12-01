@@ -506,3 +506,19 @@ evaluation fixtures for a browser input change.
 The form treats generated case IDs as read-only. If checking a failed save
 confirms the ID belongs to a different claim, the form assigns a new ID,
 keeps the draft, clears the old upload receipt, and waits for an explicit save.
+
+**D-087 · 2026-12-01 · Resolve synthetic property addresses in the browser.**
+
+Show a searchable address field backed by the seven unique development
+locations. Resolve a full match to the exact existing coordinate pair before
+intake. Keep submitted street addresses out of storage and model context.
+An external service would add network access and a separate privacy decision
+for real address data. Offline fixtures cover the prototype flow.
+
+**D-088 · 2026-12-01 · Offer explicit Census address search in live mode.**
+
+Search sends the street address to the fixed US Census Geocoder endpoint after
+**Find address**. The adjuster confirms an address match before intake and any
+edit requires a new match. The claim stores the coordinates, which Census
+estimates along an address range. Explicit search avoids transmitting each
+keystroke, and the offline profile keeps its local catalog.
