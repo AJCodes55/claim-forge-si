@@ -1,12 +1,22 @@
 """API-v1 envelopes and private durable jobs; no HTTP framework dependency here."""
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, Field, model_validator
+from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
 from adjudicator.contracts.enums import WorkflowMode, ProvenanceMode
 from adjudicator.contracts.schemas import (
-    Contract, Id, Sha256, ClaimInput, PolicyDeclarations, ExecutionLimits, ArtifactReference,
+    Contract, Id, Sha256, ClaimInput, GeoCoordinates, PolicyDeclarations, ExecutionLimits, ArtifactReference,
 )
+
+
+class AddressLookupRequest(Contract):
+    address: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5,
+        max_length=160, pattern=r'^[^\x00-\x1f\x7f]+$')]
+
+
+class AddressMatch(Contract):
+    address: str = Field(min_length=1, max_length=160)
+    location: GeoCoordinates
 
 
 class SubmitClaimRequest(Contract):
@@ -47,7 +57,8 @@ class ApiIssue(Contract):
 class ApiError(Contract):
     code: Literal['INVALID_INPUT','UPLOAD_TOO_LARGE','UNSUPPORTED_DOCUMENT','NOT_FOUND','CONFLICT',
         'CONFIRMATION_REQUIRED','RESULT_NOT_READY','QUEUE_FULL','CONFIGURATION','DATABASE_UNAVAILABLE',
-        'INTERNAL_ERROR','ORIGIN_REJECTED','HOST_REJECTED','UNSUPPORTED_MEDIA_TYPE','WORKER_UNAVAILABLE']
+        'INTERNAL_ERROR','ORIGIN_REJECTED','HOST_REJECTED','UNSUPPORTED_MEDIA_TYPE','WORKER_UNAVAILABLE',
+        'ADDRESS_LOOKUP_UNAVAILABLE']
     message: str
     issues: list[ApiIssue] = Field(default_factory=list,max_length=20)
 

@@ -5,7 +5,19 @@ time and zone controls. The saved timestamp contract is still offset-aware.
 The form displays a read-only generated case ID, applies the pinned policy
 automatically, and offers exactly AM and PM.
 
-**Active branch:** feature/phase4-incident-date-time (F-039; not merged). Base e3dfc09 (PR #32 merged).
+**Push rule (AJ, 2026-11-21):** commit completed work locally, but push only when AJ
+explicitly says so. This overrides the standing push authorization in AGENTS.md.
+
+**Active branch:** feature/app-updates (local, not merged). Carries F-039 through
+commit aeb1f6c from feature/phase4-incident-date-time.
+Use this branch for future code changes. Commit, push, and update main only
+when AJ explicitly requests the respective action.
+F-040 adds a separate New claim section above Review a sample claim on the
+start page. The sample dropdown is visible directly in the sample section.
+See docs/work/F-040-start-page-new-claim.md.
+F-041 adds an offline synthetic property-address picker and live US Census
+address search. Both supply the coordinates used by weather checks.
+See docs/work/F-041-property-address.md.
 F-039 verification covers 79 JavaScript tests, 1,317 offline Python tests,
 two existing skips, and isolated Chromium save, reload and investigation.
 See docs/work/F-039-incident-date-time.md.

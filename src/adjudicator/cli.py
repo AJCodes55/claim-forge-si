@@ -97,6 +97,10 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError('port must be between 1 and 65535')
             if args.offline:
                 s = s.model_copy(update={'app_profile': 'test', 'weather_mode': ProvenanceMode.REPLAYED})
+            # HTTP client logs can contain street-address queries.
+            from logging import WARNING, getLogger
+            for logger_name in ('httpx', 'httpcore'):
+                getLogger(logger_name).setLevel(WARNING)
             # One process owns each DB. No reload/multiprocess workers and no
             # access logging of URLs/query strings containing private identifiers.
             uvicorn.run(create_app(s), host=args.host, port=args.port, workers=1,

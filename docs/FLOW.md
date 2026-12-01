@@ -6,6 +6,13 @@ resolves the offset for that local time and asks for an occurrence when the
 clock repeats an hour. The API checks the timestamp against the incident time
 zone before persistence, as it does for CLI and direct API submissions.
 
+The offline claim form maps its synthetic property address in the browser.
+The live form sends a full address to `POST /api/address-lookup` on explicit
+search. The endpoint uses the US Census Geocoder and returns candidate labels
+and coordinates. Selection supplies the existing `ClaimInput.location`
+coordinate pair for structured or PDF intake. The weather adapter uses that
+pair with the incident time. Claim storage and reload use coordinates.
+
 How calls actually travel between files. Update the affected path whenever a change alters who calls what. Mark paths under active change with **[CHANGING: work file]**.
 
 ## 1. CLI baseline run (`uv run adjudicator baseline <claim.json>`)

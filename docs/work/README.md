@@ -82,3 +82,7 @@ Exactly where to resume; open questions.
 - [F-038](F-038-demo-presentation.md): navy and cobalt demo UI, shorter copy, and a more prominent recommendation.
 
 - [F-039](F-039-incident-date-time.md) adds incident date, time and time zone controls.
+
+- [F-040](F-040-start-page-new-claim.md) adds a separate New claim section to the start page.
+
+- [F-041](F-041-property-address.md) adds offline synthetic address lookup to claim intake.

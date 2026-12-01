@@ -8,6 +8,25 @@ const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 const text = value => value == null ? '' : String(value);
 const issue = (issues, path, message) => issues.push({path, message});
 
+// shortcut: fictional addresses label exact development weather fixture points until live lookup is approved.
+const demoLocations = {
+  '100 Demo Wind Lane, Houston, TX 77002': [29.76, -95.37],
+  '200 Demo Wind Lane, Port Mansfield, TX 78598': [26.55, -97.43],
+  '300 Demo Wind Lane, Dallas, TX 75201': [32.78, -96.8],
+  '400 Demo Wind Lane, Lake Jackson, TX 77566': [28.95, -95.36],
+  '500 Demo Wind Lane, Orange, TX 77630': [30.09, -93.74],
+  '600 Demo Wind Lane, Rockport, TX 78382': [28.02, -97.05],
+  '700 Demo Wind Lane, Austin, TX 78701': [30.27, -97.74],
+};
+export const propertyAddresses = Object.freeze(Object.keys(demoLocations));
+
+export function propertyAddressFor(location) {
+  return propertyAddresses.find(address => {
+    const [latitude, longitude] = demoLocations[address];
+    return latitude === location?.latitude && longitude === location?.longitude;
+  }) || '';
+}
+
 export function canonicalDecimal(value) {
   if (value == null || value === '') return null;
   const [whole, fraction = ''] = String(value).split('.');
@@ -144,14 +163,16 @@ export function claimFields(raw, config) {
       } else incident_time = wallTime + ':00' + (offsets.length === 1 ? offsets[0] : raw.incident_occurrence);
     }
   }
-  const location = {};
-  for (const [key, maximum] of [['latitude', 90], ['longitude', 180]]) {
-    const value = text(raw[key]);
-    const number = Number(value);
-    if (!/^[+-]?\d+(?:\.\d+)?$/.test(value) || !Number.isFinite(number) || Math.abs(number) > maximum) {
-      issue(issues, key, `Enter decimal degrees from -${maximum} to ${maximum}.`);
-    }
-    location[key] = number;
+  const enteredAddress = text(raw.property_address).trim().replace(/\s+/g, ' ').toLowerCase();
+  const demo = !raw.live_address_lookup || raw.property_address === raw.demo_property_address;
+  const matchedAddress = demo && propertyAddresses.find(address => address.toLowerCase() === enteredAddress);
+  const selected = raw.address_match?.address === raw.property_address ? raw.address_match?.location : null;
+  const [latitude, longitude] = demo ? demoLocations[matchedAddress] || [] : [selected?.latitude, selected?.longitude];
+  const location = {latitude, longitude};
+  if (!Number.isFinite(latitude) || Math.abs(latitude) > 90
+    || !Number.isFinite(longitude) || Math.abs(longitude) > 180) {
+    issue(issues, 'property_address', demo ? 'Choose a matching demo address from the suggestions.'
+      : 'Find the property address and choose a result.');
   }
   const narrative = bounded(raw.narrative, 'narrative', issues, 10, 4000);
   const claim = {case_id, policy_id: config.policy_id, policy_version: config.policy_version,
@@ -246,7 +267,7 @@ export function issuesFromApi(value) {
     INVALID_VALUE: 'Check this value and its required format.'};
   return (Array.isArray(value?.issues) ? value.issues : []).slice(0, 20).map(item => {
     let path = (item.location || []).filter(part => part !== 'body' && part !== 'claim').join('.');
-    if (path.startsWith('location.')) path = path.slice(9);
+    if (path === 'address' || path === 'location' || path.startsWith('location.')) path = 'property_address';
     if (path.startsWith('confirmed_invoice')) path = path.replace('confirmed_invoice', 'invoice');
     if (path === 'incident_time') path = 'incident_hour';
     return {path, message: own(messages, item.code) ? messages[item.code] : 'Check this field.'};
