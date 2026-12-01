@@ -494,3 +494,11 @@ data source and the conditions for recording a decision.
 The review form shows required-input errors beside the submit action and moves
 focus to the message so it stays visible after scrolling. The existing saved
 review gate and explicit confirmation still apply.
+
+**D-086 · 2026-12-01 · Resolve calendar inputs into the existing incident timestamp.**
+
+The claim form collects date, hour, minute, AM/PM, and the location's IANA time
+zone. Browser time zone rules resolve the offset, with an explicit choice for
+a repeated local time. The API validates the existing timestamp contract. A
+schema migration would require changes to CLI clients, stored cases, and
+evaluation fixtures for a browser input change.

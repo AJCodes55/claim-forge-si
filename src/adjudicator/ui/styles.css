@@ -57,6 +57,10 @@ h3 { margin:0 0 10px; font-size:15px; }
 .field small,.hint,.tiny { color:var(--muted); font-size:10px; line-height:1.6; font-weight:400; }
 .field input[readonly],.field textarea[readonly],.field select:disabled { background:#f7f9fd; color:#566a76; }
 .field [aria-invalid=true] { border-color:var(--danger); background:#fff9f8; }
+.incident-clock { min-width:0; margin:0; padding:0; border:0; }
+.incident-clock legend { margin-bottom:8px; padding:0; font-size:13px; font-weight:600; }
+.incident-clock-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.incident-clock-controls .field select { padding-inline:6px; }
 .fixed-value { border:1px solid var(--border); padding:11px; border-radius:5px; font-size:11px; background:#f5f7fc; font-weight:500; overflow-wrap:anywhere; min-height:40px; }
 
 .field-bottom { display:flex; justify-content:flex-end; gap:8px; }

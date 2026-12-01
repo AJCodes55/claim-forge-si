@@ -1,7 +1,7 @@
 import {mountInvestigation} from './progress-view.mjs';
 import {selectionFromHash} from './progress-state.mjs';
 import {InputError, idPattern, buildSubmission, claimFields, buildConfirmation, confirmationAttempt,
-  submissionMatches, issuesFromApi, validatePdf, invoiceValues} from './intake.mjs';
+  submissionMatches, issuesFromApi, validatePdf, invoiceValues, incidentWallTime, incidentOffsets} from './intake.mjs';
 
 const $ = id => document.getElementById(id);
 const form = $('claim-form');
@@ -9,11 +9,13 @@ let config = null, detail = null, dirty = false, busy = false, uploaded = null;
 let attemptedConfirmation = null, uncertain = null, deferred = null;
 let page = 0, hasNext = false, view = 'intake', progressBusy = false, listGeneration = 0, devCases = [];
 let intakeStage = 'welcome', libraryOpen = false;
+let originalIncident = null;
 const investigation = mountInvestigation({api, caseChanged:syncCase, selected:writeLocation, guardChanges,
   busyChanged:value => { progressBusy = value; updateView(); }});
 const pageSize = 6;
-const commonIds = ['case-id', 'incident-time', 'incident-timezone', 'latitude', 'longitude', 'narrative',
+const commonIds = ['case-id', 'incident-date', 'latitude', 'longitude', 'narrative',
   'period-start', 'period-end', 'coverage-limit', 'deductible'];
+const incidentSelects = ['incident-hour', 'incident-minute', 'incident-period', 'incident-timezone'];
 const totals = {stated_subtotal:'stated-subtotal', tax_rate:'tax-rate', stated_tax_amount:'stated-tax',
   discount_amount:'discount-amount', discount_timing:'discount-timing', stated_total:'stated-total'};
 const states = {AWAITING_INPUT_CONFIRMATION:'Awaiting invoice confirmation', VALIDATED:'Intake validated',
@@ -70,7 +72,7 @@ function showError(error) {
       UPLOAD_TOO_LARGE:'The file or request exceeds the server size limit.',
       NOT_FOUND:'No saved claim or document was found for that reference.',
       DATABASE_UNAVAILABLE:'Local storage is unavailable. Check the saved claim before retrying a save.',
-      INVALID_INPUT:'The server rejected one or more fields. The incident offset must agree with its IANA timezone.',
+      INVALID_INPUT:'The server rejected one or more fields. Check the incident date, time and time zone.',
       CONFIGURATION:'The local server configuration needs attention.'})[error.value?.code]
       || 'The request could not be completed. Your input has been kept.';
     issues = issuesFromApi(error.value);
@@ -132,6 +134,7 @@ function updateView() {
   $('investigation-view').disabled = locked || !saved;
   $('claim-fields').disabled = locked || !config || !!uncertain;
   for (const id of commonIds) $(id).readOnly = saved;
+  for (const id of [...incidentSelects, 'incident-occurrence']) $(id).disabled = saved;
   $('declarations-enabled').disabled = locked || saved || !config;
   for (const radio of form.querySelectorAll('[name="input-mode"]')) radio.disabled = locked || saved || !config;
   $('pdf-file').disabled = locked || saved || !config;
@@ -193,9 +196,33 @@ function readInvoice() {
   return value;
 }
 
+function readIncident() {
+  return {incident_date:$('incident-date').value, incident_hour:$('incident-hour').value,
+    incident_minute:$('incident-minute').value, incident_period:$('incident-period').value,
+    incident_timezone:$('incident-timezone').value, incident_occurrence:$('incident-occurrence').value};
+}
+
+function refreshIncidentOccurrences() {
+  const raw = readIncident();
+  const wallTime = incidentWallTime(raw);
+  const offsets = incidentOffsets(wallTime, raw.incident_timezone);
+  const select = $('incident-occurrence');
+  $('incident-occurrence-field').hidden = offsets.length < 2;
+  select.replaceChildren();
+  if (offsets.length < 2) return;
+  select.add(new Option('Choose an occurrence', ''));
+  offsets.forEach((offset, i) => select.add(new Option(
+    `${i === 0 ? 'First' : 'Second'} occurrence (UTC${offset})`, offset)));
+  if (originalIncident?.incident_timezone === raw.incident_timezone &&
+    originalIncident.incident_time?.startsWith(wallTime + ':')) {
+    const originalOffset = originalIncident.incident_time.slice(-6);
+    if (offsets.includes(originalOffset)) select.value = originalOffset;
+  }
+}
+
 function readForm() {
-  return {case_id:$('case-id').value, incident_time:$('incident-time').value,
-    incident_timezone:$('incident-timezone').value, latitude:$('latitude').value, longitude:$('longitude').value,
+  return {case_id:$('case-id').value, ...readIncident(), originalIncident,
+    latitude:$('latitude').value, longitude:$('longitude').value,
     narrative:$('narrative').value, input_mode:mode(), invoice:readInvoice(),
     declarations_enabled:$('declarations-enabled').checked,
     declarations:{policy_period_start:$('period-start').value, policy_period_end:$('period-end').value,
@@ -239,8 +266,22 @@ function setInvoice(invoice = {}) {
 }
 
 function setClaim(claim, declarations = null) {
-  for (const [id, key] of [['case-id','case_id'], ['incident-time','incident_time'],
-    ['incident-timezone','incident_timezone'], ['narrative','narrative']]) $(id).value = claim[key] || '';
+  for (const [id, key] of [['case-id','case_id'], ['narrative','narrative']]) $(id).value = claim[key] || '';
+  const {incident_time, incident_timezone} = claim;
+  originalIncident = {incident_time, incident_timezone};
+  const [date, time] = (incident_time || '').split('T');
+  const hour = time ? Number(time.slice(0, 2)) : null;
+  $('incident-date').value = date;
+  $('incident-hour').value = hour === null ? '' : String(hour % 12 || 12);
+  $('incident-minute').value = time?.slice(3, 5) || '';
+  $('incident-period').value = hour === null ? '' : hour < 12 ? 'AM' : 'PM';
+  const zoneSelect = $('incident-timezone');
+  // Valid saved aliases may be omitted from the browser's primary zone list.
+  if (incident_timezone && ![...zoneSelect.options].some(option => option.value === incident_timezone)) {
+    zoneSelect.add(new Option(incident_timezone, incident_timezone));
+  }
+  zoneSelect.value = incident_timezone || '';
+  refreshIncidentOccurrences();
   $('latitude').value = claim.location?.latitude == null ? '' : String(claim.location.latitude);
   $('longitude').value = claim.location?.longitude == null ? '' : String(claim.location.longitude);
   for (const radio of form.querySelectorAll('[name="input-mode"]')) radio.checked = radio.value === claim.input_mode;
@@ -314,7 +355,9 @@ function newClaim() {
   intakeStage = 'welcome'; libraryOpen = false;
   detail = null; uploaded = null; attemptedConfirmation = null; uncertain = null;
   investigation.bind(null, config); setView('intake');
-  form.reset(); setInvoice(); $('upload-receipt').replaceChildren(); $('upload-receipt').hidden = true;
+  originalIncident = null;
+  form.reset(); refreshIncidentOccurrences(); setInvoice();
+  $('upload-receipt').replaceChildren(); $('upload-receipt').hidden = true;
   $('file-description').textContent = '';
   history.replaceState(null, '', location.pathname); dirty = false;
   clearErrors(); notice(''); context(); updateView(); $('start-sample').focus();
@@ -474,6 +517,9 @@ form.addEventListener('change', event => {
   updateView();
 });
 $('case-id').addEventListener('input', () => { uploaded = null; $('upload-receipt').hidden = true; });
+for (const id of ['incident-date', ...incidentSelects]) {
+  $(id).addEventListener('input', refreshIncidentOccurrences);
+}
 $('pdf-file').addEventListener('change', () => {
   uploaded = null; $('upload-receipt').hidden = true;
   const file = $('pdf-file').files[0];
@@ -592,8 +638,18 @@ function syncCase(saved) {
 }
 
 async function initialize() {
+  for (let hour = 1; hour <= 12; hour++) $('incident-hour').add(new Option(String(hour), String(hour)));
+  for (let minute = 0; minute < 60; minute++) {
+    const value = String(minute).padStart(2, '0');
+    $('incident-minute').add(new Option(value, value));
+  }
+  const commonZones = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix',
+    'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu', 'UTC'];
+  for (const zone of new Set([...commonZones, ...(Intl.supportedValuesOf?.('timeZone') || [])])) {
+    $('incident-timezone').add(new Option(zone.replaceAll('_', ' '), zone));
+  }
   setInvoice(); context(); updateView();
-  for (const id of ['case-id','incident-time','incident-timezone','latitude','longitude','narrative','stated-total']) $(id).setAttribute('aria-required', 'true');
+  for (const id of ['case-id','incident-date', ...incidentSelects,'latitude','longitude','narrative','stated-total']) $(id).setAttribute('aria-required', 'true');
   try {
     config = await api('/api/config');
     if (!config || !idPattern.test(config.policy_id) || !config.policy_version || !Number.isSafeInteger(config.upload_max_bytes)) throw new Error('Invalid server configuration');

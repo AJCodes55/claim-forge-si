@@ -59,7 +59,7 @@ def test_browser_builder_payloads_validate_and_drive_actual_intake_confirmation(
     script = r'''
 import {buildSubmission,buildConfirmation} from './src/adjudicator/ui/intake.mjs';
 const invoice={line_items:[{line_id:'L1',description:'SYNTHETIC roof repair',quantity:'2.1250',unit:'square',unit_price:'200.0000',stated_amount:'425.00'}],stated_total:'425.00'};
-const raw={case_id:'ui-contract-001',incident_time:'2024-05-28T17:00:00-05:00',incident_timezone:'America/Chicago',latitude:'32.78',longitude:'-96.8',narrative:'SYNTHETIC: Wind damaged roof shingles.',input_mode:'STRUCTURED_ENTRY',invoice};
+const raw={case_id:'ui-contract-001',incident_date:'2024-05-28',incident_hour:'5',incident_minute:'07',incident_period:'PM',incident_timezone:'America/Chicago',latitude:'32.78',longitude:'-96.8',narrative:'SYNTHETIC: Wind damaged roof shingles.',input_mode:'STRUCTURED_ENTRY',invoice};
 const config={policy_id:'HO3_TX_WIND_V1',policy_version:'2026.1'};
 const body=buildSubmission(raw,config);
 const detail={state:{case_id:'ui-pdf-001',version:1,execution_state:'AWAITING_INPUT_CONFIRMATION',artifact_id:'art_'+'a'.repeat(32),draft_version:1},draft:{artifact_id:'art_'+'a'.repeat(32),draft_version:1,gaps:[],invoice}};
@@ -73,6 +73,8 @@ console.log(JSON.stringify({body,confirmation:{...buildConfirmation(detail,invoi
         response = client.post('/api/cases', json=value['body'])
         assert response.status_code == 201
         saved = client.get('/api/cases/ui-contract-001').json()
+        assert saved['claim']['incident_time'] == '2024-05-28T17:07:00-05:00'
+        assert saved['claim']['incident_timezone'] == 'America/Chicago'
         assert saved['confirmed_invoice']['line_items'][0]['quantity'] == '2.1250'
         assert saved['confirmed_invoice']['line_items'][0]['unit_price'] == '200.0000'
         assert saved['artifact'] is None

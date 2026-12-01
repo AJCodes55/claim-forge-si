@@ -1,5 +1,11 @@
 # Execution flow
 
+The claim form combines its calendar date, hour, minute, AM/PM and time zone
+before calling the existing structured or PDF submission path. The browser
+resolves the offset for that local time and asks for an occurrence when the
+clock repeats an hour. The API checks the timestamp against the incident time
+zone before persistence, as it does for CLI and direct API submissions.
+
 How calls actually travel between files. Update the affected path whenever a change alters who calls what. Mark paths under active change with **[CHANGING: work file]**.
 
 ## 1. CLI baseline run (`uv run adjudicator baseline <claim.json>`)

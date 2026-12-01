@@ -80,3 +80,5 @@ Exactly where to resume; open questions.
 - [F-037](F-037-followup-scope.md): explicit invoice-only clarification, inherited proof preservation and budget-stop explanations; local, not committed.
 
 - [F-038](F-038-demo-presentation.md): navy and cobalt demo UI, shorter copy, and a more prominent recommendation.
+
+- [F-039](F-039-incident-date-time.md) adds incident date, time and time zone controls.

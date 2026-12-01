@@ -53,10 +53,35 @@ export function validDate(value) {
   return stamp.getUTCFullYear() === year && stamp.getUTCMonth() === month - 1 && stamp.getUTCDate() === day;
 }
 
-function timestamp(value) {
-  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(Z|[+-](\d{2}):(\d{2}))$/.exec(value);
-  return !!match && validDate(match[1]) && Number(match[2]) <= 23 && Number(match[3]) <= 59
-    && Number(match[4]) <= 59 && (match[5] === 'Z' || (Number(match[6]) <= 23 && Number(match[7]) <= 59));
+export function incidentWallTime(raw, issues = []) {
+  const {incident_date: date, incident_hour: hour, incident_minute: minute, incident_period: period} = raw;
+  const firstIssue = issues.length;
+  if (!validDate(date)) issue(issues, 'incident_date', 'Choose a valid calendar date.');
+  if (!/^(?:[1-9]|1[0-2])$/.test(hour)) issue(issues, 'incident_hour', 'Choose an hour from 1 to 12.');
+  if (!/^[0-5]\d$/.test(minute)) issue(issues, 'incident_minute', 'Choose the minute.');
+  if (!['AM', 'PM'].includes(period)) issue(issues, 'incident_period', 'Choose AM or PM.');
+  if (issues.length !== firstIssue) return '';
+  const hour24 = Number(hour) % 12 + (period === 'PM' ? 12 : 0);
+  return date + 'T' + String(hour24).padStart(2, '0') + ':' + minute;
+}
+
+export function incidentOffsets(wallTime, timezone) {
+  if (!wallTime || !timezone) return [];
+  let formatter;
+  try { formatter = new Intl.DateTimeFormat('en', {timeZone: timezone, timeZoneName: 'longOffset'}); }
+  catch { return []; }
+  function offsetAt(instant) {
+    const part = formatter.formatToParts(instant).find(part => part.type === 'timeZoneName');
+    return part.value.slice(3) || '+00:00';
+  }
+  // Probe both sides of a possible clock change and keep only offsets that map
+  // the chosen local minute back to itself. Sort repeats by actual instant.
+  const wallUtc = Date.parse(wallTime + ':00Z');
+  const day = 86400000;
+  const offsets = new Set([offsetAt(wallUtc - day), offsetAt(wallUtc), offsetAt(wallUtc + day)]);
+  const instant = offset => Date.parse(wallTime + ':00' + offset);
+  return [...offsets].filter(offset => /^[+-]\d{2}:\d{2}$/.test(offset) && offsetAt(instant(offset)) === offset)
+    .sort((a, b) => instant(a) - instant(b));
 }
 
 export function buildInvoice(raw, prefix = 'invoice') {
@@ -95,11 +120,30 @@ export function claimFields(raw, config) {
   }
   const case_id = text(raw.case_id);
   if (!idPattern.test(case_id)) issue(issues, 'case_id', 'Use 3–64 letters, digits, underscores or hyphens.');
-  const incident_time = text(raw.incident_time);
-  if (!timestamp(incident_time)) issue(issues, 'incident_time', 'Use YYYY-MM-DDTHH:MM:SS with an explicit offset (for example, -05:00) or Z.');
-  const incident_timezone = bounded(raw.incident_timezone, 'incident_timezone', issues, 2, 64);
-  try { new Intl.DateTimeFormat('en', {timeZone: incident_timezone}).format(); }
-  catch { issue(issues, 'incident_timezone', 'Enter an IANA timezone such as America/Chicago.'); }
+  const incident_timezone = text(raw.incident_timezone);
+  let timezoneValid = false;
+  try {
+    timezoneValid = incident_timezone.length >= 2 && incident_timezone.length <= 64 &&
+      !!new Intl.DateTimeFormat('en', {timeZone: incident_timezone}).resolvedOptions().timeZone;
+  } catch { /* The field error below covers unsupported zones. */ }
+  if (!timezoneValid) issue(issues, 'incident_timezone', 'Choose the time zone at the incident location.');
+  const wallTime = incidentWallTime(raw, issues);
+  let incident_time = '';
+  if (wallTime && timezoneValid) {
+    const original = raw.originalIncident;
+    const originalOffset = original?.incident_time?.match(/(Z|[+-]\d{2}:\d{2})$/)?.[1]?.replace('Z', '+00:00');
+    if (originalOffset && original.incident_timezone === incident_timezone && original.incident_time.startsWith(wallTime + ':')
+      && (!raw.incident_occurrence || raw.incident_occurrence === originalOffset)) {
+      // Retain saved seconds, fractional precision and the exact fall-back occurrence.
+      incident_time = original.incident_time;
+    } else {
+      const offsets = incidentOffsets(wallTime, incident_timezone);
+      if (!offsets.length) issue(issues, 'incident_hour', 'This time does not occur in the selected time zone. Check the date and time.');
+      else if (offsets.length > 1 && !offsets.includes(raw.incident_occurrence)) {
+        issue(issues, 'incident_occurrence', 'Choose the first or second occurrence of this time.');
+      } else incident_time = wallTime + ':00' + (offsets.length === 1 ? offsets[0] : raw.incident_occurrence);
+    }
+  }
   const location = {};
   for (const [key, maximum] of [['latitude', 90], ['longitude', 180]]) {
     const value = text(raw[key]);
@@ -199,11 +243,12 @@ export function submissionMatches(body, detail) {
 
 export function issuesFromApi(value) {
   const messages = {REQUIRED: 'This field is required.', UNEXPECTED_FIELD: 'An unexpected field was rejected.',
-    INVALID_VALUE: 'Check this value and its required format. Timestamp offsets must agree with the timezone.'};
+    INVALID_VALUE: 'Check this value and its required format.'};
   return (Array.isArray(value?.issues) ? value.issues : []).slice(0, 20).map(item => {
     let path = (item.location || []).filter(part => part !== 'body' && part !== 'claim').join('.');
     if (path.startsWith('location.')) path = path.slice(9);
     if (path.startsWith('confirmed_invoice')) path = path.replace('confirmed_invoice', 'invoice');
+    if (path === 'incident_time') path = 'incident_hour';
     return {path, message: own(messages, item.code) ? messages[item.code] : 'Check this field.'};
   });
 }
