@@ -5,6 +5,9 @@ time and zone controls. The saved timestamp contract is still offset-aware.
 The form displays a read-only generated case ID, applies the pinned policy
 automatically, and offers exactly AM and PM.
 
+**Push rule (AJ, 2026-11-21):** commit completed work locally, but push only when AJ
+explicitly says so. This overrides the standing push authorization in AGENTS.md.
+
 **Active branch:** feature/app-updates (local, not merged). Carries F-039 through
 commit aeb1f6c from feature/phase4-incident-date-time.
 Use this branch for future code changes. Commit, push, and update main only
