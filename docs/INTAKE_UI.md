@@ -35,8 +35,8 @@ See [API.md](API.md) before opening/migrating an existing working SQLite databas
    choose the hour, minute and AM/PM, and select the incident location's time zone. The app
    calculates the UTC offset on that date. If the local time occurred twice,
    choose its first or second occurrence. In offline mode, use the demo
-   **Property address** suggestions. In live mode, enter a US street address,
-   press **Find address**, and select a result. Enter a synthetic narrative.
+   **Property address** suggestions. In live mode, start typing a US street address
+   and choose one of the suggestions. Enter a synthetic narrative.
    The app uses the pinned server policy automatically. Optional declarations capture period, limit and deductible;
    omission remains unknown, distinct from a declared zero.
 2. Choose one input mode. Structured entry submits stated invoice lines/totals.
@@ -60,9 +60,10 @@ replaces the current form. Structured/PDF mode cannot change after saving a case
 ## Exact values and validation
 
 In offline mode the browser resolves synthetic addresses to development weather
-fixture coordinates. In live mode **Find address** sends the entered address to
-the [US Census Geocoder](https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html).
-Choose a match to use its approximate coordinates. Changing the address clears
+fixture coordinates. In live mode, after a short pause in typing (five characters
+or more), the server asks [Photon](https://photon.komoot.io) (OpenStreetMap data)
+for up to five US street addresses. Choose one with a click or the arrow keys
+and Enter to use its coordinates. Changing the address clears
 the match. In both modes, intake saves coordinates without the street address.
 An unmatched address blocks intake until corrected. Saved claims use their
 original coordinates. A saved location outside the demo catalog displays an

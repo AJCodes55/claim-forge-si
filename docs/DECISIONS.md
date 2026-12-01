@@ -522,3 +522,14 @@ Search sends the street address to the fixed US Census Geocoder endpoint after
 edit requires a new match. The claim stores the coordinates, which Census
 estimates along an address range. Explicit search avoids transmitting each
 keystroke, and the offline profile keeps its local catalog.
+**D-089 · 2026-12-01 · Suggest live addresses as the user types, from Photon.**
+Supersedes the provider and explicit-search parts of D-088. AJ asked for a
+dropdown that completes partial US addresses. The Census Geocoder needs a nearly
+complete address, so live mode now asks Photon (OpenStreetMap, no key) through
+the same server route after a 300 ms pause and five characters. The adjuster
+still picks one suggestion, and the claim still stores only its coordinates.
+Rejected: Google Places (API key and billing account), Nominatim (usage policy
+forbids autocomplete), keyed free tiers such as Geoapify or LocationIQ (new
+secret), keeping Census alongside Photon (two providers for one field). Cost:
+partial addresses reach a third party on each pause, so live use stays synthetic
+or public addresses.

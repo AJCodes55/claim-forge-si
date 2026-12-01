@@ -8,8 +8,10 @@ automatically, and offers exactly AM and PM.
 **Push rule (AJ, 2026-11-21):** commit completed work locally, but push only when AJ
 explicitly says so. This overrides the standing push authorization in AGENTS.md.
 
-**Active branch:** feature/app-updates (local, not merged). Carries F-039 through
-commit aeb1f6c from feature/phase4-incident-date-time.
+**Active branch:** feature/phase4-address-autocomplete (local, not pushed, no PR).
+Built from main 6f4882b after PR #34 (feature/app-updates) merged.
+F-042 replaces the live Census Find address button with as-you-type Photon
+suggestions (D-089). See docs/work/F-042-address-autocomplete.md.
 Use this branch for future code changes. Commit, push, and update main only
 when AJ explicitly requests the respective action.
 F-040 adds a separate New claim section above Review a sample claim on the

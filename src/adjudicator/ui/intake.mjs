@@ -172,7 +172,7 @@ export function claimFields(raw, config) {
   if (!Number.isFinite(latitude) || Math.abs(latitude) > 90
     || !Number.isFinite(longitude) || Math.abs(longitude) > 180) {
     issue(issues, 'property_address', demo ? 'Choose a matching demo address from the suggestions.'
-      : 'Find the property address and choose a result.');
+      : 'Choose a suggested address for the property.');
   }
   const narrative = bounded(raw.narrative, 'narrative', issues, 10, 4000);
   const claim = {case_id, policy_id: config.policy_id, policy_version: config.policy_version,

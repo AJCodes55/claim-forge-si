@@ -68,14 +68,11 @@
                   <label for="property-address">Property address <span class="required">*</span></label>
                   <input id="property-address" data-path="property_address" list="property-address-options"
                     placeholder="Type a street or city" autocomplete="off" maxlength="160" aria-describedby="property-address-help">
+                  <ul id="address-suggestions" class="address-suggestions" role="listbox" aria-label="Address suggestions" hidden></ul>
                   <small id="property-address-help">Suggestions contain synthetic US demo addresses.</small>
                   <div id="live-address-lookup" class="live-address-lookup" hidden>
-                    <button id="find-address" class="button secondary" type="button">Find address</button>
-                    <small>Search sends the address to the US Census Geocoder.</small>
+                    <small>Suggestions send what you type to Photon (OpenStreetMap data).</small>
                     <p id="address-status" class="hint" role="status"></p>
-                    <label id="address-match-field" class="field" hidden>Address match
-                      <select id="address-match" data-path="address_match"></select>
-                    </label>
                   </div>
                 </div>
                 <datalist id="property-address-options"></datalist>

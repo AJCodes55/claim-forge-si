@@ -113,7 +113,7 @@ function notice(message) { $('notice').textContent = message; $('notice').hidden
 function mode() { return form.querySelector('[name="input-mode"]:checked').value; }
 function awaiting() { return detail?.state.execution_state === 'AWAITING_INPUT_CONFIRMATION'; }
 function editableInvoice() { return !detail || awaiting(); }
-function liveAddressLookup() { return config?.address_lookup === 'US_CENSUS'; }
+function liveAddressLookup() { return config?.address_lookup === 'PHOTON'; }
 
 function updateView() {
   const locked = busy || progressBusy;
@@ -229,34 +229,85 @@ function readForm() {
   return {case_id:$('case-id').value, ...readIncident(), originalIncident,
     property_address:$('property-address').value,
     live_address_lookup:liveAddressLookup(), demo_property_address:demoPropertyAddress,
-    address_match:addressMatches[$('address-match').value],
+    address_match:selectedAddress,
     narrative:$('narrative').value, input_mode:mode(), invoice:readInvoice(),
     declarations_enabled:$('declarations-enabled').checked,
     declarations:{policy_period_start:$('period-start').value, policy_period_end:$('period-end').value,
       coverage_a_limit:$('coverage-limit').value, deductible_all_perils:$('deductible').value}};
 }
 
-function clearAddressMatches() {
+// Live mode only: the property address input is a combobox. Typing asks the
+// server (which asks Photon) for suggestions after a short pause; choosing one
+// keeps its coordinates. Any later edit clears the choice, and claimFields in
+// intake.mjs only accepts coordinates whose label still matches the input.
+let selectedAddress = null, activeSuggestion = -1, suggestTimer = 0, suggestController = null;
+function closeSuggestions() {
+  clearTimeout(suggestTimer); suggestController?.abort();
   addressMatches = [];
-  $('address-match').replaceChildren();
-  $('address-match-field').hidden = true;
+  renderSuggestions();
+}
+function clearAddressMatches() {
+  closeSuggestions();
+  selectedAddress = null;
   $('address-status').textContent = '';
 }
-
-async function findAddress() {
+function renderSuggestions(active = -1) {
+  activeSuggestion = active;
+  const list = $('address-suggestions'), input = $('property-address');
+  list.replaceChildren(...addressMatches.map((match, index) => {
+    const option = node('li', match.address);
+    option.id = 'address-option-' + index;
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', String(index === active));
+    // mousedown keeps focus in the input, so blur does not close the list first.
+    option.addEventListener('mousedown', event => { event.preventDefault(); chooseAddress(index); });
+    return option;
+  }));
+  list.hidden = !addressMatches.length;
+  if (liveAddressLookup()) input.setAttribute('aria-expanded', String(!list.hidden));
+  if (active >= 0) {
+    input.setAttribute('aria-activedescendant', 'address-option-' + active);
+    $('address-option-' + active).scrollIntoView({block:'nearest'});
+  } else input.removeAttribute('aria-activedescendant');
+}
+function chooseAddress(index) {
+  const match = addressMatches[index];
+  closeSuggestions();
+  $('property-address').value = match.address;
+  selectedAddress = match;
+  $('address-status').textContent = 'Address selected.';
+}
+function suggestAddresses() {
   clearAddressMatches();
   const address = $('property-address').value.trim();
-  if (address.length < 5) {
-    throw new InputError([{path:'property_address', message:'Enter the street address, city and state or ZIP code.'}]);
-  }
-  addressMatches = await api('/api/address-lookup', {method:'POST', body:{address}});
-  const select = $('address-match');
-  select.add(new Option('Choose an address match', ''));
-  addressMatches.forEach((match, index) => select.add(new Option(match.address, String(index))));
-  $('address-match-field').hidden = !addressMatches.length;
-  $('address-status').textContent = addressMatches.length
-    ? 'Choose the match for the property.'
-    : 'No address matched. Check the street, city, state or ZIP code and search again.';
+  if (!liveAddressLookup() || $('property-address').readOnly || address.length < 5) return;
+  suggestTimer = setTimeout(async () => {
+    const controller = suggestController = new AbortController();
+    try {
+      const matches = await api('/api/address-lookup', {method:'POST', body:{address}, signal:controller.signal});
+      if (controller.signal.aborted) return;
+      addressMatches = matches;
+      renderSuggestions();
+      $('address-status').textContent = matches.length
+        ? `${matches.length} ${matches.length === 1 ? 'suggestion' : 'suggestions'}. Use the arrow keys or click to choose one.`
+        : 'No matching US address yet. Keep typing the street, city, state or ZIP code.';
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      $('address-status').textContent = error?.value?.code === 'ADDRESS_LOOKUP_UNAVAILABLE'
+        ? 'Address suggestions are unavailable right now. Try again shortly.'
+        : 'Address suggestions could not be loaded. Keep typing to try again.';
+    }
+  }, 300);
+}
+function addressKeys(event) {
+  const count = addressMatches.length;
+  if ($('address-suggestions').hidden || !count) return;
+  if (event.key === 'ArrowDown') renderSuggestions((activeSuggestion + 1) % count);
+  else if (event.key === 'ArrowUp') renderSuggestions(activeSuggestion <= 0 ? count - 1 : activeSuggestion - 1);
+  else if (event.key === 'Enter' && activeSuggestion >= 0) chooseAddress(activeSuggestion);
+  else if (event.key === 'Escape') closeSuggestions();
+  else return;
+  event.preventDefault();
 }
 
 function setInvoice(invoice = {}) {
@@ -557,12 +608,9 @@ form.addEventListener('change', event => {
 for (const id of ['incident-date', ...incidentSelects]) {
   $(id).addEventListener('input', refreshIncidentOccurrences);
 }
-$('property-address').addEventListener('input', clearAddressMatches);
-$('find-address').addEventListener('click', () => task(findAddress));
-$('address-match').addEventListener('change', event => {
-  const match = addressMatches[event.target.value];
-  if (match) $('property-address').value = match.address;
-});
+$('property-address').addEventListener('input', suggestAddresses);
+$('property-address').addEventListener('keydown', addressKeys);
+$('property-address').addEventListener('blur', closeSuggestions);
 $('pdf-file').addEventListener('change', () => {
   uploaded = null; $('upload-receipt').hidden = true;
   const file = $('pdf-file').files[0];
@@ -703,9 +751,14 @@ async function initialize() {
     config = await api('/api/config');
     if (!config || !idPattern.test(config.policy_id) || !config.policy_version || !Number.isSafeInteger(config.upload_max_bytes)) throw new Error('Invalid server configuration');
     if (liveAddressLookup()) {
-      $('property-address').removeAttribute('list');
-      $('property-address').placeholder = 'Street address, city, state and ZIP';
-      $('property-address-help').textContent = 'Enter a US street address and find its match.';
+      const input = $('property-address');
+      input.removeAttribute('list');
+      input.setAttribute('role', 'combobox');
+      input.setAttribute('aria-autocomplete', 'list');
+      input.setAttribute('aria-controls', 'address-suggestions');
+      input.setAttribute('aria-expanded', 'false');
+      input.placeholder = 'Start typing a US street address';
+      $('property-address-help').textContent = 'Type part of the address, then choose a suggestion.';
     }
     $('environment').textContent = config.offline ? 'Offline demo · Synthetic claims' : 'Course model · Synthetic claims';
     $('upload-limit').textContent = `${config.upload_max_bytes / 1048576} MiB`;
