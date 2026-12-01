@@ -360,7 +360,7 @@ function newClaim() {
   $('upload-receipt').replaceChildren(); $('upload-receipt').hidden = true;
   $('file-description').textContent = '';
   history.replaceState(null, '', location.pathname); dirty = false;
-  clearErrors(); notice(''); context(); updateView(); $('start-sample').focus();
+  clearErrors(); notice(''); context(); updateView(); $('start-blank').focus();
 }
 
 function example() {

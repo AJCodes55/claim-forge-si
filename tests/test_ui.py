@@ -17,6 +17,13 @@ from test_api_runtime import settings
 ROOT = Path(__file__).parents[1]
 
 
+def test_start_page_places_new_claim_before_sample_examples(tmp_path, index):
+    with TestClient(create_app(settings(tmp_path), index=index), base_url=BASE) as client:
+        html = client.get('/').text
+    assert html.index('id="start-blank"') < html.index('id="start-sample"')
+    assert '<summary>More examples</summary>' in html
+
+
 def test_claim_details_show_generated_identity_and_two_time_periods(tmp_path, index):
     with TestClient(create_app(settings(tmp_path), index=index), base_url=BASE) as client:
         html = client.get('/').text

@@ -261,6 +261,7 @@ h2 { font-size:20px; line-height:1.35; }
 .status-label { font-size:10px; padding:5px 8px; white-space:normal; }
 .check-discrepancy { color:#8e432d; font-weight:600; }
 .workspace-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.welcome-new { display:grid; justify-items:start; gap:16px; }
 .welcome { display:grid; grid-template-columns:1.15fr 1fr; gap:0; background:white; border:1px solid var(--border); border-radius:16px; overflow:hidden; margin:0 auto 32px; }
 .welcome-copy { padding:38px; background:linear-gradient(145deg,#e8efff,#f7f9ff); }
 .welcome-copy h2 { font-size:30px; line-height:1.25; letter-spacing:-.7px; }
@@ -274,7 +275,6 @@ h2 { font-size:20px; line-height:1.35; }
 .welcome-other { grid-column:1/-1; padding:20px 38px; border-top:1px solid var(--border); }
 .welcome-other summary { cursor:pointer; color:var(--blue); font-size:14px; font-weight:600; }
 .welcome-other-content { max-width:580px; margin-top:20px; }
-.welcome-other-content #dev-case-picker { margin-bottom:24px; }
 .welcome-other-content #dev-case-picker .button { margin-top:12px; }
 .columns { display:block; }
 .sidebar { margin-bottom:24px; display:grid; grid-template-columns:1fr 1fr; }

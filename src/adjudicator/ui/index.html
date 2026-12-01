@@ -18,11 +18,17 @@
     <div class="page-heading"><div><h1 id="workspace-title">Roof claim review</h1><p id="workspace-intro" class="intro">Review wind-related roof damage claims.</p></div><div class="workspace-actions"><button id="toggle-saved" type="button" class="button secondary" aria-expanded="false">Saved claims</button><button id="new-claim" type="button" class="button secondary" disabled>Start over</button></div></div>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
     <section id="errors" class="error-panel" role="alert" tabindex="-1" hidden><h2 id="error-title">Check your input</h2><p id="error-description"></p><ul id="error-list"></ul></section>
-    <section id="welcome" class="welcome" aria-labelledby="welcome-title">
-      <div class="welcome-copy"><h2 id="welcome-title">Review a sample claim</h2><p>Start with a wind damage claim and its repair bill.</p><button id="start-sample" class="button primary" type="button" disabled>Open example →</button></div>
-      <div class="welcome-how"><h3>Evidence you’ll review</h3><ul><li>Repair bill calculations</li><li>Policy coverage and exclusions</li><li>Regional wind history</li></ul></div>
-      <details class="welcome-other"><summary>More examples or a new claim</summary><div class="welcome-other-content"><div id="dev-case-picker" hidden><label class="field">Sample case<select id="dev-case" data-path="dev_case"><option value="">Choose a sample case</option></select></label><button id="load-dev-case" class="button secondary full" type="button" disabled>Open sample case</button></div><button id="start-blank" type="button" class="button secondary" disabled>Start a new claim</button></div></details>
-    </section>
+    <div id="welcome">
+      <section class="card welcome-new" aria-labelledby="welcome-new-title">
+        <h2 id="welcome-new-title">New claim</h2>
+        <button id="start-blank" class="button primary" type="button" disabled>Start a new claim</button>
+      </section>
+      <section class="welcome" aria-labelledby="welcome-title">
+        <div class="welcome-copy"><h2 id="welcome-title">Review a sample claim</h2><p>Start with a wind damage claim and its repair bill.</p><button id="start-sample" class="button primary" type="button" disabled>Open example →</button></div>
+        <div class="welcome-how"><h3>Evidence you’ll review</h3><ul><li>Repair bill calculations</li><li>Policy coverage and exclusions</li><li>Regional wind history</li></ul></div>
+        <details class="welcome-other"><summary>More examples</summary><div class="welcome-other-content"><div id="dev-case-picker" hidden><label class="field">Sample case<select id="dev-case" data-path="dev_case"><option value="">Choose a sample case</option></select></label><button id="load-dev-case" class="button secondary full" type="button" disabled>Open sample case</button></div></div></details>
+      </section>
+    </div>
     <ol class="steps" aria-label="Claim review stages"><li class="active"><span>01</span> Add the claim</li><li><span>02</span> Check the evidence</li><li><span>03</span> Review the result</li></ol>
     <section class="next-step" aria-label="Continue to claim check" hidden><p>Claim saved</p><button id="continue-investigation" type="button" class="button primary" hidden>Continue to claim check →</button></section>
     <div class="view-switch" role="group" aria-label="Workspace view"><button id="intake-view" type="button" aria-pressed="true">Your claim</button><button id="investigation-view" type="button" aria-pressed="false" disabled>Results &amp; next steps</button></div>
