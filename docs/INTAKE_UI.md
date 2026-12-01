@@ -31,11 +31,11 @@ See [API.md](API.md) before opening/migrating an existing working SQLite databas
 
 ## Intake flow
 
-1. Enter a unique case ID, choose the incident date from the calendar, choose the
-   hour, minute and AM/PM, and select the incident location's time zone. The app
+1. The app assigns a read-only case ID. Choose the incident date from the calendar,
+   choose the hour, minute and AM/PM, and select the incident location's time zone. The app
    calculates the UTC offset on that date. If the local time occurred twice,
-   choose its first or second occurrence. Enter coordinates and a synthetic narrative. The pinned policy
-   comes from the server. Optional declarations capture period, limit and deductible;
+   choose its first or second occurrence. Enter coordinates and a synthetic narrative.
+   The app uses the pinned server policy automatically. Optional declarations capture period, limit and deductible;
    omission remains unknown, distinct from a declared zero.
 2. Choose one input mode. Structured entry submits stated invoice lines/totals.
    PDF mode uploads actual bytes, receives a case-scoped opaque artifact, then saves

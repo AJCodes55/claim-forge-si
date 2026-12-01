@@ -13,7 +13,7 @@ let originalIncident = null;
 const investigation = mountInvestigation({api, caseChanged:syncCase, selected:writeLocation, guardChanges,
   busyChanged:value => { progressBusy = value; updateView(); }});
 const pageSize = 6;
-const commonIds = ['case-id', 'incident-date', 'latitude', 'longitude', 'narrative',
+const commonIds = ['incident-date', 'latitude', 'longitude', 'narrative',
   'period-start', 'period-end', 'coverage-limit', 'deductible'];
 const incidentSelects = ['incident-hour', 'incident-minute', 'incident-period', 'incident-timezone'];
 const totals = {stated_subtotal:'stated-subtotal', tax_rate:'tax-rate', stated_tax_amount:'stated-tax',
@@ -180,7 +180,7 @@ function updateView() {
   $('check-saved').textContent = uncertain?.kind === 'confirm' ? 'Retry the same confirmation' : 'Check saved claim';
   $('reconcile-message').textContent = uncertain?.kind === 'confirm'
     ? 'The confirmation response was interrupted. Retry the same approved values safely with the same saved action ID; your current edits will be kept if it fails.'
-    : 'Your save could not be verified. Check whether these exact values were saved before changing the case ID or retrying.';
+    : 'Your save could not be verified. Check whether these exact values were saved before retrying.';
   $('narrative-count').textContent = `${$('narrative').value.length.toLocaleString()} / 4,000`;
   $('invoice-heading').textContent = saved ? (pending ? 'Verify the extracted values' : 'Saved invoice values') : 'Invoice details';
 
@@ -274,7 +274,7 @@ function setClaim(claim, declarations = null) {
   $('incident-date').value = date;
   $('incident-hour').value = hour === null ? '' : String(hour % 12 || 12);
   $('incident-minute').value = time?.slice(3, 5) || '';
-  $('incident-period').value = hour === null ? '' : hour < 12 ? 'AM' : 'PM';
+  $('incident-period').value = hour === null || hour < 12 ? 'AM' : 'PM';
   const zoneSelect = $('incident-timezone');
   // Valid saved aliases may be omitted from the browser's primary zone list.
   if (incident_timezone && ![...zoneSelect.options].some(option => option.value === incident_timezone)) {
@@ -516,7 +516,6 @@ form.addEventListener('change', event => {
   if (awaiting() && event.target.closest('#invoice-editor')) $('confirm-reviewed').checked = false;
   updateView();
 });
-$('case-id').addEventListener('input', () => { uploaded = null; $('upload-receipt').hidden = true; });
 for (const id of ['incident-date', ...incidentSelects]) {
   $(id).addEventListener('input', refreshIncidentOccurrences);
 }
@@ -573,8 +572,13 @@ $('check-saved').addEventListener('click', () => task(async () => {
     throw error;
   }
   if (!submissionMatches(attempt.body, saved)) {
+    // A confirmed collision can use a new ID without losing the current draft.
+    const prefix = attempt.body.claim.case_id.slice(0, -8);
+    $('case-id').value = prefix + crypto.randomUUID().slice(0, 8);
+    uploaded = null; $('upload-receipt').hidden = true;
     uncertain = null;
-    throw new InputError([{path:'case_id', message:'This ID belongs to a saved claim with different values. Your input has been kept. Choose a different case ID, or explicitly load the saved case.'}]);
+    notice('The first case ID belongs to another claim. A new ID was assigned and your draft was kept. Save again to use it.');
+    return;
   }
   adopt(saved, 'These exact claim values are saved. The current saved state has been loaded.');
   await refreshCases();
@@ -649,12 +653,11 @@ async function initialize() {
     $('incident-timezone').add(new Option(zone.replaceAll('_', ' '), zone));
   }
   setInvoice(); context(); updateView();
-  for (const id of ['case-id','incident-date', ...incidentSelects,'latitude','longitude','narrative','stated-total']) $(id).setAttribute('aria-required', 'true');
+  for (const id of ['incident-date', ...incidentSelects,'latitude','longitude','narrative','stated-total']) $(id).setAttribute('aria-required', 'true');
   try {
     config = await api('/api/config');
     if (!config || !idPattern.test(config.policy_id) || !config.policy_version || !Number.isSafeInteger(config.upload_max_bytes)) throw new Error('Invalid server configuration');
     $('environment').textContent = config.offline ? 'Offline demo · Synthetic claims' : 'Course model · Synthetic claims';
-    $('policy').textContent = `${config.policy_id} / ${config.policy_version}`;
     $('upload-limit').textContent = `${config.upload_max_bytes / 1048576} MiB`;
     await loadDevCaseList();
     await refreshCases();

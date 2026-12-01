@@ -502,3 +502,7 @@ zone. Browser time zone rules resolve the offset, with an explicit choice for
 a repeated local time. The API validates the existing timestamp contract. A
 schema migration would require changes to CLI clients, stored cases, and
 evaluation fixtures for a browser input change.
+
+The form treats generated case IDs as read-only. If checking a failed save
+confirms the ID belongs to a different claim, the form assigns a new ID,
+keeps the draft, clears the old upload receipt, and waits for an explicit save.

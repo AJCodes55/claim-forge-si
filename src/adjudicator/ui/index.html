@@ -40,8 +40,7 @@
               <label class="field narrative">Incident description <span class="required">*</span><textarea id="narrative" data-path="narrative" minlength="10" maxlength="4000" rows="4" placeholder="Describe the wind event and roof damage."></textarea><span class="field-bottom"><small id="narrative-count">0 / 4,000</small></span></label>
               <details id="event-details" class="result-detail"><summary>Incident details</summary>
               <div class="grid two">
-                <label class="field">Case ID <span class="required">*</span><input id="case-id" data-path="case_id" maxlength="64" placeholder="e.g. WIND-2024-001" spellcheck="false"><small>3–64 letters, digits, underscores or hyphens.</small></label>
-                <div class="field"><span>Policy source</span><div id="policy" class="fixed-value">Loading verified policy…</div></div>
+                <label class="field">Case ID<input id="case-id" data-path="case_id" readonly></label>
                 <label class="field">Incident date <span class="required">*</span><input id="incident-date" data-path="incident_date" type="date"></label>
                 <label class="field">Incident time zone <span class="required">*</span><select id="incident-timezone" data-path="incident_timezone"><option value="">Choose a time zone</option></select><small>Use the time zone where the damage happened.</small></label>
                 <fieldset class="incident-clock">
@@ -49,7 +48,7 @@
                   <div class="incident-clock-controls">
                     <label class="field">Hour<select id="incident-hour" data-path="incident_hour"><option value="">Hour</option></select></label>
                     <label class="field">Minute<select id="incident-minute" data-path="incident_minute"><option value="">Minute</option></select></label>
-                    <label class="field">AM or PM<select id="incident-period" data-path="incident_period"><option value="">AM/PM</option><option>AM</option><option>PM</option></select></label>
+                    <label class="field">AM or PM<select id="incident-period" data-path="incident_period"><option>AM</option><option>PM</option></select></label>
                   </div>
                 </fieldset>
                 <label class="field" id="incident-occurrence-field" hidden>Which occurrence?

@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-01. F-039 replaces the manual incident timestamp with date,
 time and zone controls. The saved timestamp contract is still offset-aware.
+The form displays a read-only generated case ID, applies the pinned policy
+automatically, and offers exactly AM and PM.
 
 **Active branch:** feature/phase4-incident-date-time (F-039; not merged). Base e3dfc09 (PR #32 merged).
 F-039 verification covers 79 JavaScript tests, 1,317 offline Python tests,

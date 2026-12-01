@@ -1,6 +1,7 @@
 """Packaged UI boundary and real JavaScript-to-Pydantic intake integration."""
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -14,6 +15,16 @@ from test_api import BASE, index
 from test_api_runtime import settings
 
 ROOT = Path(__file__).parents[1]
+
+
+def test_claim_details_show_generated_identity_and_two_time_periods(tmp_path, index):
+    with TestClient(create_app(settings(tmp_path), index=index), base_url=BASE) as client:
+        html = client.get('/').text
+    case_id = re.search(r'<input\b[^>]*\bid="case-id"[^>]*>', html)
+    assert case_id and re.search(r'\breadonly\b', case_id[0])
+    assert 'Policy source' not in html
+    periods = re.search(r'<select\b[^>]*\bid="incident-period"[^>]*>(.*?)</select>', html, re.S)
+    assert periods and re.findall(r'<option\b[^>]*>([^<]*)</option>', periods[1]) == ['AM', 'PM']
 
 
 def test_only_named_packaged_ui_assets_are_exposed_with_csp(tmp_path, index):
@@ -73,6 +84,7 @@ console.log(JSON.stringify({body,confirmation:{...buildConfirmation(detail,invoi
         response = client.post('/api/cases', json=value['body'])
         assert response.status_code == 201
         saved = client.get('/api/cases/ui-contract-001').json()
+        assert (saved['claim']['policy_id'], saved['claim']['policy_version']) == (index.policy_id, index.policy_version)
         assert saved['claim']['incident_time'] == '2024-05-28T17:07:00-05:00'
         assert saved['claim']['incident_timezone'] == 'America/Chicago'
         assert saved['confirmed_invoice']['line_items'][0]['quantity'] == '2.1250'

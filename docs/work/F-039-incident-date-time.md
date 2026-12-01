@@ -20,3 +20,11 @@ passed with 1,317 tests and two existing skips. The dependency audit found no
 known vulnerabilities. Chromium verified a skipped time, a repeated time,
 save and reload of the selected occurrence, and the sample investigation
 through human review. Browser writes used an isolated offline database.
+
+Follow-up — Case ID is generated and read-only. The pinned server policy is
+applied on save. The AM/PM dropdown offers AM and PM, with AM selected on a
+blank claim and the saved period restored for loaded claims.
+Checking a failed save can assign a replacement ID if the existing claim
+has different values. The draft remains available for an explicit retry.
+Eight focused tests passed. Chromium verified the blank form, saved policy,
+and an explicit save after a simulated ID collision.
