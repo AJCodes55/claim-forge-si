@@ -31,9 +31,11 @@ See [API.md](API.md) before opening/migrating an existing working SQLite databas
 
 ## Intake flow
 
-1. Enter a unique case ID, incident timestamp with seconds/explicit offset, IANA
-   timezone, decimal-degree coordinates and synthetic narrative. The pinned policy
-   comes from the server. Optional declarations capture period, limit and deductible;
+1. The app assigns a read-only case ID. Choose the incident date from the calendar,
+   choose the hour, minute and AM/PM, and select the incident location's time zone. The app
+   calculates the UTC offset on that date. If the local time occurred twice,
+   choose its first or second occurrence. Enter coordinates and a synthetic narrative.
+   The app uses the pinned server policy automatically. Optional declarations capture period, limit and deductible;
    omission remains unknown, distinct from a declared zero.
 2. Choose one input mode. Structured entry submits stated invoice lines/totals.
    PDF mode uploads actual bytes, receives a case-scoped opaque artifact, then saves
@@ -54,6 +56,12 @@ saved-case switches ask before discarding unsaved edits. A failed load never
 replaces the current form. Structured/PDF mode cannot change after saving a case.
 
 ## Exact values and validation
+
+The browser sends the existing offset-aware timestamp and IANA time zone to the
+API. A new time starts at zero seconds. Previously saved timestamps retain their
+original precision and offset. The time zone list comes from the browser's
+supported IANA names, with common US options and UTC shown first. Saved names
+remain visible when the browser's list uses a different spelling.
 
 Money, quantities and fractional rates remain decimal strings in request payloads.
 The browser does not calculate invoice totals, convert percentages, apply discounts

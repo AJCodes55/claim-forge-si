@@ -7,7 +7,7 @@ const config = {policy_id:'HO3_TX_WIND_V1', policy_version:'2026.1', upload_max_
 const invoice = () => ({line_items:[{line_id:'L1', description:'Synthetic roof repair', quantity:'4',
   unit:'square', unit_price:'250.0000', stated_amount:'1000.00'}], stated_subtotal:'1000.00', tax_rate:'0',
   stated_tax_amount:'0.00', discount_amount:'', discount_timing:'', stated_total:'1000.00'});
-const raw = () => ({case_id:'ui-case-001', incident_time:'2024-05-28T17:00:00-05:00',
+const raw = () => ({case_id:'ui-case-001', incident_date:'2024-05-28', incident_hour:'5', incident_minute:'00', incident_period:'PM',
   incident_timezone:'America/Chicago', latitude:'32.78', longitude:'-96.8', narrative:'SYNTHETIC: Wind lifted shingles.',
   input_mode:'STRUCTURED_ENTRY', invoice:invoice(), declarations_enabled:false});
 const draft = () => ({state:{case_id:'ui-case-001', version:2, execution_state:'AWAITING_INPUT_CONFIRMATION',
@@ -83,15 +83,44 @@ test('policy availability, mode and identifiers fail closed', () => {
   hasIssue(() => buildSubmission(input, config), 'input_mode');
   input.case_id = '../../other'; hasIssue(() => claimFields(input, config), 'case_id');
 });
-for (const time of ['2024-05-28T17:00:00', '2024-02-30T17:00:00Z', '2024-05-28T25:00:00Z', '2024-05-28T17:60:00Z']) {
-  test(`reject invalid calendar/offset timestamp ${time}`, () => {
-    const input = raw(); input.incident_time = time;
-    hasIssue(() => claimFields(input, config), 'incident_time');
+for (const [field, value] of [['incident_date', '2024-02-30'], ['incident_hour', '13'],
+  ['incident_minute', '60'], ['incident_period', '']]) {
+  test(`reject invalid incident control ${field}=${value}`, () => {
+    hasIssue(() => claimFields({...raw(), [field]:value}, config), field);
   });
 }
 test('calendar checks preserve leap dates and early years', () => {
   assert.equal(validDate('2024-02-29'), true); assert.equal(validDate('2023-02-29'), false);
   assert.equal(validDate('0001-01-01'), true); assert.equal(validDate('2024-00-01'), false);
+});
+
+const local = (date, hour, minute, period, incident_timezone = 'America/Chicago') => ({
+  ...raw(), incident_timezone,
+  incident_date: date, incident_hour: hour, incident_minute: minute, incident_period: period,
+});
+
+test('incident controls produce offset-aware timestamps for the selected date and zone', () => {
+  for (const [input, expected] of [
+    [local('2024-05-28', '5', '00', 'PM'), '2024-05-28T17:00:00-05:00'],
+    [local('2024-01-28', '12', '05', 'AM'), '2024-01-28T00:05:00-06:00'],
+    [local('2024-01-28', '12', '09', 'PM', 'UTC'), '2024-01-28T12:09:00+00:00'],
+    [local('2024-05-28', '5', '00', 'PM', 'Asia/Kathmandu'), '2024-05-28T17:00:00+05:45'],
+  ]) assert.equal(buildSubmission(input, config).claim.incident_time, expected);
+});
+
+test('incident controls reject skipped times and preserve the exact saved fall-back instant', () => {
+  hasIssue(() => claimFields(local('2024-03-10', '2', '30', 'AM'), config), 'incident_hour');
+  hasIssue(() => claimFields(local('2024-05-28', '5', '', 'PM'), config), 'incident_minute');
+  const repeated = local('2024-11-03', '1', '30', 'AM');
+  hasIssue(() => claimFields(repeated, config), 'incident_occurrence');
+  assert.equal(claimFields({...repeated, incident_occurrence:'-05:00'}, config).claim.incident_time,
+    '2024-11-03T01:30:00-05:00');
+  assert.equal(claimFields({...repeated, incident_occurrence:'-06:00'}, config).claim.incident_time,
+    '2024-11-03T01:30:00-06:00');
+  const originalIncident = {incident_time: '2024-11-03T01:30:47.123456-06:00', incident_timezone: 'America/Chicago'};
+  assert.equal(claimFields({...repeated, originalIncident}, config).claim.incident_time, originalIncident.incident_time);
+  assert.equal(claimFields({...repeated, originalIncident, incident_timezone: 'UTC'}, config).claim.incident_time,
+    '2024-11-03T01:30:00+00:00');
 });
 test('coordinate bounds, unknown timezone and declaration dates are explicit errors', () => {
   const input = raw(); input.latitude = '91'; input.longitude = ''; input.incident_timezone = 'Synthetic/Invalid';

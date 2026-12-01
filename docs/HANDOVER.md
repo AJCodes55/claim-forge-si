@@ -1,8 +1,14 @@
 # Handover: read this first, every session
 
-Last updated: 2026-11-30. User authorized publishing the verified UI/demo and invoice follow-up checkpoint; PR review and merge remain separate.
+Last updated: 2026-12-01. F-039 replaces the manual incident timestamp with date,
+time and zone controls. The saved timestamp contract is still offset-aware.
+The form displays a read-only generated case ID, applies the pinned policy
+automatically, and offers exactly AM and PM.
 
-**Active branch:** feature/demo-ui-polish (F-038; pending merge). Base 6d53b96 (PR #31 merged).
+**Active branch:** feature/phase4-incident-date-time (F-039; not merged). Base e3dfc09 (PR #32 merged).
+F-039 verification covers 79 JavaScript tests, 1,317 offline Python tests,
+two existing skips, and isolated Chromium save, reload and investigation.
+See docs/work/F-039-incident-date-time.md.
 UI work and verification: docs/work/F-036-ui-demo-clarity.md. Follow-up scope fix: docs/work/F-037-followup-scope.md. Start with the
 DEV-009 walkthrough and case/limitations guide in docs/TEST_CASE_WALKTHROUGH.md.
 Latest full stable offline suite: 1317 passed, two existing Windows skips, one
