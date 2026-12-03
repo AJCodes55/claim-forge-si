@@ -10,7 +10,8 @@ explicitly says so. This overrides the standing push authorization in AGENTS.md.
 
 **Active branch:** feature/phase4-real-sample-addresses (local, not pushed, no PR).
 F-046 replaces the fictional sample address labels with nearby real public
-addresses. Previous branch feature/phase4-address-autocomplete (F-042 to F-045)
+addresses. F-047 hides the SYNTHETIC: marker in sample stories (data unchanged).
+Previous branch feature/phase4-address-autocomplete (F-042 to F-045)
 merged in PR #35 (merge 38997b8).
 F-042 replaces the live Census Find address button with as-you-type Photon
 suggestions (D-089). See docs/work/F-042-address-autocomplete.md.

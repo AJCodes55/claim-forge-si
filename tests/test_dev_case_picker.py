@@ -22,6 +22,8 @@ def test_picker_lists_only_development_cases_without_labels(tmp_path, index):
             text = client.get('/api/dev-cases/' + case['source_case_id']).text
             assert not any(f'"{key}"' in text for key in GRADER_ONLY)
             assert 'READY_FOR_REVIEW' not in text and 'FLAGGED_FOR_INVESTIGATION' not in text
+            # The form shows the story without the dataset's SYNTHETIC: marker; the file keeps it.
+            assert 'SYNTHETIC' not in client.get('/api/dev-cases/' + case['source_case_id']).json()['claim']['narrative']
         for blocked in ('CORE-01', 'ATK-01', 'DEV-999', 'DEV-001%2F..', '..'):
             assert client.get('/api/dev-cases/' + blocked).status_code in (404, 422)
         assert client.get('/api/dev-cases/DEV-001/invoice.pdf').status_code == 404  # structured case

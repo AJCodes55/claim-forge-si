@@ -15,6 +15,7 @@ DEV_CASES = Path('data/cases/dev_cases.json')
 PDF_ROOT = Path('data/cases/pdf')
 CLAIM_KEYS = ('policy_id', 'policy_version', 'incident_time', 'incident_timezone', 'location', 'narrative',
               'input_mode', 'invoice')
+MARKER = 'SYNTHETIC:'
 DECLARATION_KEYS = ('policy_period_start', 'policy_period_end', 'coverage_a_limit', 'deductible_all_perils')
 
 
@@ -33,9 +34,13 @@ def load_dev_cases(policy_id, policy_version, path=DEV_CASES):
         if claim.get('policy_id') != policy_id or claim.get('policy_version') != policy_version:
             continue
         declarations = record.get('declarations')
+        projected = {key: claim[key] for key in CLAIM_KEYS if key in claim}
+        # The dataset keeps its SYNTHETIC: marker (test_cases checks it); the form shows the story without it.
+        if isinstance(projected.get('narrative'), str) and projected['narrative'].startswith(MARKER):
+            projected['narrative'] = projected['narrative'][len(MARKER):].lstrip()
         cases[record['case_id']] = {
             'source_case_id': record['case_id'],
-            'claim': {key: claim[key] for key in CLAIM_KEYS if key in claim},
+            'claim': projected,
             'declarations': {key: declarations.get(key) for key in DECLARATION_KEYS} if declarations else None,
             # Server-side only: never returned, used to serve the case's own PDF bytes.
             '_pdf': record.get('invoice_pdf') if claim.get('input_mode') == 'PDF_UPLOAD' else None,

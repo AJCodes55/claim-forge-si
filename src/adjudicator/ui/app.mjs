@@ -472,7 +472,7 @@ function example() {
   setClaim({case_id:'demo-' + crypto.randomUUID().slice(0, 8), input_mode:'STRUCTURED_ENTRY',
     incident_time:'2024-05-28T17:00:00-05:00', incident_timezone:'America/Chicago',
     location:{latitude:32.78, longitude:-96.8},
-    narrative:'SYNTHETIC: Strong winds lifted shingles on the north roof slope. Damage was noticed the next morning.'});
+    narrative:'Strong winds lifted shingles on the north roof slope. Damage was noticed the next morning.'});
   setInvoice({line_items:[{line_id:'L1', description:'Synthetic roof shingle repair', quantity:'4', unit:'square',
     unit_price:'250.00', stated_amount:'1000.00'}], stated_subtotal:'1000.00', tax_rate:'0',
     stated_tax_amount:'0.00', stated_total:'1000.00'});

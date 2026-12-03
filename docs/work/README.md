@@ -91,3 +91,4 @@ Exactly where to resume; open questions.
 - [F-044](F-044-invoice-gap-visible.md) names unexplained invoice gaps on the result card.
 - [F-045](F-045-copy-claim.md) adds Copy to new claim for saved claims.
 - [F-046](F-046-real-sample-addresses.md) labels sample locations with nearby real public addresses.
+- [F-047](F-047-hide-synthetic-marker.md) hides the SYNTHETIC: marker in sample stories.
