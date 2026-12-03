@@ -8,15 +8,18 @@ const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 const text = value => value == null ? '' : String(value);
 const issue = (issues, path, message) => issues.push({path, message});
 
-// shortcut: fictional addresses label exact development weather fixture points until live lookup is approved.
+// Labels for the exact development weather fixture points. Each is a real public
+// (non-residential) OpenStreetMap address within about 600 m of the point; the claim
+// keeps the exact fixture coordinates, not the building's own position.
+// shortcut: Port Mansfield has no numbered OSM address nearby, so it is a street only.
 const demoLocations = {
-  '100 Demo Wind Lane, Houston, TX 77002': [29.76, -95.37],
-  '200 Demo Wind Lane, Port Mansfield, TX 78598': [26.55, -97.43],
-  '300 Demo Wind Lane, Dallas, TX 75201': [32.78, -96.8],
-  '400 Demo Wind Lane, Lake Jackson, TX 77566': [28.95, -95.36],
-  '500 Demo Wind Lane, Orange, TX 77630': [30.09, -93.74],
-  '600 Demo Wind Lane, Rockport, TX 78382': [28.02, -97.05],
-  '700 Demo Wind Lane, Austin, TX 78701': [30.27, -97.74],
+  '901 Bagby Street, Houston, TX 77002': [29.76, -95.37],
+  'Mansfield Drive, Port Mansfield, TX 78598': [26.55, -97.43],
+  '1321 Commerce Street, Dallas, TX 75202': [32.78, -96.8],
+  '1019 West 6th Street, Freeport, TX 77541': [28.95, -95.36],
+  '205 Border Street, Orange, TX 77630': [30.09, -93.74],
+  '507 South Austin Street, Rockport, TX 78382': [28.02, -97.05],
+  '200 East 8th Street, Austin, TX 78701': [30.27, -97.74],
 };
 export const propertyAddresses = Object.freeze(Object.keys(demoLocations));
 

@@ -546,3 +546,11 @@ edits would detach them. A browser-only copy prefills a new claim; nothing new o
 the server. Only confirmed invoices are copied, so a PDF draft cannot bypass
 human confirmation. Rejected: claim versions (storage, API and recovery changes,
 4-6 h) and editing in place (breaks audit lineage).
+**D-092 · 2026-12-03 · Label sample locations with nearby real public addresses.**
+Amends D-087. AJ asked for real addresses for the sample cases. Each of the seven
+fixture points now shows a real non-residential OpenStreetMap address within about
+600 m (city hall, hotel, church, sheriff's office, businesses), found with Photon
+reverse search. Claims keep the exact fixture coordinates, so replayed weather,
+frozen data and results are unchanged. Rejected: the nearest house (ties synthetic
+damage claims to real homes); moving coordinates to the buildings (breaks the
+weather fixtures). Port Mansfield has no numbered address nearby, so it shows a street.

@@ -59,7 +59,8 @@ replaces the current form. Structured/PDF mode cannot change after saving a case
 
 ## Exact values and validation
 
-In offline mode the browser resolves synthetic addresses to development weather
+In offline mode the browser resolves sample addresses (real public buildings within about
+600 m of each point) to development weather
 fixture coordinates. In live mode, after a short pause in typing (five characters
 or more), the server asks [Photon](https://photon.komoot.io) (OpenStreetMap data)
 for up to five US street addresses. Choose one with a click or the arrow keys

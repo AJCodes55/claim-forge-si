@@ -1,5 +1,5 @@
 import {mountReview} from './review-view.mjs';
-import {ProgressSession, modes, runOptions, currentSelection, canStart, canCancel, shouldPoll} from './progress-state.mjs';
+import {ProgressSession, modes, currentSelection, canStart, canCancel, shouldPoll} from './progress-state.mjs';
 
 const $ = id => document.getElementById(id);
 const label = value => value == null ? 'Not recorded' : String(value).replaceAll('_', ' ');
@@ -41,7 +41,7 @@ function stateTag(status) {
 }
 
 export function mountInvestigation(callbacks) {
-  let exportBusy = false, optionSignature = '', sourceView = null, cancelTarget = null;
+  let exportBusy = false, sourceView = null, cancelTarget = null;
   const session = new ProgressSession({...callbacks, changed:render});
   session.s.pageVisible = !document.hidden;
   const review = mountReview(session);
@@ -72,20 +72,8 @@ export function mountInvestigation(callbacks) {
     $('progress-start-help').textContent = s.case.execution_state === 'AWAITING_INPUT_CONFIRMATION'
       ? 'Confirm the invoice in Your claim before starting.' : '';
     $('progress-refresh').disabled = s.loading || s.mutating;
-    const options = runOptions(s.runs, s.jobs, s.selection.runId);
-    const signature = JSON.stringify(options.map(run => [run.run_id, run.workflow_mode, run.job?.status]));
-    if (signature !== optionSignature) {
-      $('progress-run').replaceChildren();
-      if (!options.length) $('progress-run').append(new Option('No saved runs yet', ''));
-      for (const run of options) $('progress-run').append(new Option(
-        `${run.run_id} · ${modes[run.workflow_mode] || label(run.job?.status)}`, run.run_id));
-      optionSignature = signature;
-    }
-    $('progress-run').value = s.selection.runId || '';
-    $('progress-run').disabled = s.loading || s.mutating || !!s.uncertain || !options.length;
     $('progress-current').hidden = !s.selection.runId || currentSelection(s);
     $('progress-current').disabled = s.loading || s.mutating || !!s.uncertain || !(s.active?.run_id || s.case.run_id);
-    $('progress-older').hidden = !s.more; $('progress-older').disabled = s.loading || s.mutating;
     $('cancel-investigation').hidden = !canCancel(s); $('cancel-investigation').disabled = !canCancel(s);
     $('progress-polling').textContent = s.loading ? 'Checking saved progress…'
       : s.error ? 'Updates are unverified. Refresh to reconnect; no work will be restarted.'
@@ -94,7 +82,7 @@ export function mountInvestigation(callbacks) {
     const execution = s.status?.execution, job = s.status?.job;
     const classification = !s.selection.runId ? 'No run yet' : currentSelection(s) ? s.selection.runId === s.case.run_id ? 'Current saved run' : 'Queued next run' : 'Historical run';
     terms($('progress-status'), [['Case state', label(s.case.execution_state)], ['Case version', s.case.version],
-      ['Selected run', s.selection.runId || 'Not started'], ['Run context', classification],
+      ['Run context', classification],
       ['Request state', label(job?.status)], ['Execution state', label(execution?.status)],
       ['Workflow', modes[s.result?.workflow_mode] || modes[savedMode] || 'Not recorded'],
       ['Stop reason', label(execution?.stop_reason || s.result?.stop_reason || (currentSelection(s) ? s.case.stop_reason : null))]]);
@@ -255,17 +243,17 @@ export function mountInvestigation(callbacks) {
     return exporting(async () => {
       const view = await session.evidence(); if (!view) return;
       const card = [...$('evidence-entries').children].find(element => !id || element.dataset.evidenceId === id);
-      if (card) { card.focus(); card.scrollIntoView({block:'start'}); }
-      else session.s.error = 'That evidence reference is not present in the selected saved export.';
+      if (!card) { session.s.error = 'That evidence reference is not present in the selected saved export.'; return; }
+      if (!id) { card.focus(); card.scrollIntoView({block:'start'}); return; }
+      // A single reference opens in a modal; the full list stays below for "View source evidence".
+      const copy = card.cloneNode(true); copy.removeAttribute('id');
+      $('source-dialog-body').replaceChildren(copy);
+      $('source-dialog').showModal();
     });
   }
   $('progress-refresh').addEventListener('click', () => session.refresh({manual:true}));
-  $('progress-run').addEventListener('change', () => {
-    const target=$('progress-run').value; $('progress-run').value=session.s.selection.runId || '';
-    callbacks.guardChanges(() => session.select(target));
-  });
+  $('source-dialog-close').addEventListener('click', () => $('source-dialog').close());
   $('progress-current').addEventListener('click', () => callbacks.guardChanges(() => session.select(session.s.active?.run_id || session.s.case.run_id)));
-  $('progress-older').addEventListener('click', () => session.refresh({older:true}));
   $('start-investigation').addEventListener('click', () => session.start($('workflow-mode').value));
   $('progress-retry').addEventListener('click', () => session.retry());
   $('cancel-investigation').addEventListener('click', () => {

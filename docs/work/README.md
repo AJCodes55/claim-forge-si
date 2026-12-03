@@ -90,3 +90,6 @@ Exactly where to resume; open questions.
 - [F-043](F-043-simpler-findings.md) removes per-finding source details and the Exports section from results.
 - [F-044](F-044-invoice-gap-visible.md) names unexplained invoice gaps on the result card.
 - [F-045](F-045-copy-claim.md) adds Copy to new claim for saved claims.
+- [F-046](F-046-real-sample-addresses.md) labels sample locations with nearby real public addresses.
+- [F-047](F-047-hide-synthetic-marker.md) hides the SYNTHETIC: marker in sample stories.
+- [F-048](F-048-run-fields-source-modal.md) removes run selector fields and opens source references in a modal.
