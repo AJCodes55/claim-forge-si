@@ -533,3 +533,10 @@ forbids autocomplete), keyed free tiers such as Geoapify or LocationIQ (new
 secret), keeping Census alongside Photon (two providers for one field). Cost:
 partial addresses reach a third party on each pause, so live use stays synthetic
 or public addresses.
+**D-090 · 2026-12-03 · Name the unexplained invoice amount in the arithmetic result.**
+The adjuster needs the gap to ask the contractor about it. Code computes it in
+Decimal and puts it in the existing unresolved message, so CLI, UI, exports and
+the model all see the same text. Rejected: recomputing in the browser (money must
+not be calculated in JS); adding a "total" check row (a failed row would turn
+UNRESOLVED into MISMATCH and change outcomes); a new schema field (contract bump
+for display text). Cost: new runs' packets differ from build 13347ac.

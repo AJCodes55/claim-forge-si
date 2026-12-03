@@ -163,6 +163,8 @@ export function mountInvestigation(callbacks) {
     for (const check of result.arithmetic.checks.filter(c => !c.within_tolerance)) {
       needs.append(node('li', `${check.check_id} · Billed ${money(check.stated)} · Calculated ${money(check.expected)} · Difference ${money(check.difference)}`));
     }
+    // Invoice gaps the code could not resolve (missing tax rule, unit, unexplained total) belong next to mismatches.
+    for (const gap of result.arithmetic.unresolved) needs.append(node('li', 'Invoice: ' + gap));
     if (result.security_signals?.length) needs.append(node('li', 'Document text needs security review.'));
     if (String(result.stop_reason || '').startsWith('MODEL_')) needs.append(node('li', 'Model response unavailable. Review the saved evidence.'));
     $('recommendation-context').textContent = `${currentSelection(s) ? 'Saved recommendation' : 'Historical recommendation'} · ${modes[result.workflow_mode] || result.workflow_mode} · ${result.prompt_version === 'invoice-clarification-v1' ? 'Code-only invoice clarification; no new model call' : 'model ' + (result.model_id || 'not reported')}.`;

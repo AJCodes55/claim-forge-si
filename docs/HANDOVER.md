@@ -14,6 +14,8 @@ F-042 replaces the live Census Find address button with as-you-type Photon
 suggestions (D-089). See docs/work/F-042-address-autocomplete.md.
 F-043 removes finding source-location lines, source buttons and the Exports
 section from the result card (UI only). See docs/work/F-043-simpler-findings.md.
+F-044 names the unexplained invoice gap (amount, direction, subtotal) and lists all
+invoice gaps on the result card (D-090). See docs/work/F-044-invoice-gap-visible.md.
 Use this branch for future code changes. Commit, push, and update main only
 when AJ explicitly requests the respective action.
 F-040 adds a separate New claim section above Review a sample claim on the
