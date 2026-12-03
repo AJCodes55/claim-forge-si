@@ -67,6 +67,10 @@ def test_missing_tax_rule_unresolved_even_if_balanced():
 def test_missing_tax_rule_with_gap():
     r = check_invoice(inv([("40", "12.50", "500.00")], stated_total="541.25"))
     assert r.status == "UNRESOLVED" and len(r.unresolved) == 2 and r.mismatches == []
+    assert r.unresolved[1].endswith("stated total $541.25 is $41.25 above the subtotal $500.00")
+def test_unexplained_total_names_discounted_base_and_direction():
+    r = check_invoice(inv([("1", "1000.00", "1000.00")], tax_rate="0.08", discount_amount="100.00", stated_total="850.00"))
+    assert r.unresolved[-1].endswith("stated total $850.00 is $50.00 below the discounted subtotal $900.00")
 
 
 def test_stated_tax_without_rate_is_unresolved_even_if_balanced():

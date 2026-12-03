@@ -39,13 +39,6 @@ function stateTag(status) {
   return node('span', label(status), 'status-label ' + (status === 'SATISFIED' ? 'good'
     : ['FAILED','MISMATCH','CANCELLED'].includes(status) ? 'problem' : status === 'UNRESOLVED' ? 'warning' : ''));
 }
-function download(value, filename) {
-  const blob = new Blob([JSON.stringify(value, null, 2)], {type:'application/json'});
-  const url = URL.createObjectURL(blob), anchor = node('a');
-  anchor.href = url; anchor.download = filename;
-  document.body.append(anchor); anchor.click(); anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export function mountInvestigation(callbacks) {
   let exportBusy = false, optionSignature = '', sourceView = null, cancelTarget = null;
@@ -145,7 +138,7 @@ export function mountInvestigation(callbacks) {
     $('go-review').hidden = !s.result || !currentSelection(s) || !(s.case.execution_state === 'AWAITING_REVIEW' || s.continuation?.status === 'QUEUED');
     $('go-review').textContent = s.continuation?.status === 'QUEUED' ? 'Resume follow-up ↓' : 'Review recommendation ↓';
     if (s.result) renderResult(s);
-    for (const id of ['view-evidence','download-evidence','download-trace']) $(id).disabled = exportBusy || s.mutating || !s.result;
+    for (const id of ['view-evidence']) $(id).disabled = exportBusy || s.mutating || !s.result;
     $('progress-evidence').hidden = !s.evidence;
     if (s.evidence !== sourceView) { sourceView = s.evidence; renderSources(s.evidence); }
   }
@@ -170,6 +163,8 @@ export function mountInvestigation(callbacks) {
     for (const check of result.arithmetic.checks.filter(c => !c.within_tolerance)) {
       needs.append(node('li', `${check.check_id} · Billed ${money(check.stated)} · Calculated ${money(check.expected)} · Difference ${money(check.difference)}`));
     }
+    // Invoice gaps the code could not resolve (missing tax rule, unit, unexplained total) belong next to mismatches.
+    for (const gap of result.arithmetic.unresolved) needs.append(node('li', 'Invoice: ' + gap));
     if (result.security_signals?.length) needs.append(node('li', 'Document text needs security review.'));
     if (String(result.stop_reason || '').startsWith('MODEL_')) needs.append(node('li', 'Model response unavailable. Review the saved evidence.'));
     $('recommendation-context').textContent = `${currentSelection(s) ? 'Saved recommendation' : 'Historical recommendation'} · ${modes[result.workflow_mode] || result.workflow_mode} · ${result.prompt_version === 'invoice-clarification-v1' ? 'Code-only invoice clarification; no new model call' : 'model ' + (result.model_id || 'not reported')}.`;
@@ -190,9 +185,7 @@ export function mountInvestigation(callbacks) {
       for (const citation of finding.citations) {
         card.append(node('blockquote', citation.excerpt, 'citation'));
         card.append(node('p', `${citation.policy_id} / ${citation.policy_version} · page ${citation.page_number} · ${citation.section || 'section not recorded'}`, 'citation-metadata'));
-        card.append(node('p', `Source location: ${citation.location_verified ? 'verified' : 'not verified'} · Semantic support: ${citation.support_status} · Method: ${citation.support_method || 'not recorded'}`, 'citation-metadata'));
       }
-      for (const id of finding.evidence_ids) card.append(sourceButton(id));
       findings.append(card);
     }
     const arithmetic = $('progress-arithmetic'); arithmetic.replaceChildren(node('p', `Saved status: ${label(result.arithmetic.status)} · Tolerance: ${money(result.arithmetic.tolerance_usd)}`, 'muted'));
@@ -288,12 +281,6 @@ export function mountInvestigation(callbacks) {
   $('view-evidence').addEventListener('click', () => loadSources());
   // Navigation only: keep the saved case/run hash and all approval gates intact.
   $('go-review').addEventListener('click', () => { $('human-review').scrollIntoView({block:'start'}); $('review-heading').focus(); });
-  $('download-evidence').addEventListener('click', () => exporting(async () => {
-    const value = await session.evidence(); if (value) download(value, 'adjudicator-evidence.json');
-  }));
-  $('download-trace').addEventListener('click', () => exporting(async () => {
-    const value = await session.trace(); if (value) download(value, 'adjudicator-trace.json');
-  }));
   document.addEventListener('visibilitychange', () => session.setPageVisible(!document.hidden));
   window.addEventListener('pagehide', () => session.dispose());
   // A back/forward-cache restore keeps the document but pagehide stopped reads.

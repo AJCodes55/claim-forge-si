@@ -169,7 +169,7 @@ def create_app(settings=None, *, index=None, client_factory=None):
                 'upload_max_bytes': settings.upload_max_bytes, 'weather_mode': settings.weather_mode,
                 'model_id': 'fake-model' if settings.app_profile == 'test' else settings.course_llm_model,
                 'offline': settings.app_profile == 'test', 'synthetic_only': True,
-                'address_lookup': 'US_CENSUS' if settings.app_profile == 'live' else 'DEMO'}
+                'address_lookup': 'PHOTON' if settings.app_profile == 'live' else 'DEMO'}
 
     @app.post('/api/address-lookup', response_model=list[AddressMatch])
     def address_lookup(body: AddressLookupRequest):

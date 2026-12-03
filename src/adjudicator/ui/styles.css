@@ -66,6 +66,9 @@ h3 { margin:0 0 10px; font-size:15px; }
 .live-address-lookup { display:grid; justify-items:start; gap:8px; }
 .live-address-lookup .field { width:100%; }
 .live-address-lookup .hint:empty { display:none; }
+.address-suggestions { list-style:none; margin:-4px 0 0; padding:4px 0; border:1px solid var(--blue-border); border-radius:5px; background:white; box-shadow:0 6px 16px rgba(16,36,61,.12); max-height:220px; overflow-y:auto; }
+.address-suggestions li { padding:9px 12px; font-size:12px; font-weight:400; cursor:pointer; }
+.address-suggestions li:hover,.address-suggestions li[aria-selected=true] { background:var(--blue-tint); color:var(--blue-hover); }
 
 .field-bottom { display:flex; justify-content:flex-end; gap:8px; }
 .declarations-heading { margin-top:12px; }

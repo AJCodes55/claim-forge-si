@@ -86,3 +86,7 @@ Exactly where to resume; open questions.
 - [F-040](F-040-start-page-new-claim.md) adds a separate New claim section to the start page.
 
 - [F-041](F-041-property-address.md) adds offline synthetic address lookup to claim intake.
+- [F-042](F-042-address-autocomplete.md) shows live US address suggestions while typing (Photon).
+- [F-043](F-043-simpler-findings.md) removes per-finding source details and the Exports section from results.
+- [F-044](F-044-invoice-gap-visible.md) names unexplained invoice gaps on the result card.
+- [F-045](F-045-copy-claim.md) adds Copy to new claim for saved claims.

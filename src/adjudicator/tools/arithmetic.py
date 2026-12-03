@@ -65,7 +65,11 @@ def check_invoice(inv: InvoicePayload) -> ArithmeticResult:
     if tax is not None:
         compare("total", subtotal - discount + tax, inv.stated_total)
     elif abs(inv.stated_total - usd(subtotal - discount)) > TOLERANCE:
-        unresolved.append("grand total cannot be reconciled without the tax rule")
+        # Name the unexplained amount so the adjuster can ask about it; the UI shows this text verbatim.
+        base = usd(subtotal - discount)
+        gap = inv.stated_total - base
+        unresolved.append(f"grand total cannot be reconciled without the tax rule: stated total ${inv.stated_total:,} is "
+                          f"${abs(gap):,} {'above' if gap > 0 else 'below'} the {'discounted ' if discount else ''}subtotal ${base:,}")
 
     mismatches = [c.check_id for c in checks if not c.within_tolerance]
     status = "MISMATCH" if mismatches else "UNRESOLVED" if unresolved else "CONSISTENT"

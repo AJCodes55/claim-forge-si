@@ -8,8 +8,16 @@ automatically, and offers exactly AM and PM.
 **Push rule (AJ, 2026-11-21):** commit completed work locally, but push only when AJ
 explicitly says so. This overrides the standing push authorization in AGENTS.md.
 
-**Active branch:** feature/app-updates (local, not merged). Carries F-039 through
-commit aeb1f6c from feature/phase4-incident-date-time.
+**Active branch:** feature/phase4-address-autocomplete (local, not pushed, no PR).
+Built from main 6f4882b after PR #34 (feature/app-updates) merged.
+F-042 replaces the live Census Find address button with as-you-type Photon
+suggestions (D-089). See docs/work/F-042-address-autocomplete.md.
+F-043 removes finding source-location lines, source buttons and the Exports
+section from the result card (UI only). See docs/work/F-043-simpler-findings.md.
+F-044 names the unexplained invoice gap (amount, direction, subtotal) and lists all
+invoice gaps on the result card (D-090). See docs/work/F-044-invoice-gap-visible.md.
+F-045 adds Copy to new claim: a saved claim prefills a new unsaved claim; the
+original stays immutable (D-091). See docs/work/F-045-copy-claim.md.
 Use this branch for future code changes. Commit, push, and update main only
 when AJ explicitly requests the respective action.
 F-040 adds a separate New claim section above Review a sample claim on the

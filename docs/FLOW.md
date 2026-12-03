@@ -7,8 +7,8 @@ clock repeats an hour. The API checks the timestamp against the incident time
 zone before persistence, as it does for CLI and direct API submissions.
 
 The offline claim form maps its synthetic property address in the browser.
-The live form sends a full address to `POST /api/address-lookup` on explicit
-search. The endpoint uses the US Census Geocoder and returns candidate labels
+The live form sends the typed, possibly partial, address to `POST /api/address-lookup`
+after a pause in typing. The endpoint queries Photon and returns candidate labels
 and coordinates. Selection supplies the existing `ClaimInput.location`
 coordinate pair for structured or PDF intake. The weather adapter uses that
 pair with the incident time. Claim storage and reload use coordinates.

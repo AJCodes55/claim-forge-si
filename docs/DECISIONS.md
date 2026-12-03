@@ -522,3 +522,27 @@ Search sends the street address to the fixed US Census Geocoder endpoint after
 edit requires a new match. The claim stores the coordinates, which Census
 estimates along an address range. Explicit search avoids transmitting each
 keystroke, and the offline profile keeps its local catalog.
+**D-089 · 2026-12-01 · Suggest live addresses as the user types, from Photon.**
+Supersedes the provider and explicit-search parts of D-088. AJ asked for a
+dropdown that completes partial US addresses. The Census Geocoder needs a nearly
+complete address, so live mode now asks Photon (OpenStreetMap, no key) through
+the same server route after a 300 ms pause and five characters. The adjuster
+still picks one suggestion, and the claim still stores only its coordinates.
+Rejected: Google Places (API key and billing account), Nominatim (usage policy
+forbids autocomplete), keyed free tiers such as Geoapify or LocationIQ (new
+secret), keeping Census alongside Photon (two providers for one field). Cost:
+partial addresses reach a third party on each pause, so live use stays synthetic
+or public addresses.
+**D-090 · 2026-12-03 · Name the unexplained invoice amount in the arithmetic result.**
+The adjuster needs the gap to ask the contractor about it. Code computes it in
+Decimal and puts it in the existing unresolved message, so CLI, UI, exports and
+the model all see the same text. Rejected: recomputing in the browser (money must
+not be calculated in JS); adding a "total" check row (a failed row would turn
+UNRESOLVED into MISMATCH and change outcomes); a new schema field (contract bump
+for display text). Cost: new runs' packets differ from build 13347ac.
+**D-091 · 2026-12-03 · Correct saved claims by copying them, not editing them.**
+Results, packets and reviews are bound to the exact saved inputs, so in-place
+edits would detach them. A browser-only copy prefills a new claim; nothing new on
+the server. Only confirmed invoices are copied, so a PDF draft cannot bypass
+human confirmation. Rejected: claim versions (storage, API and recovery changes,
+4-6 h) and editing in place (breaks audit lineage).
