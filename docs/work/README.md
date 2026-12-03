@@ -87,3 +87,4 @@ Exactly where to resume; open questions.
 
 - [F-041](F-041-property-address.md) adds offline synthetic address lookup to claim intake.
 - [F-042](F-042-address-autocomplete.md) shows live US address suggestions while typing (Photon).
+- [F-043](F-043-simpler-findings.md) removes per-finding source details and the Exports section from results.

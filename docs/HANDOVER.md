@@ -12,6 +12,8 @@ explicitly says so. This overrides the standing push authorization in AGENTS.md.
 Built from main 6f4882b after PR #34 (feature/app-updates) merged.
 F-042 replaces the live Census Find address button with as-you-type Photon
 suggestions (D-089). See docs/work/F-042-address-autocomplete.md.
+F-043 removes finding source-location lines, source buttons and the Exports
+section from the result card (UI only). See docs/work/F-043-simpler-findings.md.
 Use this branch for future code changes. Commit, push, and update main only
 when AJ explicitly requests the respective action.
 F-040 adds a separate New claim section above Review a sample claim on the
