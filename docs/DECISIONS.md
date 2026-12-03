@@ -540,3 +540,9 @@ the model all see the same text. Rejected: recomputing in the browser (money mus
 not be calculated in JS); adding a "total" check row (a failed row would turn
 UNRESOLVED into MISMATCH and change outcomes); a new schema field (contract bump
 for display text). Cost: new runs' packets differ from build 13347ac.
+**D-091 · 2026-12-03 · Correct saved claims by copying them, not editing them.**
+Results, packets and reviews are bound to the exact saved inputs, so in-place
+edits would detach them. A browser-only copy prefills a new claim; nothing new on
+the server. Only confirmed invoices are copied, so a PDF draft cannot bypass
+human confirmation. Rejected: claim versions (storage, API and recovery changes,
+4-6 h) and editing in place (breaks audit lineage).

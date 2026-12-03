@@ -27,6 +27,16 @@ export function propertyAddressFor(location) {
   }) || '';
 }
 
+// "Copy to new claim" (app.mjs): saved claims are immutable, so a copy becomes a new,
+// unsaved structured-entry claim. Only human-confirmed invoice values are copied; an
+// unconfirmed PDF draft is not, so copying never skips the confirmation gate.
+export function copiedClaim(detail, suffix) {
+  const base = detail.claim.case_id.replace(/-[0-9a-f]{8}$/, '').slice(0, 55);
+  const {invoice: _saved, ...claim} = detail.claim;
+  return {claim:{...claim, case_id:`${base}-${suffix}`, input_mode:'STRUCTURED_ENTRY'},
+    declarations:detail.declarations ?? null,
+    invoice:detail.confirmed_invoice || detail.claim.invoice || {}};
+}
 export function canonicalDecimal(value) {
   if (value == null || value === '') return null;
   const [whole, fraction = ''] = String(value).split('.');

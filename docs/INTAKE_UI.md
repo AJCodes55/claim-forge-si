@@ -177,3 +177,10 @@ reviews the extraction and explicitly confirms. Nothing is saved until the norma
 Save/Upload button. Core and attack cases are not offered. Verified in headless
 Chrome: DEV-001 saved as Intake validated; DEV-002 reached Human confirmation
 required; no console errors.
+
+## Copy to new claim
+Saved claims cannot be edited. **Copy to new claim** (top of the page, shown for
+any saved claim) fills a new structured-entry claim with the saved story, incident
+time, location, policy dates and amounts, and confirmed invoice under a new case
+ID. Edit it, then save it as a separate claim. Unconfirmed PDF drafts are not copied.
+

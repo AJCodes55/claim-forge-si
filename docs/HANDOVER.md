@@ -16,6 +16,8 @@ F-043 removes finding source-location lines, source buttons and the Exports
 section from the result card (UI only). See docs/work/F-043-simpler-findings.md.
 F-044 names the unexplained invoice gap (amount, direction, subtotal) and lists all
 invoice gaps on the result card (D-090). See docs/work/F-044-invoice-gap-visible.md.
+F-045 adds Copy to new claim: a saved claim prefills a new unsaved claim; the
+original stays immutable (D-091). See docs/work/F-045-copy-claim.md.
 Use this branch for future code changes. Commit, push, and update main only
 when AJ explicitly requests the respective action.
 F-040 adds a separate New claim section above Review a sample claim on the

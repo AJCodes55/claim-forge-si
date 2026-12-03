@@ -2,7 +2,7 @@ import {mountInvestigation} from './progress-view.mjs';
 import {selectionFromHash} from './progress-state.mjs';
 import {InputError, idPattern, buildSubmission, claimFields, buildConfirmation, confirmationAttempt,
   submissionMatches, issuesFromApi, validatePdf, invoiceValues, incidentWallTime, incidentOffsets,
-  propertyAddresses, propertyAddressFor} from './intake.mjs';
+  propertyAddresses, propertyAddressFor, copiedClaim} from './intake.mjs';
 
 const $ = id => document.getElementById(id);
 const form = $('claim-form');
@@ -126,6 +126,8 @@ function updateView() {
   $('case-sidebar').hidden = !libraryOpen;
   $('toggle-saved').setAttribute('aria-expanded', String(libraryOpen));
   $('new-claim').hidden = welcome;
+  $('copy-claim').hidden = !saved;
+  $('copy-claim').disabled = locked || !config;
   $('claim-section').hidden = intakeStage === 'invoice';
   $('invoice-section').hidden = intakeStage !== 'invoice';
   $('next-invoice').hidden = welcome || intakeStage !== 'details';
@@ -448,6 +450,23 @@ function newClaim() {
   clearErrors(); notice(''); context(); updateView(); $('start-blank').focus();
 }
 
+function copyClaim() {
+  const copy = copiedClaim(detail, crypto.randomUUID().slice(0, 8));
+  const source = detail.claim.case_id;
+  newClaim();
+  setClaim(copy.claim, copy.declarations);
+  setInvoice(copy.invoice);
+  // Catalog locations resolve through the demo address (set by setClaim). Any other
+  // saved location keeps its exact coordinates as a pre-selected live match.
+  if (!$('property-address').value && liveAddressLookup() && copy.claim.location) {
+    const {latitude, longitude} = copy.claim.location;
+    selectedAddress = {address:`Copied location ${latitude}, ${longitude}`, location:copy.claim.location};
+    $('property-address').value = selectedAddress.address;
+  }
+  dirty = true; intakeStage = 'details';
+  notice(`Copied from ${source}. Edit and save as a new claim; ${source} stays unchanged.`);
+  updateView();
+}
 function example() {
   newClaim();
   setClaim({case_id:'demo-' + crypto.randomUUID().slice(0, 8), input_mode:'STRUCTURED_ENTRY',
@@ -640,6 +659,7 @@ $('start-blank').addEventListener('click', () => guardChanges(() => {
   dirty = true; $('event-details').open = true; updateView(); $('narrative').focus();
 }));
 $('new-claim').addEventListener('click', () => guardChanges(newClaim));
+$('copy-claim').addEventListener('click', () => guardChanges(copyClaim));
 $('load-example').addEventListener('click', () => guardChanges(example));
 $('load-dev-case').addEventListener('click', () => guardChanges(() => task(devCase)));
 $('load-case-form').addEventListener('submit', event => {

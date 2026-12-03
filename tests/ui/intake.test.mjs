@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {InputError, buildInvoice, buildSubmission, claimFields, buildConfirmation,
   confirmationAttempt, submissionMatches, validDate, issuesFromApi, validatePdf,
-  propertyAddressFor} from '../../src/adjudicator/ui/intake.mjs';
+  propertyAddressFor, copiedClaim} from '../../src/adjudicator/ui/intake.mjs';
 
 const config = {policy_id:'HO3_TX_WIND_V1', policy_version:'2026.1', upload_max_bytes:10485760};
 const invoice = () => ({line_items:[{line_id:'L1', description:'Synthetic roof repair', quantity:'4',
@@ -231,4 +231,27 @@ test('partial policy dates preserve declared money without inventing missing dat
   input.declarations.policy_period_start='2024-01-01';
   assert.equal(claimFields(input,config).declarations.policy_period_end,null);
   input.declarations.policy_period_end='bad-date';hasIssue(()=>claimFields(input,config),'declarations.policy_period_end');
+});
+
+test('copy to new claim keeps every saved value under a fresh ID and only copies confirmed invoices', () => {
+  const location = {latitude:30.294173, longitude:-97.7455169};
+  const declarations = {case_id:'DEV-005-6ff3baf1', policy_period_start:'2020-04-01', policy_period_end:'2021-04-01',
+    coverage_a_limit:'300000.00', deductible_all_perils:'3000.00'};
+  const saved = {claim:{case_id:'DEV-005-6ff3baf1', policy_id:config.policy_id, policy_version:config.policy_version,
+    incident_time:'2020-08-27T02:00:00-05:00', incident_timezone:'America/Chicago', location,
+    narrative:'SYNTHETIC: Wind ripped panels.', input_mode:'PDF_UPLOAD'}, declarations, confirmed_invoice:buildInvoice(invoice())};
+  const copy = copiedClaim(saved, 'abcd1234');
+  assert.equal(copy.claim.case_id, 'DEV-005-abcd1234');
+  assert.equal(copy.claim.input_mode, 'STRUCTURED_ENTRY');
+  assert.deepEqual(copy.claim.location, location);
+  assert.equal(copy.claim.narrative, saved.claim.narrative);
+  assert.equal(copy.declarations, declarations);
+  assert.equal(copy.invoice, saved.confirmed_invoice);
+  assert.equal(saved.claim.case_id, 'DEV-005-6ff3baf1');
+  assert.deepEqual(copiedClaim({claim:{...saved.claim, case_id:'x'.repeat(64)}, draft:{invoice:{stated_total:'1'}}}, 'abcd1234').invoice, {});
+  assert.match(copiedClaim({claim:{...saved.claim, case_id:'x'.repeat(64)}}, 'abcd1234').claim.case_id, /^x{55}-abcd1234$/);
+  // A copied non-catalog location is submitted as a pre-selected live match with its exact coordinates.
+  const address = `Copied location ${location.latitude}, ${location.longitude}`;
+  const built = claimFields({...raw(), live_address_lookup:true, property_address:address, address_match:{address, location}}, config);
+  assert.deepEqual(built.claim.location, location);
 });
