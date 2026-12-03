@@ -10,7 +10,7 @@ const invoice = () => ({line_items:[{line_id:'L1', description:'Synthetic roof r
   unit:'square', unit_price:'250.0000', stated_amount:'1000.00'}], stated_subtotal:'1000.00', tax_rate:'0',
   stated_tax_amount:'0.00', discount_amount:'', discount_timing:'', stated_total:'1000.00'});
 const raw = () => ({case_id:'ui-case-001', incident_date:'2024-05-28', incident_hour:'5', incident_minute:'00', incident_period:'PM',
-  incident_timezone:'America/Chicago', property_address:'300 Demo Wind Lane, Dallas, TX 75201', narrative:'SYNTHETIC: Wind lifted shingles.',
+  incident_timezone:'America/Chicago', property_address:'1321 Commerce Street, Dallas, TX 75202', narrative:'SYNTHETIC: Wind lifted shingles.',
   input_mode:'STRUCTURED_ENTRY', invoice:invoice(), declarations_enabled:false});
 const draft = () => ({state:{case_id:'ui-case-001', version:2, execution_state:'AWAITING_INPUT_CONFIRMATION',
   artifact_id:'art_'+'a'.repeat(32), draft_version:1}, draft:{artifact_id:'art_'+'a'.repeat(32), draft_version:1,
@@ -126,11 +126,11 @@ test('incident controls reject skipped times and preserve the exact saved fall-b
 });
 test('offline property address resolves to coordinates without adding the address to the claim', () => {
   const input = raw();
-  input.property_address = '  300 demo wind lane,  dallas, tx 75201  ';
+  input.property_address = '  1321 commerce street,  dallas, tx 75202  ';
   const {claim} = buildSubmission(input, config);
   assert.deepEqual(claim.location, {latitude:32.78, longitude:-96.8});
   assert.ok(!('property_address' in claim));
-  for (const address of ['', '300 Demo Wind Lane', '999 Demo Wind Lane, Dallas, TX 75201']) {
+  for (const address of ['', '1321 Commerce Street', '9999 Commerce Street, Dallas, TX 75202']) {
     hasIssue(() => claimFields({...input, property_address:address}, config), 'property_address');
   }
 });
