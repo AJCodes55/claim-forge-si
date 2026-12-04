@@ -107,7 +107,7 @@ Never commit `.env`. Tests and offline mode need no key.
 | `WEATHER_MODE` | `LIVE` | `LIVE`, `CACHED` or `REPLAYED` (recorded fixtures) |
 | `SQLITE_PATH` | `var/adjudicator.sqlite3` | Local database |
 | `UPLOAD_ROOT` | `var/uploads` | Private PDF storage |
-| `MAX_TOKENS` | `36000` | Token cap for one claim, follow-ups included |
+| `MAX_TOKENS` | `60000` | Token cap for one claim, follow-ups included |
 | `MAX_REPLANS` / `MAX_TOOL_ATTEMPTS` / `MAX_ACTIVE_SECONDS` | `2` / `8` / `120` | Other per-claim limits |
 | `UPLOAD_MAX_MB` | `10` | PDF size limit |
 
