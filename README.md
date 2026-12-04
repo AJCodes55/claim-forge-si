@@ -1,241 +1,255 @@
-# Claim Forge SI: Adjudicator (Project 2)
+# Adjudicator: wind-damage roof claim triage
 
-Local wind-damage roof-claim triage prototype. Requirements: [SRS.md](SRS.md). Build plan: [PLAN.md](PLAN.md). Source checks: [docs/source_validation.md](docs/source_validation.md). Labeling rules: [docs/labeling_guidelines.md](docs/labeling_guidelines.md). Project state and working agreements: [docs/HANDOVER.md](docs/HANDOVER.md) (start here), [CONSTRAINTS](docs/CONSTRAINTS.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [FLOW](docs/FLOW.md), [DECISIONS](docs/DECISIONS.md), [ROLLBACK](docs/ROLLBACK.md), [work files](docs/work/README.md).
+A local prototype that helps a claims adjuster sort homeowner roof-damage claims
+caused by wind. It checks the repair bill, the weather at the incident, and the
+policy, then recommends one of three outcomes for a person to review.
 
-Labeled cases (`data/cases/`): `dev_cases.json` (12, second-labeled), `core_cases.json` (30, frozen 2026-11-10; hashes in `FREEZE.json`; evaluation harness only, never prompt tuning), `attack_cases.json` (15, each linked to a core parent). Blinded copies for the second labeler are in `data/cases/blind/`. Rebuild core/attack and their PDFs with `uv run python scripts/build_cases.py`; `uv run pytest tests/test_cases.py` checks every case.
+UT Austin MSIS, Agentic AI, Project 2. All case data is synthetic.
+
+| Outcome | Meaning |
+| --- | --- |
+| **READY FOR REVIEW** | All six required checks passed. A person still decides. |
+| **NEEDS INFORMATION** | Something is missing or could not be verified. |
+| **FLAGGED FOR INVESTIGATION** | A provable problem: bill math, policy dates or a stated excluded cause. |
+
+The app never approves, pays or rejects a claim, and never calls anything fraud.
+
+## What it does
+
+- **Claim intake:** typed entry or PDF invoice upload. PDF values must be confirmed
+  by a person before any check runs. Property address search (US) and policy dates
+  and amounts.
+- **Invoice arithmetic:** every line, subtotal, tax and total recalculated in code
+  (Decimal, ROUND_HALF_UP). Unexplained gaps are named with their amount.
+- **Weather:** historical wind for the incident place and time from Open-Meteo
+  (live, cached or replayed). Context only: low wind is never evidence against a claim.
+- **Policy retrieval with citations:** page-bound chunks of one pinned HO-3 policy
+  PDF, keyword search, and quotes checked against the source page.
+- **Three workflow modes:** one-pass baseline, fixed sequence, and a bounded dynamic
+  workflow that chooses its next step from the evidence gaps.
+- **Human review:** keep, change or request more evidence; approved follow-ups resume
+  within the claim's original budget. Saved claims are immutable; **Copy to new claim**
+  starts an editable copy.
+- **Safeguards:** PII masking before model calls, prompt-injection screening,
+  tool allowlists, token/time/tool budgets, crash recovery, sanitized traces.
+
+## How it works
+
+```
+Claim + invoice ──► Code: bill math, weather, policy passages
+                        │
+                        ▼
+                 Code: choose next step (dynamic mode only)
+                        │
+                        ▼
+                 AI recommender: findings with policy quotes
+                        │
+                        ▼
+                 AI checker: does each quote support its finding?
+                        │
+                        ▼
+                 Code rules (M1–M3, six required checks) ──► outcome ──► Person decides
+```
+
+The model (course-managed **gpt-5-nano**) explains and cites. Code calculates,
+verifies and decides the outcome. A person approves. Details:
+[ARCHITECTURE](docs/ARCHITECTURE.md), [FLOW](docs/FLOW.md).
+
+## Tech stack and dependencies
+
+| Area | Choice |
+| --- | --- |
+| Language | Python 3.12+ |
+| Package manager | [uv](https://docs.astral.sh/uv/) (versions pinned in `uv.lock`) |
+| Web API | FastAPI + Uvicorn (local loopback only) |
+| UI | Plain HTML, CSS and ES modules served by the API (no build step) |
+| Storage | SQLite (one local file per server) |
+| Model | Course Portkey gateway, `gpt-5-nano`, low reasoning |
+| Weather | Open-Meteo Historical Weather API (free, no key) |
+| Address search | Photon / OpenStreetMap (free, no key; live mode only) |
+
+Runtime dependencies (`pyproject.toml`): `fastapi`, `uvicorn`, `pydantic`,
+`pydantic-settings`, `httpx`, `pypdf`, `python-multipart`, and `tzdata` on Windows.
+Development: `pytest`. Optional: **Node.js** to run the UI unit tests (they are
+skipped without it; the browser UI does not need Node).
+
+## Prerequisites
+
+- Python 3.12 or newer
+- uv (tested with 0.11)
+- Optional: Node.js with `node --test` (tested with v26) for the UI unit tests
+- For live mode only: a course API key for the Portkey gateway
 
 ## Setup
 
 ```bash
-uv sync                      # pinned versions in uv.lock
-cp .env.example .env         # paste your course key into COURSE_LLM_API_KEY (Portkey URL and gpt-5-nano are preset)
-uv run pytest -q             # expected: all tests pass, no network or credentials needed
+git clone https://github.com/AJCodes55/claim-forge-si.git
+cd claim-forge-si
+uv sync --locked                 # Windows/OneDrive: uv sync --locked --link-mode copy
+cp .env.example .env             # then paste your key into COURSE_LLM_API_KEY
+uv run pytest -q                 # offline, no key needed
 ```
 
-### Windows and macOS setup notes
+Expected: all tests pass, with two Windows-only symlink tests skipped on accounts
+without symlink rights.
 
-- macOS/Linux: `uv sync --locked`, then `uv run pytest -q`.
-- Windows, especially OneDrive folders: `uv sync --locked --link-mode copy`, then `uv run pytest -q`. Copy mode avoids OneDrive hardlink failures; do not delete an existing environment or personal configuration to troubleshoot blindly.
-- `tzdata` is installed only on Windows; no `PYTHONTZPATH` or Codex-specific runtime is required. The dependency lock records the exact resolved version.
-- PDF creation uses a protected current-user Windows ACL or POSIX `O_NOFOLLOW`/0600 as appropriate. Unix mode bits alone are not used as a Windows privacy test.
-- `.gitattributes` preserves the exact bytes of frozen case JSON, weather fixtures and PDFs. Never regenerate freeze hashes merely to accommodate newline conversion.
-- On Windows accounts without file-symlink privileges, two actual symlink-fixture tests are explicitly skipped; traversal, real directory-junction rejection, exclusive-create and native ACL tests still run. macOS verification needs a native run; Windows results do not certify macOS.
-- Keep an existing `.env`; copy the example only when creating a new local live configuration. Tests need no key.
+## Configuration (`.env`)
 
-## Live model settings
+Never commit `.env`. Tests and offline mode need no key.
 
-`.env.example` sets `MAX_TOKENS=36000` and `COURSE_LLM_REASONING_EFFORT=low`. Existing `.env` files may still say `MAX_TOKENS=12000`; change it by hand. The recommendation and checker output caps are 8,000 tokens in code. Why: `docs/ARCHITECTURE.md` "Live model calibration" and D-040 to D-047.
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `APP_PROFILE` | `live` | `live` = course model; `test` = offline fixtures and fake model |
+| `COURSE_LLM_BASE_URL` | `https://api.portkey.ai/v1` | Course gateway |
+| `COURSE_LLM_API_KEY` | empty | Your key (live mode only) |
+| `COURSE_LLM_MODEL` | `@30875-fall26-openai/gpt-5-nano` | Model route |
+| `COURSE_LLM_REASONING_EFFORT` | `low` | `minimal`, `low`, `medium`, `high` |
+| `WEATHER_MODE` | `LIVE` | `LIVE`, `CACHED` or `REPLAYED` (recorded fixtures) |
+| `SQLITE_PATH` | `var/adjudicator.sqlite3` | Local database |
+| `UPLOAD_ROOT` | `var/uploads` | Private PDF storage |
+| `MAX_TOKENS` | `36000` | Token cap for one claim, follow-ups included |
+| `MAX_REPLANS` / `MAX_TOOL_ATTEMPTS` / `MAX_ACTIVE_SECONDS` | `2` / `8` / `120` | Other per-claim limits |
+| `UPLOAD_MAX_MB` | `10` | PDF size limit |
 
-`uv run python scripts/token_fit.py [--cases DEV-001,DEV-003] [--save-replies]` repeats the live measurement on the 12 development cases only (about 200k tokens). Output stays in `var/token-fit-*`.
+A `MAX_TOKENS` exported in your shell overrides `.env`. If `test_settings_defaults`
+fails, run tests with `env -u MAX_TOKENS uv run pytest -q`.
 
-## Tool and baseline commands
+## Run the app
+
+**Offline demo** (fake model, recorded weather, no key, no cost):
 
 ```bash
-# Invoice arithmetic -> status CONSISTENT | MISMATCH | UNRESOLVED
+SQLITE_PATH=var/offline/claims.sqlite3 UPLOAD_ROOT=var/offline/uploads \
+  uv run adjudicator serve --offline
+```
+
+**Live** (course model; uses quota):
+
+```bash
+SQLITE_PATH=var/demo/claims.sqlite3 UPLOAD_ROOT=var/demo/uploads \
+  uv run adjudicator serve --port 8050
+```
+
+Open http://127.0.0.1:8000/ (or the port you chose). The top bar shows
+**Offline demo** or **Course model**. Use a separate database per mode.
+
+Try it:
+
+1. Pick a sample case, for example **DEV-009**, and choose **Open sample case**.
+2. **Review repair bill → Save claim → Check claim**.
+3. Read the **Recommendation** card, then open **Evidence checks**.
+4. Go to **Human review** and record a decision.
+
+Sample cases worth showing: DEV-009 (bill math, FLAGGED), DEV-010 (policy expired,
+FLAGGED), DEV-005 (missing tax, NEEDS INFORMATION), DEV-003 (clean claim; READY is
+the label but not reliably reached). Full guide:
+[TEST_CASE_WALKTHROUGH](docs/TEST_CASE_WALKTHROUGH.md); scripted demo:
+[DEMO_SCRIPT](docs/DEMO_SCRIPT.md).
+
+## Command-line tools
+
+```bash
+# Invoice arithmetic -> CONSISTENT | MISMATCH | UNRESOLVED
 uv run adjudicator arithmetic tests/fixtures/contracts/ClaimInput__structured_mismatch.json
 
-# Weather adapter (LIVE | CACHED | REPLAYED); REPLAYED works offline with the committed fixture
-uv run adjudicator weather-check --lat 32.78 --lon -96.8 --time 2024-05-28T17:00:00-05:00 --tz America/Chicago --mode REPLAYED
+# Weather lookup (REPLAYED works offline)
+uv run adjudicator weather-check --lat 32.78 --lon -96.8 \
+  --time 2024-05-28T17:00:00-05:00 --tz America/Chicago --mode REPLAYED
 
 # Course model connectivity (needs .env)
 uv run adjudicator model-check
 
-# ONE_PASS_BASELINE; --fake-model runs offline and labels the result model_id "fake-model"
-APP_PROFILE=test uv run adjudicator baseline tests/fixtures/contracts/ClaimInput__structured_mismatch.json --fake-model
-# expected: triage_outcome FLAGGED_FOR_INVESTIGATION (arithmetic line L1), saved to var/runs/<run_id>.json
-```
+# Investigate a claim file offline in dynamic mode
+uv run adjudicator investigate tests/fixtures/contracts/ClaimInput__structured_ready.json \
+  --mode DYNAMIC_ADAPTIVE_WORKFLOW --weather-mode REPLAYED --fake-model
 
-## PDF invoice intake (`src/adjudicator/ingestion/`)
-
-Upload (`pdf.store_upload`, 10 MiB streamed limit, server SHA-256, private `var/uploads/`) → `intake.submit_claim` (draft, `AWAITING_INPUT_CONFIRMATION`) → `intake.confirm_invoice` (version-checked, idempotent by `action_id`) → `intake.investigation_inputs` (the only way into `build_packet`). Extraction reads only the line layout documented in `ingestion/pdf.py`; anything else becomes a gap the adjuster fills in with a discrepancy note. Behavior is defined by `tests/test_intake.py`.
-
-Only synthetic, pre-sanitized inputs may be run until the Phase 3 PII sanitizer exists.
-
-## Phase 2A policy retrieval
-
-The baseline now retrieves from the approved policy in `configs/policy_manifest.json` by default. It checks the PDF hash/page count and claim policy/version, preserves page and section references, and selects bounded excerpts for dwelling coverage, exclusions, deductible and policy period. `--chunks <json>` is an explicit fixture override; its source is not verified.
-
-`uv run pytest tests/test_retrieval.py tests/test_cli.py -q` checks extraction, relevant/missing passages, source validation and the CLI. Retrieval proves where text came from; semantic citation support and required-check enforcement remain later Phase 2 work. The baseline still makes one model call and no weather call.
-
-## Phase 2B evidence ledger
-
-Baseline runs now save their sealed packet and immutable source evidence to SQLite before calling the model, then save the validated result separately. `SQLITE_PATH` selects the database (default `var/adjudicator.sqlite3`); the private canonical `var/runs/<run_id>.json` output remains available. Typed model failures preserve the evidence and their saved result.
-
-`storage.ledger` provides `create_run`, `append_evidence`, `record_tool_result`, `get_evidence`, `list_evidence`, `load_packet`, `save_result` and `load_result`. Every lookup requires case/run scope. Existing IDs are preserved across copied initial packets; identical writes replay and changed writes conflict. Weather recording preserves failed statuses and replay provenance but does not fetch weather.
-
-Run `uv run pytest tests/test_ledger.py tests/test_cli.py tests/test_intake.py -q` for the offline persistence/restart checks. Resolved references prove existence within the run; semantic support, required-check completion and durable execution/review recovery remain later work.
-
-## Phase 2C questions and required checks
-
-`retrieval.questions.retrieve_questions` selects trusted coverage, exclusion, deductible and policy-period questions. Synthetic sanitized claim facts prioritize fixed exclusion topics; requested check-name subsets support unresolved policy questions. It logs query-to-chunk selections and explicit missing/budget gaps, keeping whole excerpts within two per question and 12 unique chunks / 18K characters overall. The baseline performs this work before sealing the common packet and makes one model call.
-
-`storage.checks` provides `initialize_checks`, `get_check`, `list_checks`, `list_check_history` and `record_check`. All operations require case/run scope. Updates require `expected_revision`; identical historical replay preserves the latest state, changed replay/stale callbacks conflict, and successful recovery supersedes failed attempts. Arithmetic completion is separate from a material discrepancy. Policy checks remain UNRESOLVED until their complete criteria are implemented; a narrow support assessment does not complete them. Full outcome gating remains Phase 2I.
-
-Run `uv run pytest tests/test_checks.py tests/test_questions.py tests/test_cli.py tests/test_contracts.py -q` for the offline checks. Recorded retrieval gaps remain visible as unresolved issues; current citation validation is described below.
-
-## Phase 2D citations and support
-
-The baseline now uses `baseline-v4`: model citation proposals contain only evidence ID and exact quote. Application code checks source identity, page/chunk/section and quote existence against both the actual policy index and the current run ledger. A location match does not establish semantic support.
-
-`verification.policy.assess_policy_finding` optionally uses the configured course-model interface with explicit remaining token/time allowances and complete in-run section/exception context. Missing context, unavailable/invalid/late replies, missing conditions and unknown/over-budget usage yield UNKNOWN. Model support judgments remain fallible; independent human grading is still required in final evaluation.
-
-`verification.service.validate_policy_result` persists immutable audits through `storage.assessments`, removes unsupported/unknown policy conclusions from final findings and records unresolved reasons. The baseline uses no extra semantic call, so it cannot claim semantic support. Saved assessments bind the assertion, source and corrected citation fields to the same run. Existing packet seals remain compatible; legacy unsupported policy READY results fail revalidation.
-
-Run `uv run pytest tests/test_verification.py tests/test_assessments.py tests/test_policy_validation.py -q` for the offline citation/support checks. No live semantic accuracy is implied by fake-client tests.
-
-## Phase 2E evidence views
-
-Baseline and optional semantic-verifier requests use `evidence-view-v1-synthetic-only`. Trusted callers can pass exact PERSON, STREET_ADDRESS, CLAIM_ID, POLICY_ID, EMAIL and PHONE values to `build_packet(..., masking_identifiers=...)`; recognizable emails and US phone formats are also masked. Source case IDs are masked automatically. Names and addresses without trusted configuration are not detected: **only synthetic, pre-sanitized inputs are permitted until Phase 3**.
-
-Canonical packets, SQLite evidence, citation quotes and result JSON remain private originals. Private per-packet reconstruction metadata stays in the sealed preparation audit. Masked model quotes resolve only to unique projected spans of the cited source. Old packet seals remain readable; unversioned/unsupported masking metadata cannot dispatch to a model or shared export and requires fresh preparation.
-
-Create a separate transformed view for one stored run:
-
-```bash
-uv run adjudicator export-evidence --case-id <case-id> --run-id <run-id> > shared-evidence.json
-```
-
-This explicit `adjudicator-shared-evidence-v1` envelope masks result/evidence/assessment prose, omits private masking metadata and precise weather locations, and records masking/extraction versions. `source_packet_hash` identifies the private source; it does not seal the transformed contents. Fixed policy identity, chunk/page references and arithmetic remain usable. Policy excerpts are still private educational material; this command does not authorize publication.
-
-## Phase 2F execution states and human review
-
-`workflows.investigation.investigate_case` is the callable investigation service for a saved, VALIDATED intake case (baseline by default). It loads the confirmed invoice, prepares masked-model evidence, claims the expected case version, saves the run/checks, executes the baseline and validates its citations. The result and `AWAITING_REVIEW` state commit atomically. `InvestigationResult.case_version` identifies the INVESTIGATING version; the saved review gate is the next version. State, triage outcome and final human decision remain separate.
-
-The baseline CLI now submits intake and delegates to this service. It refuses to overwrite an existing case ID. Use intake amendment APIs and a fresh run ID for a new investigation; already confirmed PDF cases enter through the callable service. Existing private result JSON and shared-export commands keep their formats.
-
-```bash
-uv run adjudicator case-state --case-id <case-id>
-uv run adjudicator review review-action.json
-```
-
-`review-action.json` follows `contracts.schemas.ReviewAction`: case/run ID, current expected case version from `case-state`, unique action ID, reviewer ID, decision and timestamp. Only an explicit human accept or reasoned override enters COMPLETED. REQUEST_MORE_EVIDENCE requires a question and returns to INVESTIGATING without making calls or rewriting the saved result. Identical action replay returns the recorded response; changed payloads and stale new actions are rejected. These commands are a trusted local interface; authentication/UI comes later.
-
-Typed model failures preserve a partial result at review. Unexpected execution failures enter FAILED and propagate the error; completed ledger evidence remains. A newer case version/run prevents late results from changing the case. Configured budgets are enforced before each tool/model dispatch (Phase 2H); a budget stop saves a partial result for review. The outcome reads the required-check registry, so any open check blocks READY (Phase 2I). `cancel_case` stops a running investigation and weather gets one retry (Phase 2J). Pass `--declarations decl.json` (a PolicyDeclarations record) to `investigate` to save declarations with the claim; without it the period and deductible checks stay unresolved. Human-review resumption and crash recovery are implemented in Phase 3; see the current review/resume documentation below.
-
-## Phase 2G investigation modes
-
-All modes use `workflows.engine.run_engine` through `run_mode` and the same recommendation, citation validation and persisted human review gate:
-
-| Mode | Access after the shared sealed packet |
-| --- | --- |
-| ONE_PASS_BASELINE | One recommendation call; no additional tools |
-| FIXED_SEQUENCE_CONTROL | One predefined structured incident-weather check, then recommendation |
-| DYNAMIC_ADAPTIVE_WORKFLOW | Same weather core, then finite policy-retrieval or clarification choices from explicit gaps/contradictions |
-
-Use the CLI alias with explicit offline weather for local checks:
-
-```bash
-uv run adjudicator investigate tests/fixtures/contracts/ClaimInput__structured_ready.json --mode DYNAMIC_ADAPTIVE_WORKFLOW --weather-mode REPLAYED --fake-model
-```
-
-`--fake-model` replaces only the model; weather follows `--weather-mode` or the existing WEATHER_MODE setting. The callable service defaults weather to REPLAYED. Each comparison run gets a separate run ID; `run_mode` accepts the same original packet for all three modes. Fixed/dynamic require a saved run, initialized checks and trusted validated ClaimInput for structured weather location/time.
-
-Dynamic rules inspect missing passage questions, inconsistent/incomplete invoice arithmetic and unavailable weather. Semantic-pending UNRESOLVED status alone never triggers another retrieval. Policy queries/check names remain code-defined, every source/version is checked, and cumulative policy context stays within 12 chunks / 18K characters. Retrieval does not establish semantic support. No extra model planning call, tool retry, arbitrary tool arguments or automatic review resumption is introduced.
-
-`storage.decisions.list_decisions` returns immutable case/run-scoped `WorkflowDecision` records with the evidence gap, selected allowlisted action and evidence references. The review-state plan summarizes these choices; masked shared exports add a `decisions` array. Original packets/seals/results remain canonical and private. Fixed/dynamic use a scoped ledger-backed recommendation view, with weather location provenance omitted. Phase 2H budget enforcement is in `workflows/budget.py`; Phase 2I owns full required-check/outcome rules.
-
-## Phase 3 privacy and injection controls
-
-Basic PII masking and its measured limits are in [docs/PII.md](docs/PII.md). Prompt-injection screening now checks extracted PDF pages, prepared sources, tool output and model-bound contexts. Flagged runs stop affected model dispatch and wait for human review; security signals do not establish claim fraud. Permission tests also run with detection disabled. Read [docs/INJECTION_DEFENSES.md](docs/INJECTION_DEFENSES.md) for behavior, legacy-PDF handling, retention and known misses. These controls still require synthetic-only use.
-
-```bash
-uv run pytest -q tests/test_injection.py
-uv run python eval/injection/evaluate.py
-```
-
-The 34 synthetic development examples yield three misses and one false positive; results are not a live model attack-success rate. F-015 changes evidence framing/correction versions, and a new live dev quality measurement remains pending. Recovery and explicit review/resume are implemented below; full sanitized traces remain the next Phase 3 chunk.
-
-## Phase 3 durable execution and recovery
-
-Persisted investigation now saves original budgets, pending call reservations,
-private reply checkpoints and fenced worker ownership. Interrupted work can be
-recovered to human review without automatically repeating external calls:
-
-```bash
-uv run adjudicator execution-state --case-id CASE-ID --run-id RUN-ID
-uv run adjudicator recover --case-id CASE-ID --run-id RUN-ID --expected-version 2 --action-id recover-001
-```
-
-Recovery requires an expired or released failed lease and the current case version;
-there is no force option. Identical recovery requests return their saved response.
-Unknown model usage stays unknown, and saved limits cannot reset. The status view
-omits raw replies/owner tokens; canonical results and SQLite files remain private.
-Read [docs/RECOVERY.md](docs/RECOVERY.md) for migration, accounting, commands, tests
-and limitations. Explicit more-evidence execution is documented below; comprehensive shared traces
-remain the next chunk. F-016 checkpoint: 854 passed, two existing Windows skips.
-
-## Phase 3 actual review/resume
-
-A saved REQUEST_MORE_EVIDENCE review now queues one explicit bounded continuation.
-`uv run adjudicator resume resume.json --weather-mode REPLAYED` creates a linked
-child using original remaining limits and scoped saved evidence. Completed sources
-are retained; new human context is unverified and cannot change authoritative
-invoices or tool permissions. Duplicate resume returns the saved result; interrupted
-work uses recovery without replay. Child exports identify cumulative usage and
-parent lineage separately from initial benchmark runs. See
-[docs/REVIEW_RESUME.md](docs/REVIEW_RESUME.md) for request JSON, commands, privacy,
-SQLite v2 migration and limitations. Sanitized tracing is implemented locally below; live course-model validation remains pending.
-
-
-## Phase 3 sanitized trace export
-
-```bash
+# Inspect, review and export a saved case
+uv run adjudicator case-state --case-id CASE-ID
 uv run adjudicator export-trace --case-id CASE-ID --run-id RUN-ID > trace.json
 ```
 
-The standalone event artifact contains opaque references, code-defined steps,
-review/state changes, call/check/support events, versions, timing, usage and stop
-reasons. It omits raw prompts/replies, human prose, credentials and coordinates.
-Counters distinguish inherited history from local work; unavailable pricing/usage
-and old missing history stay explicit. See [docs/TRACING.md](docs/TRACING.md) for
-contracts, SQLite v3 migration, CLI, privacy and integration limits. Verification
-is offline/synthetic; live course-managed gpt-5-nano validation remains pending.
+All subcommands: `uv run adjudicator --help`. Review, resume and recovery JSON
+formats: [REVIEW_RESUME](docs/REVIEW_RESUME.md), [RECOVERY](docs/RECOVERY.md).
 
+## Tests and release check
 
-### Phase 4 local API (F-020)
+```bash
+uv run pytest -q                              # full offline suite
+node --test tests/ui/*.test.mjs               # UI unit tests (optional)
+uv run python scripts/check_local_release.py  # real server, nine end-to-end groups
+```
 
-`uv run adjudicator serve --offline` starts the loopback HTTP API with an explicitly
-labeled fake model and replayed weather; `uv run adjudicator serve` uses the local
-course-model configuration. Use a separate offline SQLite database and read
-[API startup, routes, migration and restart rules](docs/API.md) before running.
-Investigations/resumes return 202 durable job references; polling, saved state,
-review, recovery, cancellation and sanitized exports reuse the existing services.
-The current local UI includes intake, progress/evidence and explicit human review/resume/recovery. Final comparative evaluation remains Phase 5.
+The release check starts its own server on fresh storage with a fake model and
+replayed weather, and never touches your database. A pass shows the system works
+end to end; it is not a measure of model quality. See
+[RELEASE_READINESS](docs/RELEASE_READINESS.md).
 
+## Results
 
-### Claim intake UI (F-021, local checkpoint)
+The main evaluation was preregistered, frozen and run once (build `13347ac`,
+153 tasks on 45 held-out synthetic cases, course gpt-5-nano, replayed weather).
 
-Open `http://127.0.0.1:8000/` after starting the server. Structured claims, optional
-declarations, private PDF upload/extraction/explicit confirmation and saved-case
-reload use the real API. No investigation starts on save or refresh. The screen
-keeps edits on validation failures and reconciles interrupted save/confirmation
-responses. See [intake UI startup and verification](docs/INTAKE_UI.md),
-[progress/evidence](docs/PROGRESS_UI.md) and [human review/resume](docs/REVIEW_UI.md).
+| | Baseline | Fixed | Dynamic |
+| --- | --- | --- | --- |
+| Core accuracy (30 cases) | 17/30 | 17/30 | 17/30 |
+| False READY | 0 | 0 | 0 |
+| FLAGGED precision | 7/7 | 7/7 | 7/7 |
+| Arithmetic vs independent truth | 30/30 | 30/30 | 30/30 |
+| Median active time | 9.3 s | 22.1 s | 21.7 s |
 
+No case reached READY: the "no exclusion applies" check was never proven with a
+verified quote, and the code correctly refused. The dynamic mode changed course on
+13 of 45 cases but never improved an outcome. A later **post-hoc** follow-up (F-034,
+designed after seeing these cases) reached 19/30 in dynamic mode with 2 correct READY
+and 0 false READY, with grounding caveats.
 
-### Repeatable offline integration gate (F-024)
+Every number and caveat: [REPORT_NUMBERS](docs/REPORT_NUMBERS.md),
+[EVALUATION_RESULTS](docs/EVALUATION_RESULTS.md), [FOLLOWUP_RESULTS](docs/FOLLOWUP_RESULTS.md).
 
-Run `uv run python scripts/check_local_release.py` from a checkout. It starts its
-own loopback server on fresh ignored storage, uses no key/live weather, exercises
-nine claim/PDF/review/restart/resume/failure groups and saves a report plus sanitized
-trace sample. It never resets your working DB or runs frozen benchmark cases.
-Read [clean-checkout startup, acceptance evidence and pending team checks](docs/RELEASE_READINESS.md).
-A passing fake-model gate is not a live quality/security/cost result.
+## Repository layout
 
+```
+src/adjudicator/
+  api/          FastAPI app, dev-case picker, address lookup
+  contracts/    Pydantic schemas (single source of truth)
+  ingestion/    claim intake, PDF upload and extraction
+  retrieval/    policy chunking and search
+  tools/        invoice arithmetic, weather adapter
+  verification/ citation location and support checks
+  workflows/    three modes, outcome rules, review, resume, recovery
+  security/     PII masking, injection screening
+  storage/      SQLite ledger, checks, traces, exports
+  ui/           browser UI (HTML/CSS/ES modules)
+configs/        pinned policy manifest
+data/cases/     dev (12), core (30, frozen), attack (15, frozen) cases and PDFs
+data/weather_fixtures/  recorded weather for replay
+eval/           evaluation protocol, comparison, analysis, PII and injection suites
+scripts/        case builder, release check, token measurement
+tests/          pytest suite and UI tests
+docs/           design, decisions, results, demo and handover notes
+```
 
-### Phase 5 protocol preparation (F-025)
+## Data and safety rules
 
-`uv run python eval/comparison/protocol.py prepare` creates a private verified
-**draft** with separate source inputs, grader answers and isolated three-mode task
-plans. It cannot execute workflows or make model calls. [Protocol, counts and
-executor prerequisites](docs/EVALUATION_PROTOCOL.md) explain the remaining shared
-packet, missing-date declaration, PDF review and live-quota requirements.
+- Synthetic data only. Do not enter real names, addresses or claim details; live
+  mode sends the narrative to the model and typed addresses to Photon.
+- `core_cases.json` and `attack_cases.json` are frozen for evaluation only. Never use
+  them for tuning or edit files listed in `data/cases/FREEZE.json`.
+- The policy PDF is licensed for educational use in this private repository only.
+- Runtime data stays in ignored `var/`.
 
+## Limitations
 
-Development comparison wiring: see [EVALUATION_RUNNER.md](docs/EVALUATION_RUNNER.md)
-for fake-only dry runs, shared sealed preparation, partial declaration dates and
-remaining gates before actual evaluation.
+Synthetic data and 30 core cases; one small model; regional modeled weather that
+cannot see a single house; READY not reached in the main run; keyword retrieval
+misses synonyms; PII and injection detectors miss some unusual inputs; local
+single-user prototype, not a hosted service.
 
-For a first app walkthrough, start with [DEV-009 and the test-case guide](docs/TEST_CASE_WALKTHROUGH.md).
-It explains the 12 development scenarios, held-out evaluation counts, what a
-completed workflow means, and the limits of the evidence behind the results.
+## Project documents
+
+[SRS](SRS.md) · [PLAN](PLAN.md) · [HANDOVER](docs/HANDOVER.md) (start here) ·
+[CONSTRAINTS](docs/CONSTRAINTS.md) · [DECISIONS](docs/DECISIONS.md) ·
+[API](docs/API.md) · [labeling guidelines](docs/labeling_guidelines.md) ·
+[PII](docs/PII.md) · [injection defenses](docs/INJECTION_DEFENSES.md) ·
+[tracing](docs/TRACING.md) · [work files](docs/work/README.md) ·
+[AI use disclosure (draft)](docs/AI_DISCLOSURE.md)
