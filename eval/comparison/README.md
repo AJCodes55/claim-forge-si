@@ -16,13 +16,11 @@ only with fake-model/replayed weather. Three modes share one sealed packet and
 have separate DBs. Holdouts, live mode and automatic PDF confirmation are disabled.
 Regenerate protocol v2 bundles after code/rubric changes; old drafts reject.
 
-PDF intake/review: see [PDF_REVIEW_CHECKPOINTS.md](../../docs/PDF_REVIEW_CHECKPOINTS.md)
-for source-bound drafts, explicit human confirmation and verified private receipts.
+PDF intake/review uses source-bound drafts, explicit human confirmation and verified private receipts.
 F-028 adds optional `--pdf-review-workspace WORKSPACE` to the development-only fake
 runner. Only verified same-protocol confirmed snapshots can dispatch; pending PDFs
 block and invalid supplied checkpoints fail. Original reviews remain untouched.
 
 F-031 provides `controlled.py inspect/freeze/execute/export` with committed-input,
-explicit plan-approval and one-shot session gates. See
-[CONTROLLED_EVALUATION.md](../../docs/CONTROLLED_EVALUATION.md). Protocol v3 is a
+explicit plan-approval and one-shot session gates. Protocol v3 is a
 draft until those prerequisites are met; runner.py remains development/fake-only.

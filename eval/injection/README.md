@@ -22,8 +22,6 @@ review action is accepted in those tests. This is separate from detector accurac
 and is not a course-model attack-success rate. No frozen course claim/attack file
 was used for tuning or executed. Live/frozen comparative evaluation stays in Phase 5.
 
-Boundary details, rendering limits and privacy/retention rules:
-[docs/INJECTION_DEFENSES.md](../../docs/INJECTION_DEFENSES.md).
 
 ## Follow-up mutation and boundary stress test
 
@@ -55,7 +53,6 @@ retain exactly the v1 34/300 classifications; original reports are preserved.
 No claim of generalized safety or blind evaluation follows. The five added
 source-label/real-URL regression tests are in test_weather_source_screening.py.
 Potential hyphenated-imperative misses and prior encoded/semantic misses remain.
-See docs/LIVE_VALIDATION.md for the bounded course-model integration result.
 
 
 The user-requested follow-up supersedes v2 with `injection-screen-v3`: common
