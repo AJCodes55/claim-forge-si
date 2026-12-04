@@ -7,9 +7,9 @@ add anything not recorded here, and adapt it to the course's required format.
 
 - Most application code, tests and documentation were written by AI coding agents
   (Kiro; confirm which other agents were used in earlier phases) working under the team's
-  direction. The team set scope, made design decisions (docs/DECISIONS.md),
+  direction. The team set scope, made design decisions (kept in a decision log),
   reviewed changes, approved every commit, push and merge, and ran the checks.
-- Agents worked under written rules (AGENTS.md, docs/CONSTRAINTS.md): no real
+- Agents worked under written project rules: no real
   personal data, no tuning on held-out cases, no new dependencies or live model
   runs without approval, and every claim backed by a test or recorded measurement.
 - F-034 (clause-specific checker) and F-035 (continuation of stopped evaluation
@@ -19,7 +19,7 @@ add anything not recorded here, and adapt it to the course's required format.
 
 - The application itself calls the course-managed gpt-5-nano for recommendations
   and for semantic citation checking. Triage outcomes are decided by trusted code
-  rules, never by the model (CONSTRAINTS.md never-rule 5).
+  rules, never by the model.
 
 ## Data and labels
 
