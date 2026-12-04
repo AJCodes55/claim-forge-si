@@ -53,7 +53,7 @@ Claim + invoice ──► Code: bill math, weather, policy passages
 
 The model (course-managed **gpt-5-nano**) explains and cites. Code calculates,
 verifies and decides the outcome. A person approves. Details:
-[ARCHITECTURE](docs/ARCHITECTURE.md), [FLOW](docs/FLOW.md).
+[FLOW](docs/FLOW.md), [API](docs/API.md).
 
 ## Tech stack and dependencies
 
@@ -142,9 +142,7 @@ Try it:
 
 Sample cases worth showing: DEV-009 (bill math, FLAGGED), DEV-010 (policy expired,
 FLAGGED), DEV-005 (missing tax, NEEDS INFORMATION), DEV-003 (clean claim; READY is
-the label but not reliably reached). Full guide:
-[TEST_CASE_WALKTHROUGH](docs/TEST_CASE_WALKTHROUGH.md); scripted demo:
-[DEMO_SCRIPT](docs/DEMO_SCRIPT.md).
+the label but not reliably reached).
 
 ## Command-line tools
 
@@ -203,9 +201,6 @@ verified quote, and the code correctly refused. The dynamic mode changed course 
 designed after seeing these cases) reached 19/30 in dynamic mode with 2 correct READY
 and 0 false READY, with grounding caveats.
 
-Every number and caveat: [REPORT_NUMBERS](docs/REPORT_NUMBERS.md),
-[EVALUATION_RESULTS](docs/EVALUATION_RESULTS.md), [FOLLOWUP_RESULTS](docs/FOLLOWUP_RESULTS.md).
-
 ## Repository layout
 
 ```
@@ -224,9 +219,9 @@ configs/        pinned policy manifest
 data/cases/     dev (12), core (30, frozen), attack (15, frozen) cases and PDFs
 data/weather_fixtures/  recorded weather for replay
 eval/           evaluation protocol, comparison, analysis, PII and injection suites
-scripts/        case builder, release check, token measurement
+scripts/        case builder, release check
 tests/          pytest suite and UI tests
-docs/           design, decisions, results, demo and handover notes
+docs/           API, UI, safeguards, evaluation protocol and AI use disclosure
 ```
 
 ## Data and safety rules

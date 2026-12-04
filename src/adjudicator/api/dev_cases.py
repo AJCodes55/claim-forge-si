@@ -1,4 +1,4 @@
-"""Read-only development-case picker source for the local UI (TEAM_FOLLOWUPS).
+"""Read-only development-case picker source for the local UI.
 
 Only data/cases/dev_cases.json is ever opened; core/attack evaluation files are not.
 Each record is projected to an allowlist of claim/declaration fields, so labels,

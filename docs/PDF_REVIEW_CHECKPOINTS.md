@@ -81,7 +81,7 @@ cryptographic human identity guarantee is claimed.
 
 No real human confirmation is supplied by this implementation. F-028 lets the
 development-only fake runner consume same-protocol confirmed snapshots with
---pdf-review-workspace (see EVALUATION_RUNNER.md). Missing/pending reviews still
+--pdf-review-workspace. Missing/pending reviews still
 block; invalid supplied checkpoints fail. Original review DBs stay read-only during
 consumption and status exports never authorize execution. Keep these intake DBs free of
 investigations so they remain reusable source snapshots. Never point the ordinary

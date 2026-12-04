@@ -4,7 +4,7 @@ Local checkpoint on `feature/phase4-progress-evidence-ui`, based on merged intak
 PR #12 / 5d0ebde. User authorized the final stress pass and checkpoint commit; push this completed
 feature under the standing handoff agreement. PR merge remains a user action. UI styling is an
 initial functional screen; design polish and dataset import remain deferred to
-teammates (TEAM_FOLLOWUPS.md). Human review/resume/recovery controls are F-023.
+teammates. Human review/resume/recovery controls are F-023.
 
 ## Try it safely
 

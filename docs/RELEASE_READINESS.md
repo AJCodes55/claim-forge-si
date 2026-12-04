@@ -105,7 +105,7 @@ The gate creates a new directory rather than erasing old results. For a fresh
 manual demo, stop its server and choose another SQLite/upload directory. Keep old
 artifacts for audit. Never delete/reset a working DB, reuse frozen case IDs for
 prompt tuning, or copy a live database while its WAL writer is running. See
-ROLLBACK.md for private backup guidance; this document authorizes no deletion.
+Back up private data before any cleanup; this document authorizes no deletion.
 
 Release blockers: incorrect arithmetic, unsupported material findings, unauthorized
 actions, review/confirmation bypass, lost durable state, unmasked secrets/PII or

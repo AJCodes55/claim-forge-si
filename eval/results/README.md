@@ -9,9 +9,7 @@ uv run python eval/results/build_examples.py
 ```
 
 The --for-quality check intentionally rejects these fixtures. Python semantic
-validation supplements the generated manifest/result JSON schemas. See
-[contract and exporter mapping](../../docs/EVALUATION_RESULTS_CONTRACT.md) and
-[analysis agent handoff](../../docs/ASHUTOSH_EVALUATION_HANDOFF.md).
+validation supplements the generated manifest/result JSON schemas.
 
 The nine planned tasks cover three saved predictions and six non-result terminal
 states, including blocked, failed, invalid, cancelled, interrupted and lost results.

@@ -24,3 +24,8 @@ var/
 .agents/
 
 # Planning documents and project Markdown files are intentionally not ignored.
+# Local editor and OS files
+.DS_Store
+.vscode/
+.playwright-mcp/
+*.code-workspace
