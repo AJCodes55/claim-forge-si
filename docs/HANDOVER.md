@@ -8,8 +8,8 @@ automatically, and offers exactly AM and PM.
 **Push rule (AJ, 2026-11-21):** commit completed work locally, but push only when AJ
 explicitly says so. This overrides the standing push authorization in AGENTS.md.
 
-**Active branch:** docs/readme-refresh (local, not pushed, no PR): README rewritten
-as a project page. feature/phase4-real-sample-addresses merged in PR #36.
+**Active branch:** none. docs/readme-refresh (README rewrite) merged in PR #37
+(merge 5d8e4eb); feature/phase4-real-sample-addresses merged in PR #36.
 F-046 replaces the fictional sample address labels with nearby real public
 addresses. F-047 hides the SYNTHETIC: marker in sample stories (data unchanged).
 F-048 removes the Saved run selector and Selected run row, and opens source
