@@ -233,8 +233,6 @@ docs/           design, decisions, results, demo and handover notes
 
 - Synthetic data only. Do not enter real names, addresses or claim details; live
   mode sends the narrative to the model and typed addresses to Photon.
-- `core_cases.json` and `attack_cases.json` are frozen for evaluation only. Never use
-  them for tuning or edit files listed in `data/cases/FREEZE.json`.
 - The policy PDF is licensed for educational use in this private repository only.
 - Runtime data stays in ignored `var/`.
 
@@ -245,11 +243,3 @@ cannot see a single house; READY not reached in the main run; keyword retrieval
 misses synonyms; PII and injection detectors miss some unusual inputs; local
 single-user prototype, not a hosted service.
 
-## Project documents
-
-[SRS](SRS.md) · [PLAN](PLAN.md) · [HANDOVER](docs/HANDOVER.md) (start here) ·
-[CONSTRAINTS](docs/CONSTRAINTS.md) · [DECISIONS](docs/DECISIONS.md) ·
-[API](docs/API.md) · [labeling guidelines](docs/labeling_guidelines.md) ·
-[PII](docs/PII.md) · [injection defenses](docs/INJECTION_DEFENSES.md) ·
-[tracing](docs/TRACING.md) · [work files](docs/work/README.md) ·
-[AI use disclosure (draft)](docs/AI_DISCLOSURE.md)
