@@ -52,8 +52,7 @@ Claim + invoice ──► Code: bill math, weather, policy passages
 ```
 
 The model (course-managed **gpt-5-nano**) explains and cites. Code calculates,
-verifies and decides the outcome. A person approves. Details:
-[FLOW](docs/FLOW.md), [API](docs/API.md).
+verifies and decides the outcome. A person approves.
 
 ## Tech stack and dependencies
 
@@ -166,8 +165,7 @@ uv run adjudicator case-state --case-id CASE-ID
 uv run adjudicator export-trace --case-id CASE-ID --run-id RUN-ID > trace.json
 ```
 
-All subcommands: `uv run adjudicator --help`. Review, resume and recovery JSON
-formats: [REVIEW_RESUME](docs/REVIEW_RESUME.md), [RECOVERY](docs/RECOVERY.md).
+All subcommands: `uv run adjudicator --help`.
 
 ## Tests and release check
 
@@ -179,8 +177,7 @@ uv run python scripts/check_local_release.py  # real server, nine end-to-end gro
 
 The release check starts its own server on fresh storage with a fake model and
 replayed weather, and never touches your database. A pass shows the system works
-end to end; it is not a measure of model quality. See
-[RELEASE_READINESS](docs/RELEASE_READINESS.md).
+end to end; it is not a measure of model quality.
 
 ## Results
 
@@ -221,7 +218,7 @@ data/weather_fixtures/  recorded weather for replay
 eval/           evaluation protocol, comparison, analysis, PII and injection suites
 scripts/        case builder, release check
 tests/          pytest suite and UI tests
-docs/           API, UI, safeguards, evaluation protocol and AI use disclosure
+docs/           AI use disclosure, evaluation protocol, labeling guidelines
 ```
 
 ## Data and safety rules
