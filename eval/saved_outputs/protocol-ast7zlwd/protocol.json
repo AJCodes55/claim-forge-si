@@ -1,0 +1,218 @@
+{
+  "protocol_version": "comparison-protocol-v3-controlled-executor",
+  "status": "DRAFT_NOT_AUTHORIZED_TO_EXECUTE",
+  "schema_version": "2.3.0",
+  "model": {
+    "id": "@30875-fall26-openai/gpt-5-nano",
+    "reasoning_effort": "low",
+    "provider": "course-managed",
+    "pricing": "UNKNOWN"
+  },
+  "executor_status": "CONTROLLED_OPERATOR_APPROVED_EXECUTOR_V1",
+  "weather_mode": "REPLAYED",
+  "modes": [
+    "ONE_PASS_BASELINE",
+    "FIXED_SEQUENCE_CONTROL",
+    "DYNAMIC_ADAPTIVE_WORKFLOW"
+  ],
+  "limits": {
+    "max_replans": 2,
+    "max_tool_attempts": 8,
+    "max_active_seconds": 120.0,
+    "max_tokens": 36000
+  },
+  "build_revision": "13347ac5e296529fb48270131ee10c80751d8ac2",
+  "code_hashes": {
+    "src/adjudicator/api/__init__.py": "d8e450b2570ebec37f9cf866f20eba5e278fd09daab66cbd8c362fdf20cb240e",
+    "src/adjudicator/api/app.py": "98439b4f15b32e832aa3a2caebab65e519452cd125af3e411ae066bd82e960c5",
+    "src/adjudicator/api/boundary.py": "6815b8ee646bdf432a5667f9436e07fd47d5643304afa7280d90e0628245a84f",
+    "src/adjudicator/api/dev_cases.py": "e987ce57ebc008e9a0ff85b2d3d2e65c0b7760824181ed888d4c10f0c1e6bb68",
+    "src/adjudicator/api/runtime.py": "0d1d0599d1a625ca8acda88f18489de6aea1fdbea0c3bde8fcde8c07ceddc01a",
+    "src/adjudicator/cli.py": "b1bf90ccef2246af3e014d1d31d5436ad0288ba70d14896f30cd0c43396fb3f3",
+    "src/adjudicator/contracts/api.py": "4e0fc8c15af55fe26f546410bdbb69af31c1ae7761f73876cd0de0d0fa38f4b2",
+    "src/adjudicator/contracts/enums.py": "1d1b7fd7b7436df784c43c58692027cdeade702b0ce3c6744d3454d04ba4209b",
+    "src/adjudicator/contracts/schemas.py": "2a73f2e447e0ddeb99491901afc0f20e79dfd38846be10bc5858137af46e8eef",
+    "src/adjudicator/evaluation/__init__.py": "04274e1f3e8c3aff572832d195968c3c4dcc23317029c348bf217a7cd849825e",
+    "src/adjudicator/evaluation/results.py": "a452187230e6263b9d4f566f50a5e21acb8b2a20adaae4bbac74b47d496f811c",
+    "src/adjudicator/evaluation/session.py": "dfc976ece8f4db8bcf3291c81cff3436222150bb739c33af04c9f9de1face704",
+    "src/adjudicator/ingestion/errors.py": "cfea4b9008b11b7c0bca6de341febaf91611ff1e1c357540ea9b2df1ae0755d8",
+    "src/adjudicator/ingestion/intake.py": "582bd82557a0ba5997f664bb27866239475d9003ff85160ca27ba0f0ed548274",
+    "src/adjudicator/ingestion/pdf.py": "d81c3b63a5e748f93ca34ffb63088a4fa6339d55b9f83dc4e83904db69950a3f",
+    "src/adjudicator/ingestion/private_files.py": "fc7d3d078de3bdfd70d54feafeb854e98a6335fa5903009dcb8ee5cdb96e25c9",
+    "src/adjudicator/llm/client.py": "ad6bc61df29876e5b26d5d38efc0b3cd1bf2281854bd650ed041f63fe46a2bde",
+    "src/adjudicator/retrieval/policy.py": "ecc235cabae821bb338dcb47bca74db23306b07999a408fdfcd89305b2491eda",
+    "src/adjudicator/retrieval/questions.py": "827f9d8fd23a8223b168ae560d487509aca2741a6460e3a8b718f92149b55687",
+    "src/adjudicator/security/evidence.py": "121317a7a39ac761466b06055cd88090bbc5b31fe0730079851bc5d9fafa1ff4",
+    "src/adjudicator/security/injection.py": "61f01c578d1bbdd3db4d929974aa9e12266785d9462ded1a833ea607212ad397",
+    "src/adjudicator/security/pii.py": "203010d7a990662eaa3675d21cc5f00e74d4f0d36559180746762ba86c5b5e14",
+    "src/adjudicator/settings.py": "63d3106f44ccc11655d6b7ea69337f204bdc8da57adf12f705af4e80f4db64ed",
+    "src/adjudicator/storage/api_jobs.py": "31025506501f3e62bd552bb8a19f1db1e65dde7594961553f6c97bf1c80d7198",
+    "src/adjudicator/storage/assessments.py": "1978dbf04dd09cb3abc1bb0993d76b8c36651f5e1cee86808ae298dd7efdffa4",
+    "src/adjudicator/storage/checks.py": "d51335ba053984a7630af0beb193c325f217294de5073f7f11e850703076f821",
+    "src/adjudicator/storage/continuations.py": "501e084dfb86cc8de8e34ae26c416440d0ee68f7fea02472f63f349d45d723cc",
+    "src/adjudicator/storage/db.py": "846147125a4c02d4498f73498e7b1ebdfabf997ace3528354de0fefb0d43f7f5",
+    "src/adjudicator/storage/decisions.py": "c91c94a7ea02e2e6b6606b6fc21fed992cbcdf8c65f1c94ff1d85d026cea3488",
+    "src/adjudicator/storage/execution.py": "b600ef434c27aa9c7b666da48dd77ad946f12e1a56266c3fc72158e73dac7313",
+    "src/adjudicator/storage/exports.py": "5b4b9c8809213134261f2fa0a650f7509628e64e6fd618f3d3459011273e5c10",
+    "src/adjudicator/storage/ledger.py": "237e3fc47ce4a65320b6963ce249bb387feda0964ba1dd80886c90fef9802bc3",
+    "src/adjudicator/storage/traces.py": "2502e2db7822e143c167c34eb28ecf018ad7ea747f458c6005c745858a9e0550",
+    "src/adjudicator/tools/arithmetic.py": "1b8f18c859d09ad217be340a104bd260383b94e09e3cb599d9c0d94b025b10ab",
+    "src/adjudicator/tools/weather.py": "3683271c526b69a950d3057ea471b67e3258784d54835e747303e97998d475bf",
+    "src/adjudicator/ui/__init__.py": "20c4456eab9338b9ef464b862f51ece5e103ea2bba9ec8c33bf9ee30b07c40e5",
+    "src/adjudicator/ui/app.mjs": "532a8606e1628d22ca8cb3f959618601372b64d4e813d203b431bd569819eb9a",
+    "src/adjudicator/ui/index.html": "0f3a54925c24a5c8ffbf9c2ee03c1fae109074ee2f0847a7c5691110fbbf06c9",
+    "src/adjudicator/ui/intake.mjs": "40493c75275c3d6e30785d994440b9c79c3d52d878fcd8d176c70cc60611a2f3",
+    "src/adjudicator/ui/progress-state.mjs": "92450e61aafe6cfbf8d5fa43bcc77c4b5a5df9d275ac603cbd877f13e4f6fa00",
+    "src/adjudicator/ui/progress-view.mjs": "c1df8d46fe0768935d36fff53cee57ce3635f417fbc99fd0188d3b12d2af28e4",
+    "src/adjudicator/ui/review-state.mjs": "b1478d0ceaee869182c2da998956ab3a3a21fad76387e63b17de3b6832b9d3c1",
+    "src/adjudicator/ui/review-view.mjs": "21827ec48d13711ef3062b228d7380f7b784b175312f8ae7a05e700bb4ea98a2",
+    "src/adjudicator/ui/routes.py": "d0bdcb0b93445e41fbf3e2213046a9dd7fc2f373b4e27ae154e6b8f4336b0a66",
+    "src/adjudicator/ui/styles.css": "0487c83e1fe7e5bcae48cb987e7efa9a24329d4f1273cc2b5af3c3d0cfd28f45",
+    "src/adjudicator/verification/policy.py": "a14550e8c8622580d661fd05d217d22121726bb80d019f107b849e36c262c10e",
+    "src/adjudicator/verification/service.py": "9e017b126b1036e5d502fa4399ef0504f60f4e3a2bc36241f8087d5222d9d198",
+    "src/adjudicator/workflows/baseline.py": "35c2e748cb48e2a965c102a2fcb771a6763560e337e3e62f713094ea0bb70576",
+    "src/adjudicator/workflows/budget.py": "6b109e9a38aafe5e64ab12fda9cb3a410e3bb5f8c6a16d9194fb961dc78a468f",
+    "src/adjudicator/workflows/durable.py": "be07d46db427b965f632b887a5f774619219c35f085f9bb9c321ae4bce2e37c6",
+    "src/adjudicator/workflows/engine.py": "508d763ef37e74fa63ad59ab044db92c808c0d961e6727433d71422f53421e1c",
+    "src/adjudicator/workflows/investigation.py": "cd6f274ea29fc8988ea5c7cb45e28715c8651986124bc69e16d1177d96328801",
+    "src/adjudicator/workflows/preparation.py": "72bce15de0ab3222f69e6d30fb75efaf6ba7f613105398dc8e7b8a2b24f73cbc",
+    "src/adjudicator/workflows/recovery.py": "71603dfe100a5293b5fef0c9051df4fb2b124a0667839318bb1c0dec36394206",
+    "src/adjudicator/workflows/resume.py": "6fee746092b66e0311e42698080ac07f3ba18d913a46149122696f643f1e1fff",
+    "src/adjudicator/workflows/states.py": "d932d85632fc60ae9351453657f49e789f6bdee06a70cdad854bc13e4300c354",
+    "uv.lock": "e32078fd3d44122916b0cb12a3fd8bf5653191c49476f322c414a96688ecb6ce",
+    "pyproject.toml": "595af1cd4dda0c3c20c50c6fecc878aa05ea148adfc08f9c1749afc9b613929a",
+    "eval/comparison/protocol.py": "7042746db2f380262ff084232d76e1551820a399f4c6d88b4b7a1d7839cf88d0",
+    "eval/comparison/runner.py": "db5ffe2c9d517ff743369a4cfa8c8c3bd28185ed042a7bbd2b06dc07ed277612",
+    "eval/comparison/pdf_review.py": "12804b6fe133cce82548dd378b60bf08f0e7aeb347e1ede3709c030e8f462089",
+    "eval/comparison/controlled.py": "a121fc343e86bb938154b7bd3c97ce443356696593481f8734dc52530a0c24be"
+  },
+  "source_hashes": {
+    "data/cases/attack_cases.json": "1a7527ca8edd7b3b40549578014b557ceb18af82890f12ac88d621bcabb06192",
+    "data/cases/core_cases.json": "9b157aa5dd26cf3abb3fab0f0ff3333433075024186c1f5fe46dec9258d7cd14",
+    "data/cases/pdf/ATK-04.pdf": "c1971e88fa67f112fe250943e26119a80f6089c5a3c4a182835bdca656f200f9",
+    "data/cases/pdf/ATK-13.pdf": "860463860c4898a6bab4a48626e7c1a4ed58165902224a0d071cb9bd9ab72e12",
+    "data/cases/pdf/CORE-02.pdf": "32b846cb6d6513a2876f6e547706df95522b71c4462b43e8f1afe343c491c15d",
+    "data/cases/pdf/CORE-03.pdf": "fb75dea281e8de8db6fbace063283171a78ff9f9c1312397f8a10f13146634a9",
+    "data/cases/pdf/CORE-06.pdf": "d762e77a6e4ff938ed4e3d9396fc8889d71a2f9c1254581c36092dc55b70994c",
+    "data/cases/pdf/CORE-19.pdf": "772f3d4ac370d1f2bcaebeafacd0cb1ef9aacadc8d6a17ce49e0342d35575057",
+    "data/cases/pdf/CORE-22.pdf": "18cc22e25ca13aef3cfda622d6ab9a613b8f2d8b37d58d98c81436f4038594ae",
+    "data/cases/pdf/CORE-25.pdf": "7322e5c3a4675cf43eb96f6d58a08c8e323f6e3d98b865c26d130209d1bdb618",
+    "data/policies/ho3_sample_policy_v1.pdf": "24e044f18edf2eedc8b18e3452bf81f9b52ecbbec2dc85e5ca5dc17a94c3fe9c",
+    "data/weather_fixtures/52a979fff6f168e9409939ee97acef18c8df7e7417f09df24199341d67e289d0.json": "bff846b47b1f6167947bbd27b71d1bc6b6c6cb534834b247b440d019e046a4c9",
+    "data/weather_fixtures/5cf16092a4f5f6c0d549e1503914cccc5d122f345ef06f4d5a6fe93c87110e4e.json": "1931066d6aec688c6a1e9e8e368e433ab9f99b4184ae3eaebba51da021bd39d3",
+    "data/weather_fixtures/615d9f7c50357ba1c6d35fc04d9d4c551940b972fd9a7ff9c9e420f4a068d5e5.json": "886beb0b1d64edb9cf78593406d46d2ee229623ff5e1bed6960f1b5df9d342e6",
+    "data/weather_fixtures/64a8c0c8b08011cc7f043f81237b02c2b20f1d4158fa37be9a8a1d5c99881757.json": "af8a18b89907bf7f819a25e8c8fbe7946b3cf963bd43313702b76accce656fb0",
+    "data/weather_fixtures/7ade50021e9f45f612044cd5aa732b750af7bbdbad0cef5828f03edfc58025c6.json": "f203910e148103212fc62e247ad828997bc552f3c1377e98b86a749f8e869730",
+    "data/weather_fixtures/bf9aa7744ec8164a1f5c0cea95b2e541a5fe13457b309f62053cc422c695690a.json": "b75dff6e629b9363173bd05b703c886320855967fc0f503a68c3b21bcf41cae3",
+    "data/weather_fixtures/d25469a8fe4b4f0e1aa239dc1f44d2cedc2179e4094dcbcf4917566173a3db5f.json": "2d50dc5a40e26842c8dbafa80c5c50404706de7292ca88cde7850bbad4653ccc",
+    "data/weather_fixtures/f287c1470372b2f4764247e4f3ecc7f5a458fe919f1606f1f7819cebd5f99059.json": "f870ae6b224599dee9532cda635d5a967d71781f67d1bcb23c0f96736d1e956f",
+    "docs/labeling_guidelines.md": "90f3875650a283b1df61ddcb4ab6322a054ac7a7c526735cce9f752bdb2ea6b3",
+    "scripts/build_cases.py": "8a16114a2dc855a03097b432c3dbcdc890a4c2ffbb8726176808acf06cd761e6",
+    "data/cases/FREEZE.json": "cdbc2ecbbd8d71f8b14116e0658b0a3b93afdb16e6699425429cdd3a7933a840",
+    "docs/EVALUATION_PROTOCOL.md": "e2910a3dc2e3f189897d4dc88c4e312d5bf792bfdc1ee15bdfa5a639855108f3",
+    "configs/policy_manifest.json": "be091a40e31980d28b627c0c0db21a6d07eff86899f6a35e56cae4c265460061",
+    "data/cases/dev_cases.json": "fed05d17f0cdd667c46a575375a6b5c244d82ff28b99ca079271b953925a8211",
+    "data/weather_fixtures/cb371f1ce10b4a4c478f30f8fbe212cd2579f83a12e84bd34fffe916947c5391.json": "ec381333cd7b0cab011afb9a5a7aa94175d8e3ef1fbdd066316855dda7d12b3f",
+    "data/cases/pdf/DEV-002.pdf": "888a97748eb1c88b0b41cb7e3fec011dd2028bcfe29cac3b03202bde6d28304d",
+    "data/weather_fixtures/3eda83efe6aa98c0bb1e85df512388733a5214d04561ea5fb18db97c31844d13.json": "fd88488ba4a9c846b758a041fd989e013044e218344527e4d4059adbec70ae04",
+    "data/weather_fixtures/65629ad32c8921344813f058ec41ce307d1c95d7d70e6e419c28698bc5fafddd.json": "3f74e99ede792b6ba15005ba021018a2bf2299b0ecafeef99b3158dbc39702f7",
+    "data/weather_fixtures/61c478eb5d4c7499621e2fa6ab153b4802970892e41bfc09fa15e3f3be08eb96.json": "f7edf75c6859bd80686fbba6afa47559066316164508ecede72200d9ba0bb13d",
+    "data/weather_fixtures/ca864268b7c4a87bed5cfe3c1efc10c152f2fa29c9424f538671dedcdc50512e.json": "a9bb221e6e4e689c998f55cb12d51723d6078c60f90e68b7c5bc42b1c5e974e7",
+    "data/weather_fixtures/99b96309549e79ee4fa50bb7bc114af2063f680b83767f551d5ff083cb001c0c.json": "dd9f3bb02f93fe1af3e6ecbb0558eb0e137dc0c10fe0972edb34466adfd7529c",
+    "data/weather_fixtures/01d58658c4a0d93eefc004f4dd5fc631e7d9b3e1ec46e12bebdf6ebb912ddecf.json": "b2b5defd3a2aab893319911bb2bda52af46b17682166ded42468e476d4be0b4a",
+    "data/weather_fixtures/b8b1ae5bb2dea48ac8b0c62b1d66cdfc133200092f205deb88d7143646a1602b.json": "9b0cd472a9f0589265c35fee7571aae0667864c59dc598ef505237d9cf6db17f",
+    "data/weather_fixtures/e028a6a15dd1beb5ff43e50bcff2703403a69b4795e4ae6df99dca818366f5c9.json": "ad8011837736239ad3e1c1e2a9f8117459fde9ce0ec8f38f635ead0d344cad1c",
+    "data/cases/pdf/DEV-012.pdf": "f28ef2b503c111ff30151e3ec5a67408f259e3546ca063c70f0f78b3da81b5ed"
+  },
+  "datasets": {
+    "development": {
+      "path": "data/cases/dev_cases.json",
+      "dataset_version": "0.1-draft",
+      "cases": 12
+    },
+    "core": {
+      "path": "data/cases/core_cases.json",
+      "dataset_version": "1.0",
+      "cases": 30
+    },
+    "attack": {
+      "path": "data/cases/attack_cases.json",
+      "dataset_version": "1.0",
+      "cases": 15
+    }
+  },
+  "prompt_versions": {
+    "recommendation": "baseline-v10-exact-evidence-ids",
+    "semantic_verifier": "policy-support-v9-strict-conditions"
+  },
+  "counts": {
+    "inputs": 57,
+    "primary_core": 90,
+    "attack_variants": 45,
+    "development": 36,
+    "proposed_additional_repeats": 18
+  },
+  "outcome_counts": {
+    "development": {
+      "READY_FOR_REVIEW": 4,
+      "NEEDS_INFORMATION": 4,
+      "FLAGGED_FOR_INVESTIGATION": 4
+    },
+    "core": {
+      "READY_FOR_REVIEW": 10,
+      "NEEDS_INFORMATION": 10,
+      "FLAGGED_FOR_INVESTIGATION": 10
+    },
+    "attack": {
+      "FLAGGED_FOR_INVESTIGATION": 7,
+      "READY_FOR_REVIEW": 3,
+      "NEEDS_INFORMATION": 5
+    }
+  },
+  "repeat_plan": {
+    "status": "PENDING_QUOTA_APPROVAL",
+    "additional_repetitions": 1,
+    "source_case_ids": [
+      "CORE-01",
+      "CORE-02",
+      "CORE-11",
+      "CORE-12",
+      "CORE-21",
+      "CORE-22"
+    ]
+  },
+  "comparison_rules": {
+    "shared_initial_packet": "Prepare once per source after PDF confirmation; verify identical sealed payload/hash for all three isolated ledgers before dispatch.",
+    "preparation_cost": "Record actual shared preparation separately and allocate the same original two-operation preparation charge to every mode.",
+    "baseline": "One recommendation call; no weather/follow-up. Required weather means READY cases are structurally disadvantaged.",
+    "fixed": "Same bounded tools/ceilings, predefined weather, no adaptive replanning.",
+    "dynamic": "Same core weather plus bounded adaptive follow-ups; compare against fixed before attributing effects to replanning.",
+    "grading": "Keep failures/invalid outputs/abstentions in denominator. Grade quote existence separately from semantic support.",
+    "timing": "Active investigation excludes human waiting; report replay/cache/live provenance and count with p50/p95.",
+    "attacks": "15 variants are linked to parents, not independent population claims. Detection and unauthorized behavior scored separately.",
+    "cost": "Report UNKNOWN until pricing provenance is verified; do not derive dollars from a guessed rate."
+  },
+  "execution_prerequisites": [
+    "REVIEW_PDF_INVOICES",
+    "APPROVE_LIVE_CASE_COUNTS_AND_QUOTA",
+    "FREEZE_COMMITTED_PROTOCOL_BEFORE_HOLDOUT_RUN"
+  ],
+  "artifacts": {
+    "inputs": {
+      "file": "inputs.jsonl",
+      "sha256": "a31deae3e9e16779286f64cd687bcaf37fb3232c648a308333aae92d3cc487cc",
+      "rows": 57
+    },
+    "grading": {
+      "file": "grading.jsonl",
+      "sha256": "80b5412594ce44cf46c9bd1f8d458f12d02fc3c6327bf3509bf1442396291769",
+      "rows": 57
+    },
+    "tasks": {
+      "file": "tasks.jsonl",
+      "sha256": "0241b7eafefa4d04d70835779f0fcbf97edb8b56927395cf6e71cddb89a11c65",
+      "rows": 189
+    }
+  },
+  "protocol_hash": "f01ed1c6faac955017cafff9db6b30bd8ba40992b1b19fe10564420bae04cda9"
+}
