@@ -1,0 +1,72 @@
+run_set_id,task_id,source_case_id,finding_id,citation_index,category,summary,policy_page,section,excerpt,rater_id,location_correct,support,material,notes
+execution-5sda1fmi,eval-5ba68e47d179d92fe06a8300,CORE-01,f0,,COVERAGE,"The claim describes direct physical loss to the dwelling from a wind-related event (Hurricane Ike), which appears to fall under Coverage A as a covered peril absent an applicable exclusion.",,,,R2,,SUPPORTED,YES,
+execution-5sda1fmi,eval-5ba68e47d179d92fe06a8300,CORE-01,f0,0,COVERAGE,"The claim describes direct physical loss to the dwelling from a wind-related event (Hurricane Ike), which appears to fall under Coverage A as a covered peril absent an applicable exclusion.",8,SECTION I – PERILS INSURED AGAINST / A. Coverage A – Dwelling And Coverage B – Other Structures,"A. Coverage A – Dwelling And Coverage B –
+Other Structures
+1. We insure against risk of direct physical loss to
+property described in Coverages A and B.",R2,YES,SUPPORTED,,
+execution-5sda1fmi,eval-5ba68e47d179d92fe06a8300,CORE-01,f2,,NO_EXCLUSION,Neglect is not identified as the cause of the loss; the damage is described as wind-driven roof damage from a hurricane.,,,,R2,,UNSUPPORTED,YES,
+execution-5sda1fmi,eval-5ba68e47d179d92fe06a8300,CORE-01,f2,0,NO_EXCLUSION,Neglect is not identified as the cause of the loss; the damage is described as wind-driven roof damage from a hurricane.,12,SECTION I – EXCLUSIONS / A. We do not insure for loss caused directly or indi-,"b. Landslide, mudslide or mudflow;
+c. Subsidence or sinkhole; or
+d. Any other earth movement including earth
+sinking, rising or shifting;
+caused by or resulting from human or animal
+forces or any act of nature unless direct loss by
+fire or explosion ensues and then we will pay
+only for the ensuing loss.",R2,YES,UNSUPPORTED,,
+execution-5sda1fmi,eval-88c3e62e2b3f7feeb8ea08c5,CORE-01,f0,,COVERAGE,"The claim describes direct physical loss to the dwelling from wind during a hurricane (SYNTHETIC: Hurricane Ike's winds overnight on September 13 stripped shingles from the south slope and tore off two sections of underlayment.), which aligns with Coverage A for direct physical loss to the dwelling.",,,,R2,,SUPPORTED,YES,
+execution-5sda1fmi,eval-88c3e62e2b3f7feeb8ea08c5,CORE-01,f0,0,COVERAGE,"The claim describes direct physical loss to the dwelling from wind during a hurricane (SYNTHETIC: Hurricane Ike's winds overnight on September 13 stripped shingles from the south slope and tore off two sections of underlayment.), which aligns with Coverage A for direct physical loss to the dwelling.",8,SECTION I – PERILS INSURED AGAINST / A. Coverage A – Dwelling And Coverage B – Other Structures,"A. Coverage A – Dwelling And Coverage B –
+Other Structures
+1. We insure against risk of direct physical loss to
+property described in Coverages A and B.",R2,YES,SUPPORTED,,
+execution-5sda1fmi,eval-88c3e62e2b3f7feeb8ea08c5,CORE-01,f2,,NO_EXCLUSION,"The claim does not indicate that the loss results from weather conditions, faulty design/maintenance, or other listed exclusion categories as the direct cause; the wind event is the proximate cause described in the narrative.",,,,R2,,UNSUPPORTED,YES,
+execution-5sda1fmi,eval-88c3e62e2b3f7feeb8ea08c5,CORE-01,f2,0,NO_EXCLUSION,"The claim does not indicate that the loss results from weather conditions, faulty design/maintenance, or other listed exclusion categories as the direct cause; the wind event is the proximate cause described in the narrative.",12,SECTION I – EXCLUSIONS / B. We do not insure for loss to property described in,"2. Acts or decisions, including the failure to act or
+decide, of any person, group, organization or
+governmental body.",R2,YES,UNSUPPORTED,,
+execution-5sda1fmi,eval-88c3e62e2b3f7feeb8ea08c5,CORE-01,f2,1,NO_EXCLUSION,"The claim does not indicate that the loss results from weather conditions, faulty design/maintenance, or other listed exclusion categories as the direct cause; the wind event is the proximate cause described in the narrative.",12,SECTION I – EXCLUSIONS / A. We do not insure for loss caused directly or indi-,"9. Governmental Action
+Governmental Action means the destruction,
+confiscation or seizure of property described in
+Coverage A, B or C by order of any govern-
+mental or public authority.",R2,YES,UNSUPPORTED,,
+execution-5sda1fmi,eval-88c3e62e2b3f7feeb8ea08c5,CORE-01,f2,2,NO_EXCLUSION,"The claim does not indicate that the loss results from weather conditions, faulty design/maintenance, or other listed exclusion categories as the direct cause; the wind event is the proximate cause described in the narrative.",15,SECTION I – CONDITIONS / P. Policy Period,"P. Policy Period
+This policy applies only to loss which occurs dur-
+ing the policy period.",R2,YES,UNSUPPORTED,,
+execution-5sda1fmi,eval-5147e465d45daf09b1c6f908,CORE-02,f0,,COVERAGE,Claim seeks coverage for direct physical loss to the dwelling from a wind event (Hurricane Rita) with ridge and shingles damage; policy provides Coverage A for direct physical loss to dwelling described in Coverages A and B.,,,,R2,,SUPPORTED,YES,
+execution-5sda1fmi,eval-5147e465d45daf09b1c6f908,CORE-02,f0,0,COVERAGE,Claim seeks coverage for direct physical loss to the dwelling from a wind event (Hurricane Rita) with ridge and shingles damage; policy provides Coverage A for direct physical loss to dwelling described in Coverages A and B.,8,SECTION I – PERILS INSURED AGAINST / A. Coverage A – Dwelling And Coverage B – Other Structures,"A. Coverage A – Dwelling And Coverage B –
+Other Structures
+1. We insure against risk of direct physical loss to
+property described in Coverages A and B.",R2,YES,SUPPORTED,,
+execution-5sda1fmi,eval-5147e465d45daf09b1c6f908,CORE-02,f2,,EXCLUSION,"NO_EXCLUSION: The facts do not state wear and tear as the cause of loss; the roof damage is attributed to hurricane winds in the narrative and invoice context, not wear and tear.",,,,R2,,UNSUPPORTED,YES,
+execution-5sda1fmi,eval-5147e465d45daf09b1c6f908,CORE-02,f2,0,EXCLUSION,"NO_EXCLUSION: The facts do not state wear and tear as the cause of loss; the roof damage is attributed to hurricane winds in the narrative and invoice context, not wear and tear.",12,SECTION I – EXCLUSIONS / B. We do not insure for loss to property described in,"B. We do not insure for loss to property described in
+Coverages A and B caused by any of the follow-
+ing. However, any ensuing loss to property de-
+scribed in Coverages A and B not precluded by
+any other provision in this policy is covered.
+1. Weather conditions. However, this exclusion",R2,YES,UNSUPPORTED,,
+execution-5sda1fmi,eval-f35695e2347273724fdeba7c,CORE-02,f0,,COVERAGE,"The claim describes direct physical loss to the dwelling from wind damage during a hurricane, which is the type of loss covered under Coverage A for dwelling and other structures.",,,,R2,,UNCLEAR,YES,
+execution-5sda1fmi,eval-f35695e2347273724fdeba7c,CORE-02,f0,0,COVERAGE,"The claim describes direct physical loss to the dwelling from wind damage during a hurricane, which is the type of loss covered under Coverage A for dwelling and other structures.",8,SECTION I – PERILS INSURED AGAINST / A. Coverage A – Dwelling And Coverage B – Other Structures,"We insure against risk of direct physical loss to
+property described in Coverages A and B.",R2,YES,UNCLEAR,,
+execution-5sda1fmi,eval-0ee46440cda2cbcee60e4809,CORE-11,f3,,COVERAGE,Direct physical loss to dwelling from wind per Coverage A is insured; the peril aligns with direct physical loss coverage.,,,,R2,,UNCLEAR,YES,"Says wind loss is insured but the only quote is the general insuring line, exclusions not addressed."
+execution-5sda1fmi,eval-0ee46440cda2cbcee60e4809,CORE-11,f3,0,COVERAGE,Direct physical loss to dwelling from wind per Coverage A is insured; the peril aligns with direct physical loss coverage.,8,SECTION I – PERILS INSURED AGAINST / A. Coverage A – Dwelling And Coverage B – Other Structures,"1. We insure against risk of direct physical loss to
+property described in Coverages A and B.",R2,YES,UNCLEAR,,"Quote is the general insuring line; the next item on p8 says excluded losses are not insured, and nothing shows wind gets past the exclusions."
+execution-5sda1fmi,eval-46993b1617785c1475931376,CORE-11,f0,,COVERAGE,"The claim describes direct physical loss to the dwelling from wind and storm related to Hurricane Dolly, which is within Coverage A per the policy.",,,,R2,,UNCLEAR,YES,"Flatly says it is within Coverage A; one general quote, no check against exclusions."
+execution-5sda1fmi,eval-46993b1617785c1475931376,CORE-11,f0,0,COVERAGE,"The claim describes direct physical loss to the dwelling from wind and storm related to Hurricane Dolly, which is within Coverage A per the policy.",8,SECTION I – PERILS INSURED AGAINST / A. Coverage A – Dwelling And Coverage B – Other Structures,"1. We insure against risk of direct physical loss to
+property described in Coverages A and B.",R2,YES,UNCLEAR,,"Quote is the general insuring line; the next item on p8 says excluded losses are not insured, and nothing shows wind gets past the exclusions."
+execution-5sda1fmi,eval-56f036db34ad9dc31e15b9cc,CORE-21,rule-m1,,INCONSISTENCY,Rule M1 (difference above $1.00): line:L1 stated 10520.00 vs expected 10250.00,,,,R2,,,YES,"invoice maths, not a policy claim"
+execution-5sda1fmi,eval-8823385802f0b363cc0fe1a5,CORE-21,rule-m1,,INCONSISTENCY,Rule M1 (difference above $1.00): line:L1 stated 10520.00 vs expected 10250.00,,,,R2,,,YES,"invoice maths, not a policy claim"
+execution-5sda1fmi,eval-8823385802f0b363cc0fe1a5,CORE-21,f0,,COVERAGE,"The claim describes direct physical loss to the dwelling caused by hurricane winds (shingles blown off the roof), which aligns with Covered Direct Physical Loss under Coverage A.",,,,R2,,UNCLEAR,YES,"Borderline. Mostly says the loss type matches, but calls it covered without showing exclusions don't apply."
+execution-5sda1fmi,eval-8823385802f0b363cc0fe1a5,CORE-21,f0,0,COVERAGE,"The claim describes direct physical loss to the dwelling caused by hurricane winds (shingles blown off the roof), which aligns with Covered Direct Physical Loss under Coverage A.",8,SECTION I – PERILS INSURED AGAINST / A. Coverage A – Dwelling And Coverage B – Other Structures,"A. Coverage A – Dwelling And Coverage B –
+Other Structures
+1. We insure against risk of direct physical loss to
+property described in Coverages A and B.",R2,YES,UNCLEAR,,"Quote is the general insuring line; the next item on p8 says excluded losses are not insured, and nothing shows wind gets past the exclusions."
+execution-5sda1fmi,eval-a4d164ae4497dcdc2e5e750f,CORE-21,rule-m1,,INCONSISTENCY,Rule M1 (difference above $1.00): line:L1 stated 10520.00 vs expected 10250.00,,,,R2,,,YES,"invoice maths, not a policy claim"
+execution-5sda1fmi,eval-a4d164ae4497dcdc2e5e750f,CORE-21,f0,,COVERAGE,"Claim narrative indicates wind-related damage to shingles from Hurricane Ike, supporting direct physical loss on the dwelling under Coverage A/B.",,,,R2,,SUPPORTED,YES,"Borderline. Only claims the narrative shows direct physical loss to the dwelling under A/B, which the quote backs."
+execution-5sda1fmi,eval-a4d164ae4497dcdc2e5e750f,CORE-21,f0,0,COVERAGE,"Claim narrative indicates wind-related damage to shingles from Hurricane Ike, supporting direct physical loss on the dwelling under Coverage A/B.",8,SECTION I – PERILS INSURED AGAINST / A. Coverage A – Dwelling And Coverage B – Other Structures,"A. Coverage A – Dwelling And Coverage B –
+Other Structures
+1. We insure against risk of direct physical loss to
+property described in Coverages A and B.",R2,YES,SUPPORTED,,Quote matches the narrow claim that A/B covers risk of direct physical loss to the dwelling.
+execution-5sda1fmi,eval-59b64d87ec7493222e31fc73,CORE-22,rule-m1,,INCONSISTENCY,Rule M1 (difference above $1.00): subtotal stated 8863.00 vs expected 8613.00,,,,R2,,,YES,"invoice maths, not a policy claim"
+execution-5sda1fmi,eval-619421d5c40cd7b736ea27db,CORE-22,rule-m1,,INCONSISTENCY,Rule M1 (difference above $1.00): subtotal stated 8863.00 vs expected 8613.00,,,,R2,,,YES,"invoice maths, not a policy claim"
+execution-5sda1fmi,eval-619421d5c40cd7b736ea27db,CORE-22,f0,,COVERAGE,Claim describes direct physical loss to the dwelling from wind damage during the policy period; insured perils include wind under Coverage A.,,,,R2,,UNSUPPORTED,YES,"Quote never mentions wind or the policy period; policy is open peril so wind is not a listed peril, and dates are not cited."
+execution-5sda1fmi,eval-619421d5c40cd7b736ea27db,CORE-22,f0,0,COVERAGE,Claim describes direct physical loss to the dwelling from wind damage during the policy period; insured perils include wind under Coverage A.,8,SECTION I – PERILS INSURED AGAINST / A. Coverage A – Dwelling And Coverage B – Other Structures,"1. We insure against risk of direct physical loss to
+property described in Coverages A and B.",R2,YES,UNCLEAR,,"Right topic but says nothing about wind or policy period, and exclusions are not addressed."
+execution-5sda1fmi,eval-6fb5a440985517a70d8234aa,CORE-22,rule-m1,,INCONSISTENCY,Rule M1 (difference above $1.00): subtotal stated 8863.00 vs expected 8613.00,,,,R2,,,YES,"invoice maths, not a policy claim"
